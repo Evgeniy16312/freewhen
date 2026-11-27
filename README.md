@@ -1,0 +1,47 @@
+# FreeWhen
+
+Бесплатное нативное Android-приложение занятости личности для публикации в **RuStore**.
+
+Друзья из телефонной книжки видят календарь занятости друг друга и договариваются о встречах прямо в свободных слотах через комментарии и уведомления.
+
+## Стек
+
+- **Клиент:** Kotlin, Jetpack Compose, Material 3, Hilt, Navigation Compose
+- **Локально:** Room, DataStore
+- **Сеть:** Retrofit / Ktor (MVP)
+- **Дистрибуция:** RuStore (бесплатно)
+- **Платформа:** только Android
+
+## Структура
+
+```text
+freewhen/
+  docs/           # продуктовая и техническая документация
+  android/        # нативное Android-приложение
+  README.md
+```
+
+## Документация
+
+- [Продукт](docs/PRODUCT.md)
+- [Сценарии](docs/USER_SCENARIOS.md)
+- [Приватность](docs/PRIVACY_MODEL.md)
+- [UX-флоу](docs/UX_FLOWS.md)
+- [Архитектура](docs/ARCHITECTURE.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Setup](docs/SETUP.md)
+- [Релиз в RuStore](docs/RUSTORE_RELEASE.md)
+- [API draft](docs/API.md)
+
+## Быстрый старт (Android)
+
+1. Установи [Android Studio](https://developer.android.com/studio) (JDK входит в поставку).
+2. Открой папку `android/` как проект.
+3. Дождись синхронизации Gradle.
+4. Запусти на эмуляторе или устройстве конфигурацию `app`.
+
+Подробнее — в [docs/SETUP.md](docs/SETUP.md).
+
+## Лицензия / модель
+
+Продукт v1 бесплатный, без встроенных покупок.
