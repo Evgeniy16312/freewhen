@@ -2,19 +2,24 @@
 
 ## Нужно установить
 
-1. **Android Studio** (Ladybug/最新 стабильная) — https://developer.android.com/studio  
-   В комплекте: JDK 17, Android SDK, эмулятор.
-2. **Git**
-3. **GitHub CLI (`gh`)** — для работы с репозиторием
+1. **Android Studio** — https://developer.android.com/studio (SDK + эмулятор)
+2. **JDK 17** (Temurin / Studio JBR 17). JDK 25 из свежего Android Studio для Gradle 8.9 не подходит — укажи JDK 17 в Settings → Build → Gradle → Gradle JDK
+3. **Git**, **GitHub CLI (`gh`)**
 
-На момент создания репозитория на машине `java` / Android Studio в PATH могли отсутствовать — открой проект через Android Studio, она подтянет SDK.
+`android/local.properties` создаётся локально (sdk.dir) и в git не попадает.
 
 ## Открыть проект
 
 1. Android Studio → Open → `android/`
-2. Sync Gradle
+2. Sync Gradle (модули подтянутся из `settings.gradle.kts`)
 3. Создать эмулятор (API 34+) или подключить устройство с USB debugging
-4. Run `app`
+4. Run конфигурацию `app`
+
+### Dev-логин (каркас)
+
+- Экран auth стартует первым
+- Телефон: любой ≥ 11 символов (например `+79001234567`)
+- Код OTP: `123456` (заглушка в `AuthRepositoryImpl`)
 
 ## Подпись релиза (позже)
 

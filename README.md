@@ -17,7 +17,14 @@
 ```text
 freewhen/
   docs/           # продуктовая и техническая документация
-  android/        # нативное Android-приложение
+  android/        # multimodule Kotlin app (MyAuchan-style)
+    app/
+    core/{common,either,network,uikit,navigation-api}
+    ui/{mvi,components,design-system}
+    domain/auth
+    feature/auth
+    data/
+    navigation/
   README.md
 ```
 

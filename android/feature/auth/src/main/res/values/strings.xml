@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_title">Вход</string>
+    <string name="auth_phone_label">Телефон</string>
+    <string name="auth_code_label">Код из SMS</string>
+    <string name="auth_request_code">Получить код</string>
+    <string name="auth_verify">Войти</string>
+    <string name="auth_hint_dev_code">Для разработки код: 123456</string>
+    <string name="auth_load_error">Не удалось выполнить вход</string>
+</resources>
