@@ -6,9 +6,9 @@
 
 ## Стек
 
-- **Клиент:** Kotlin, Jetpack Compose, Material 3, Hilt, Navigation Compose
-- **Локально:** Room, DataStore
-- **Сеть:** Retrofit / Ktor (MVP)
+- **Клиент:** Kotlin, Jetpack Compose, Hilt
+- **Архитектура:** multimodule + MVI + Either — по стандарту MyAuchanAndroid ([docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/MYAUCHAN_STYLE_GUIDE.md](docs/MYAUCHAN_STYLE_GUIDE.md))
+- **Сеть:** Retrofit + OkHttp + Moshi
 - **Дистрибуция:** RuStore (бесплатно)
 - **Платформа:** только Android
 
