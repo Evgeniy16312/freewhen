@@ -6,11 +6,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.freewhen.ui.designsystem.FreeWhenColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -140,10 +143,13 @@ private fun AuthContent(
                 }
             }
 
-            TextButton(
+            OutlinedButton(
                 onClick = onSkipClick,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = state.status !is StatusState.Loading,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = FreeWhenColors.Olive,
+                ),
             ) {
                 Text(stringResource(R.string.auth_skip))
             }
