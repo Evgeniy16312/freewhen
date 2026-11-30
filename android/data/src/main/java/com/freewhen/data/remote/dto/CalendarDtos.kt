@@ -11,6 +11,7 @@ data class SlotDto(
     @Json(name = "occupancy") val occupancy: String,
     @Json(name = "title") val title: String? = null,
     @Json(name = "note") val note: String? = null,
+    @Json(name = "visibility") val visibility: String = "FRIENDS",
 )
 
 @JsonClass(generateAdapter = true)
@@ -52,6 +53,7 @@ data class CreateSlotRequestDto(
     @Json(name = "occupancy") val occupancy: String,
     @Json(name = "title") val title: String? = null,
     @Json(name = "note") val note: String? = null,
+    @Json(name = "visibility") val visibility: String = "FRIENDS",
 )
 
 @JsonClass(generateAdapter = true)

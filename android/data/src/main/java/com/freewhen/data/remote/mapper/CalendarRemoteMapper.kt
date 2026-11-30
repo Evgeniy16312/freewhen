@@ -9,6 +9,7 @@ import com.freewhen.domain.calendar.model.CalendarEvent
 import com.freewhen.domain.calendar.model.Comment
 import com.freewhen.domain.calendar.model.CommentTarget
 import com.freewhen.domain.calendar.model.EventOccupancy
+import com.freewhen.domain.calendar.model.SlotVisibility
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -25,6 +26,8 @@ object CalendarRemoteMapper {
             occupancy = EventOccupancy.valueOf(dto.occupancy.uppercase()),
             title = dto.title,
             note = dto.note,
+            visibility = runCatching { SlotVisibility.valueOf(dto.visibility.uppercase()) }
+                .getOrDefault(SlotVisibility.FRIENDS),
         )
 
     fun toCreateRequest(event: CalendarEvent): CreateSlotRequestDto =
@@ -34,6 +37,7 @@ object CalendarRemoteMapper {
             occupancy = event.occupancy.name,
             title = event.title,
             note = event.note,
+            visibility = event.visibility.name,
         )
 
     fun toDomain(dto: CommentDto): Comment =

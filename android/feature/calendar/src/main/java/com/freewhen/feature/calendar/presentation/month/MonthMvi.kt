@@ -2,6 +2,7 @@ package com.freewhen.feature.calendar.presentation.month
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import com.freewhen.domain.calendar.model.FriendGrant
 import com.freewhen.feature.calendar.presentation.model.MonthUiModel
 import com.freewhen.ui.mvi.MviAction
 import com.freewhen.ui.mvi.MviEffect
@@ -53,6 +54,7 @@ sealed interface MonthEffect : MviEffect {
         val date: LocalDate,
         val friendId: String? = null,
         val friendName: String? = null,
+        val grant: FriendGrant? = null,
     ) : MonthEffect
 
     data object NavigateBack : MonthEffect

@@ -3,6 +3,7 @@ package com.freewhen.domain.calendar.usecase
 import com.freewhen.core.either.FlowBaseErrorWrapper
 import com.freewhen.domain.calendar.model.CalendarEvent
 import com.freewhen.domain.calendar.model.EventOccupancy
+import com.freewhen.domain.calendar.model.SlotVisibility
 import com.freewhen.domain.calendar.repository.CalendarRepository
 import java.time.Instant
 import javax.inject.Inject
@@ -17,6 +18,7 @@ data class CreateEventParams(
     val occupancy: EventOccupancy,
     val title: String?,
     val note: String?,
+    val visibility: SlotVisibility = SlotVisibility.FRIENDS,
 )
 
 class CreateEventUseCaseImpl @Inject constructor(
@@ -29,5 +31,6 @@ class CreateEventUseCaseImpl @Inject constructor(
             occupancy = params.occupancy,
             title = params.title,
             note = params.note,
+            visibility = params.visibility,
         )
 }

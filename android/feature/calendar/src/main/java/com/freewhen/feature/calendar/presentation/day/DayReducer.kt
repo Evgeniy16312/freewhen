@@ -17,6 +17,7 @@ class DayReducer @Inject constructor() : Reducer<DayAction, DayState> {
                 title = action.title,
                 isViewer = action.isViewer,
                 friendName = action.friendName,
+                grant = action.grant,
             )
             is DayAction.SetLoading -> state.copy(status = StatusState.Loading)
             is DayAction.SetNote -> state.copy(dayNote = action.note)
@@ -33,6 +34,7 @@ class DayReducer @Inject constructor() : Reducer<DayAction, DayState> {
             DayAction.ShowSheet -> state.copy(showCreateSheet = true)
             DayAction.HideSheet -> state.copy(showCreateSheet = false)
             is DayAction.SetDraftOccupancy -> state.copy(draftOccupancy = action.occupancy)
+            is DayAction.SetDraftVisibility -> state.copy(draftVisibility = action.visibility)
             is DayAction.SetDraftStartHour -> state.copy(draftStartHour = action.value)
             is DayAction.SetDraftStartMinute -> state.copy(draftStartMinute = action.value)
             is DayAction.SetDraftEndHour -> state.copy(draftEndHour = action.value)

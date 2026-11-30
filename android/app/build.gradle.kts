@@ -65,6 +65,7 @@ dependencies {
     implementation(project(":navigation"))
     implementation(project(":domain:auth"))
     implementation(project(":domain:calendar"))
+    implementation(project(":domain:friends"))
     implementation(project(":feature:auth"))
     implementation(project(":feature:calendar"))
 

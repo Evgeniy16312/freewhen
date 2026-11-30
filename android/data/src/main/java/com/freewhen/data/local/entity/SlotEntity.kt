@@ -11,4 +11,5 @@ data class SlotEntity(
     val occupancy: String,
     val title: String?,
     val note: String?,
+    val visibility: String = "FRIENDS",
 )

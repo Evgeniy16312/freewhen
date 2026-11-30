@@ -30,6 +30,7 @@ android {
 
 dependencies {
     implementation(project(":domain:calendar"))
+    implementation(project(":domain:friends"))
     implementation(project(":core:either"))
     implementation(project(":core:common"))
     implementation(project(":core:uikit"))

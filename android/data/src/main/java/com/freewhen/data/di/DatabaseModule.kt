@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.room.Room
 import com.freewhen.data.local.FreeWhenDatabase
 import com.freewhen.data.local.dao.CalendarDao
+import com.freewhen.data.local.dao.FriendsDao
 import com.freewhen.data.remote.api.CalendarApi
+import com.freewhen.data.remote.api.ContactsApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -35,6 +37,15 @@ object DatabaseModule {
 
     @Provides
     @Singleton
+    fun provideFriendsDao(database: FreeWhenDatabase): FriendsDao = database.friendsDao()
+
+    @Provides
+    @Singleton
     fun provideCalendarApi(retrofit: Retrofit): CalendarApi =
         retrofit.create(CalendarApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideContactsApi(retrofit: Retrofit): ContactsApi =
+        retrofit.create(ContactsApi::class.java)
 }

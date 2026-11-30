@@ -3,6 +3,8 @@ package com.freewhen.feature.calendar.presentation.day
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import com.freewhen.domain.calendar.model.EventOccupancy
+import com.freewhen.domain.calendar.model.FriendGrant
+import com.freewhen.domain.calendar.model.SlotVisibility
 import com.freewhen.feature.calendar.presentation.model.SlotUiModel
 import com.freewhen.ui.mvi.MviAction
 import com.freewhen.ui.mvi.MviEffect
@@ -17,6 +19,7 @@ data class DayState(
     val title: String = "",
     val isViewer: Boolean = false,
     val friendName: String? = null,
+    val grant: FriendGrant = FriendGrant.FULL,
     val dayNote: String = "",
     val slots: List<SlotUiModel> = emptyList(),
     val dayCommentCount: Int = 0,
@@ -28,6 +31,7 @@ data class DayState(
     val draftEndMinute: String = "00",
     val draftTitle: String = "",
     val draftNote: String = "",
+    val draftVisibility: SlotVisibility = SlotVisibility.FRIENDS,
     val status: StatusState<Unit> = StatusState.Idle,
     val errorMessage: String = "",
 ) : MviState
@@ -39,6 +43,7 @@ sealed interface DayIntent : MviIntent {
     data object OnAddSlotClick : DayIntent
     data object OnDismissSheet : DayIntent
     data class OnDraftOccupancy(val occupancy: EventOccupancy) : DayIntent
+    data class OnDraftVisibility(val visibility: SlotVisibility) : DayIntent
     data class OnDraftStartHour(val value: String) : DayIntent
     data class OnDraftStartMinute(val value: String) : DayIntent
     data class OnDraftEndHour(val value: String) : DayIntent
@@ -47,7 +52,7 @@ sealed interface DayIntent : MviIntent {
     data class OnDraftNote(val value: String) : DayIntent
     data object OnSaveSlot : DayIntent
     data class OnDeleteSlot(val slotId: String) : DayIntent
-    data class OnOpenSlotThread(val slotId: String) : DayIntent
+    data class OnOpenSlotThread(val slotId: String, val canComment: Boolean) : DayIntent
     data object OnOpenDayThread : DayIntent
     data object OnBack : DayIntent
 }
@@ -59,6 +64,7 @@ sealed interface DayAction : MviAction {
         val title: String,
         val isViewer: Boolean,
         val friendName: String?,
+        val grant: FriendGrant = FriendGrant.FULL,
     ) : DayAction
 
     data object SetLoading : DayAction
@@ -68,6 +74,7 @@ sealed interface DayAction : MviAction {
     data object ShowSheet : DayAction
     data object HideSheet : DayAction
     data class SetDraftOccupancy(val occupancy: EventOccupancy) : DayAction
+    data class SetDraftVisibility(val visibility: SlotVisibility) : DayAction
     data class SetDraftStartHour(val value: String) : DayAction
     data class SetDraftStartMinute(val value: String) : DayAction
     data class SetDraftEndHour(val value: String) : DayAction

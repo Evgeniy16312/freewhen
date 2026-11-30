@@ -5,8 +5,8 @@ object NavRoutes {
     const val MAIN = "main"
     const val MY_CALENDAR = "myCalendar"
     const val DAY = "day/{date}"
-    const val FRIEND_MONTH = "friend/{friendId}/{friendName}"
-    const val FRIEND_DAY = "friend/{friendId}/{friendName}/day/{date}"
+    const val FRIEND_MONTH = "friend/{friendId}/{friendName}/{grant}"
+    const val FRIEND_DAY = "friend/{friendId}/{friendName}/{grant}/day/{date}"
     const val THREAD_DAY = "thread/day/{date}"
     const val THREAD_SLOT = "thread/slot/{slotId}"
 
@@ -15,13 +15,15 @@ object NavRoutes {
     fun friendMonth(
         friendId: String,
         friendName: String,
-    ): String = "friend/$friendId/${friendName.encodeRouteArg()}"
+        grant: String = "FULL",
+    ): String = "friend/$friendId/${friendName.encodeRouteArg()}/$grant"
 
     fun friendDay(
         friendId: String,
         dateIso: String,
         friendName: String,
-    ): String = "friend/$friendId/${friendName.encodeRouteArg()}/day/$dateIso"
+        grant: String = "FULL",
+    ): String = "friend/$friendId/${friendName.encodeRouteArg()}/$grant/day/$dateIso"
 
     fun threadDay(dateIso: String): String = "thread/day/$dateIso"
 

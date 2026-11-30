@@ -33,5 +33,6 @@ include(":navigation")
 
 include(":domain:auth")
 include(":domain:calendar")
+include(":domain:friends")
 include(":feature:auth")
 include(":feature:calendar")

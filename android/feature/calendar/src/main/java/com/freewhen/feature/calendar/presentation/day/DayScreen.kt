@@ -35,6 +35,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.freewhen.core.navigationapi.LocalNavigator
 import com.freewhen.core.uikit.Size
 import com.freewhen.domain.calendar.model.EventOccupancy
+import com.freewhen.domain.calendar.model.FriendGrant
+import com.freewhen.domain.calendar.model.SlotVisibility
 import com.freewhen.feature.calendar.R
 import com.freewhen.feature.calendar.presentation.model.SlotUiModel
 import com.freewhen.navigation.NavRoutes
@@ -71,6 +73,7 @@ fun DayScreen(
             onAddSlot = { viewModel.onIntent(DayIntent.OnAddSlotClick) },
             onDismissSheet = { viewModel.onIntent(DayIntent.OnDismissSheet) },
             onOccupancy = { viewModel.onIntent(DayIntent.OnDraftOccupancy(it)) },
+            onVisibility = { viewModel.onIntent(DayIntent.OnDraftVisibility(it)) },
             onStartHour = { viewModel.onIntent(DayIntent.OnDraftStartHour(it)) },
             onStartMinute = { viewModel.onIntent(DayIntent.OnDraftStartMinute(it)) },
             onEndHour = { viewModel.onIntent(DayIntent.OnDraftEndHour(it)) },
@@ -79,7 +82,9 @@ fun DayScreen(
             onDraftNote = { viewModel.onIntent(DayIntent.OnDraftNote(it)) },
             onSaveSlot = { viewModel.onIntent(DayIntent.OnSaveSlot) },
             onDelete = { viewModel.onIntent(DayIntent.OnDeleteSlot(it)) },
-            onOpenSlotThread = { viewModel.onIntent(DayIntent.OnOpenSlotThread(it)) },
+            onOpenSlotThread = { id, canComment ->
+                viewModel.onIntent(DayIntent.OnOpenSlotThread(id, canComment))
+            },
             onOpenDayThread = { viewModel.onIntent(DayIntent.OnOpenDayThread) },
         )
     }
@@ -184,19 +189,21 @@ private fun DayContent(
                 SlotCard(
                     slot = slot,
                     isViewer = state.isViewer,
-                    onComment = { handlers.onOpenSlotThread(slot.id) },
+                    onComment = { handlers.onOpenSlotThread(slot.id, slot.canComment) },
                     onDelete = { handlers.onDelete(slot.id) },
                 )
             }
 
-            OutlinedButton(
-                onClick = handlers.onOpenDayThread,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = "${stringResource(R.string.calendar_day_comments)} (${state.dayCommentCount})",
-                    color = FreeWhenColors.Ink,
-                )
+            if (!state.isViewer || state.grant == FriendGrant.FULL) {
+                OutlinedButton(
+                    onClick = handlers.onOpenDayThread,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = "${stringResource(R.string.calendar_day_comments)} (${state.dayCommentCount})",
+                        color = FreeWhenColors.Ink,
+                    )
+                }
             }
 
             if (state.errorMessage.isNotBlank()) {
@@ -245,14 +252,30 @@ private fun SlotCard(
         if (slot.note.isNotBlank()) {
             Text(text = slot.note, color = FreeWhenColors.Ink.copy(alpha = 0.75f))
         }
+        if (!isViewer && slot.visibilityLabel.isNotBlank()) {
+            Text(
+                text = slot.visibilityLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = FreeWhenColors.Ink.copy(alpha = 0.55f),
+            )
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            TextButton(onClick = onComment) {
+            if (slot.canComment) {
+                TextButton(onClick = onComment) {
+                    Text(
+                        text = "${stringResource(R.string.calendar_comment_slot)} (${slot.commentCount})",
+                        color = FreeWhenColors.Olive,
+                    )
+                }
+            } else {
                 Text(
-                    text = "${stringResource(R.string.calendar_comment_slot)} (${slot.commentCount})",
-                    color = FreeWhenColors.Olive,
+                    text = stringResource(R.string.calendar_comments_hidden),
+                    color = FreeWhenColors.Ink.copy(alpha = 0.45f),
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(vertical = Size.dp12),
                 )
             }
             if (!isViewer) {
@@ -291,6 +314,28 @@ private fun CreateSlotSheet(
                 label = stringResource(R.string.calendar_busy),
                 selected = state.draftOccupancy == EventOccupancy.BUSY,
                 onClick = { handlers.onOccupancy(EventOccupancy.BUSY) },
+            )
+        }
+        Text(
+            text = stringResource(R.string.calendar_visibility),
+            style = MaterialTheme.typography.labelLarge,
+            color = FreeWhenColors.Ink,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(Size.dp8)) {
+            OccupancyChip(
+                label = stringResource(R.string.calendar_visibility_friends),
+                selected = state.draftVisibility == SlotVisibility.FRIENDS,
+                onClick = { handlers.onVisibility(SlotVisibility.FRIENDS) },
+            )
+            OccupancyChip(
+                label = stringResource(R.string.calendar_visibility_free_busy),
+                selected = state.draftVisibility == SlotVisibility.FREE_BUSY,
+                onClick = { handlers.onVisibility(SlotVisibility.FREE_BUSY) },
+            )
+            OccupancyChip(
+                label = stringResource(R.string.calendar_visibility_private),
+                selected = state.draftVisibility == SlotVisibility.PRIVATE,
+                onClick = { handlers.onVisibility(SlotVisibility.PRIVATE) },
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Size.dp8)) {
@@ -393,6 +438,7 @@ private data class DayHandlers(
     val onAddSlot: () -> Unit,
     val onDismissSheet: () -> Unit,
     val onOccupancy: (EventOccupancy) -> Unit,
+    val onVisibility: (SlotVisibility) -> Unit,
     val onStartHour: (String) -> Unit,
     val onStartMinute: (String) -> Unit,
     val onEndHour: (String) -> Unit,
@@ -401,6 +447,6 @@ private data class DayHandlers(
     val onDraftNote: (String) -> Unit,
     val onSaveSlot: () -> Unit,
     val onDelete: (String) -> Unit,
-    val onOpenSlotThread: (String) -> Unit,
+    val onOpenSlotThread: (String, Boolean) -> Unit,
     val onOpenDayThread: () -> Unit,
 )

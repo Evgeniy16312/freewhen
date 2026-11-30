@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,27 +23,41 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.freewhen.core.navigationapi.LocalNavigator
 import com.freewhen.core.uikit.Size
+import com.freewhen.domain.calendar.model.FriendGrant
 import com.freewhen.feature.calendar.R
 import com.freewhen.navigation.NavRoutes
 import com.freewhen.ui.components.FreeWhenScaffold
 import com.freewhen.ui.designsystem.FreeWhenColors
-
-data class FriendStub(
-    val id: String,
-    val name: String,
-    val todayHint: String,
-)
+import com.freewhen.ui.mvi.ObserveAsEvents
+import com.freewhen.ui.mvi.StatusState
 
 @Composable
-fun FriendsScreen() {
+fun FriendsScreen(
+    viewModel: FriendsViewModel = hiltViewModel(),
+) {
+    val state = viewModel.viewState
     val navigator = LocalNavigator.current
-    val friends = remember {
-        listOf(
-            FriendStub("anna", "Анна", "свободна вечером"),
-            FriendStub("maxim", "Максим", "занят сегодня"),
-            FriendStub("olga", "Ольга", "свободна днём"),
+
+    ObserveAsEvents(viewModel.effect) { effect ->
+        when (effect) {
+            is FriendsEffect.OpenFriendCalendar ->
+                navigator.navigate(
+                    NavRoutes.friendMonth(
+                        friendId = effect.friendId,
+                        friendName = effect.friendName,
+                        grant = effect.grant.name,
+                    ),
+                )
+        }
+    }
+
+    val handlers = remember(viewModel) {
+        FriendsHandlers(
+            onSync = { viewModel.onIntent(FriendsIntent.OnSyncClick) },
+            onFriend = { viewModel.onIntent(FriendsIntent.OnFriendClick(it)) },
         )
     }
 
@@ -64,22 +81,31 @@ fun FriendsScreen() {
                 style = MaterialTheme.typography.bodyMedium,
                 color = FreeWhenColors.Ink.copy(alpha = 0.65f),
             )
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(Size.dp8),
+            Button(
+                onClick = handlers.onSync,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = FreeWhenColors.Olive,
+                    contentColor = FreeWhenColors.OnOlive,
+                ),
             ) {
-                items(friends, key = { friend -> friend.id }) { friend ->
-                    FriendRow(
-                        friend = friend,
-                        onClick = {
-                            navigator.navigate(
-                                NavRoutes.friendMonth(
-                                    friendId = friend.id,
-                                    friendName = friend.name,
-                                ),
-                            )
-                        },
-                    )
+                Text(stringResource(R.string.friends_sync))
+            }
+
+            if (state.status is StatusState.Loading && state.friends.isEmpty()) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    color = FreeWhenColors.Olive,
+                )
+            }
+
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(Size.dp8)) {
+                items(state.friends, key = { it.id }) { friend ->
+                    FriendRow(friend = friend, onClick = { handlers.onFriend(friend) })
                 }
+            }
+
+            if (state.errorMessage.isNotBlank()) {
+                Text(text = state.errorMessage, color = FreeWhenColors.Danger)
             }
         }
     }
@@ -87,7 +113,7 @@ fun FriendsScreen() {
 
 @Composable
 private fun FriendRow(
-    friend: FriendStub,
+    friend: FriendUiModel,
     onClick: () -> Unit,
 ) {
     Row(
@@ -112,6 +138,11 @@ private fun FriendRow(
                 style = MaterialTheme.typography.bodySmall,
                 color = FreeWhenColors.Olive,
             )
+            Text(
+                text = grantLabel(friend.grant),
+                style = MaterialTheme.typography.labelSmall,
+                color = FreeWhenColors.Ink.copy(alpha = 0.55f),
+            )
         }
         Text(
             text = stringResource(R.string.friends_open_calendar),
@@ -120,3 +151,16 @@ private fun FriendRow(
         )
     }
 }
+
+@Composable
+private fun grantLabel(grant: FriendGrant): String =
+    when (grant) {
+        FriendGrant.FULL -> stringResource(R.string.friends_grant_full)
+        FriendGrant.FREE_BUSY -> stringResource(R.string.friends_grant_free_busy)
+        FriendGrant.NONE -> stringResource(R.string.friends_grant_none)
+    }
+
+private data class FriendsHandlers(
+    val onSync: () -> Unit,
+    val onFriend: (FriendUiModel) -> Unit,
+)

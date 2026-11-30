@@ -3,13 +3,16 @@ package com.freewhen.data.local
 import com.freewhen.data.local.dao.CalendarDao
 import com.freewhen.data.local.entity.CommentEntity
 import com.freewhen.data.local.entity.DayNoteEntity
-import com.freewhen.data.local.entity.SlotEntity
 import com.freewhen.data.local.mapper.CalendarLocalMapper
 import com.freewhen.domain.calendar.model.CalendarEvent
 import com.freewhen.domain.calendar.model.Comment
 import com.freewhen.domain.calendar.model.CommentTarget
 import com.freewhen.domain.calendar.model.DayMarker
 import com.freewhen.domain.calendar.model.EventOccupancy
+import com.freewhen.domain.calendar.model.FriendGrant
+import com.freewhen.domain.calendar.model.SlotVisibility
+import com.freewhen.domain.calendar.model.VisibilityPolicy
+import com.freewhen.domain.calendar.repository.DaySnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -44,20 +47,12 @@ class CalendarLocalDataSource @Inject constructor(
         }
     }
 
-    fun observeAllSlots(): Flow<List<CalendarEvent>> =
-        dao.observeAllSlots().map { list -> list.map(CalendarLocalMapper::toDomain) }
-
     fun observeSlotsBetween(
         from: Instant,
         to: Instant,
     ): Flow<List<CalendarEvent>> =
         dao.observeSlotsBetween(from.toEpochMilli(), to.toEpochMilli())
             .map { list -> list.map(CalendarLocalMapper::toDomain) }
-
-    fun observeAllNotes(): Flow<Map<LocalDate, String>> =
-        dao.observeAllNotes().map { notes ->
-            notes.associate { CalendarLocalMapper.parseDate(it.dateIso) to it.note }
-        }
 
     fun observeNote(day: LocalDate): Flow<String> =
         dao.observeNote(CalendarLocalMapper.dateIso(day)).map { it?.note.orEmpty() }
@@ -70,14 +65,71 @@ class CalendarLocalDataSource @Inject constructor(
         return dao.observeComments(type, key).map { list -> list.map(CalendarLocalMapper::toDomain) }
     }
 
-    fun observeMonthMarkers(month: YearMonth): Flow<List<DayMarker>> {
+    fun observeMonthMarkers(
+        month: YearMonth,
+        asViewer: Boolean,
+        grant: FriendGrant,
+    ): Flow<List<DayMarker>> {
         val from = month.atDay(1).atStartOfDay(zone).toInstant()
         val to = month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant()
         return combine(
             observeSlotsBetween(from, to),
             observeAllComments(),
         ) { events, comments ->
-            markersForMonth(month, events, comments)
+            val projected = events.mapNotNull { event ->
+                VisibilityPolicy.projectSlot(event, asViewer = asViewer, grant = grant)?.event
+            }
+            markersForMonth(month, projected, comments, asViewer, grant)
+        }
+    }
+
+    fun observeDaySnapshot(
+        day: LocalDate,
+        asViewer: Boolean,
+        grant: FriendGrant,
+    ): Flow<DaySnapshot> {
+        val dayStart = day.atStartOfDay(zone).toInstant()
+        val dayEnd = day.plusDays(1).atStartOfDay(zone).toInstant()
+        return combine(
+            observeSlotsBetween(dayStart, dayEnd),
+            observeNote(day),
+            observeAllComments(),
+        ) { events, note, comments ->
+            val projected = events.mapNotNull { event ->
+                VisibilityPolicy.projectSlot(event, asViewer = asViewer, grant = grant)
+            }
+            val projectedEvents = projected.map { it.event }
+            val commentsAllowed = projected.associate { it.event.id to it.commentsAllowed }
+            val counts = projectedEvents.associate { event ->
+                val allowed = commentsAllowed[event.id] == true
+                event.id to if (allowed) {
+                    comments.count { comment ->
+                        when (val target = comment.target) {
+                            is CommentTarget.Slot -> target.slotId == event.id
+                            is CommentTarget.Day -> false
+                        }
+                    }
+                } else {
+                    0
+                }
+            }
+            val dayCount = if (!asViewer || grant == FriendGrant.FULL) {
+                comments.count { comment ->
+                    when (val target = comment.target) {
+                        is CommentTarget.Day -> target.date == day
+                        is CommentTarget.Slot -> false
+                    }
+                }
+            } else {
+                0
+            }
+            DaySnapshot(
+                note = VisibilityPolicy.projectDayNote(note, asViewer = asViewer, grant = grant),
+                events = projectedEvents,
+                commentCountBySlotId = counts,
+                dayCommentCount = dayCount,
+                commentsAllowedBySlotId = commentsAllowed,
+            )
         }
     }
 
@@ -99,6 +151,7 @@ class CalendarLocalDataSource @Inject constructor(
         occupancy: EventOccupancy,
         title: String?,
         note: String?,
+        visibility: SlotVisibility,
     ): CalendarEvent {
         val event = CalendarEvent(
             id = UUID.randomUUID().toString(),
@@ -107,6 +160,7 @@ class CalendarLocalDataSource @Inject constructor(
             occupancy = occupancy,
             title = title,
             note = note,
+            visibility = visibility,
         )
         dao.upsertSlot(CalendarLocalMapper.toEntity(event))
         return event
@@ -140,16 +194,25 @@ class CalendarLocalDataSource @Inject constructor(
         month: YearMonth,
         events: List<CalendarEvent>,
         comments: List<Comment>,
+        asViewer: Boolean,
+        grant: FriendGrant,
     ): List<DayMarker> {
         val start = month.atDay(1)
         val end = month.atEndOfMonth()
         return start.datesUntil(end.plusDays(1)).map { date ->
             val dayEvents = events.filter { it.startAt.atZone(zone).toLocalDate() == date }
-            val commentCount = comments.count { comment ->
-                when (val target = comment.target) {
-                    is CommentTarget.Day -> target.date == date
-                    is CommentTarget.Slot -> dayEvents.any { it.id == target.slotId }
+            val commentCount = if (!asViewer || grant == FriendGrant.FULL) {
+                comments.count { comment ->
+                    when (val target = comment.target) {
+                        is CommentTarget.Day -> target.date == date
+                        is CommentTarget.Slot -> {
+                            val slot = dayEvents.find { it.id == target.slotId }
+                            slot != null && slot.visibility == SlotVisibility.FRIENDS
+                        }
+                    }
                 }
+            } else {
+                0
             }
             DayMarker(
                 date = date,

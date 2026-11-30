@@ -6,6 +6,8 @@ import com.freewhen.core.either.MessageError
 import com.freewhen.core.either.ThrowableError
 import com.freewhen.core.either.collectEither
 import com.freewhen.domain.calendar.model.EventOccupancy
+import com.freewhen.domain.calendar.model.FriendGrant
+import com.freewhen.domain.calendar.model.SlotVisibility
 import com.freewhen.domain.calendar.usecase.CreateEventParams
 import com.freewhen.domain.calendar.usecase.CreateEventUseCase
 import com.freewhen.domain.calendar.usecase.DeleteEventParams
@@ -34,27 +36,35 @@ class DayIntentDelegate @Inject constructor(
     private val zone = ZoneId.systemDefault()
     private var currentDate: LocalDate = LocalDate.now()
     private var isViewer: Boolean = false
+    private var grant: FriendGrant = FriendGrant.FULL
 
     fun load(
         date: LocalDate,
         isViewer: Boolean = false,
         friendName: String? = null,
+        grant: FriendGrant = FriendGrant.FULL,
     ) {
         currentDate = date
         this.isViewer = isViewer
+        this.grant = grant
         onAction(
             DayAction.SetHeader(
                 date = date,
                 title = mapper.formatDayTitle(date),
                 isViewer = isViewer,
                 friendName = friendName,
+                grant = grant,
             ),
         )
         launchRequest(
             key = REQUEST_OBSERVE,
             strategy = RequestStrategy.CANCEL_PREVIOUS,
         ) {
-            observeDaySnapshotUseCase(date).collectEither(
+            observeDaySnapshotUseCase(
+                day = date,
+                asViewer = isViewer,
+                grant = grant,
+            ).collectEither(
                 onStart = { onAction(DayAction.SetLoading) },
                 onLeft = { onAction(DayAction.SetError(mapError(it))) },
                 onRight = { snapshot ->
@@ -63,6 +73,7 @@ class DayIntentDelegate @Inject constructor(
                         mapper.mapSlot(
                             event = event,
                             commentCount = snapshot.commentCountBySlotId[event.id] ?: 0,
+                            canComment = snapshot.commentsAllowedBySlotId[event.id] ?: !isViewer,
                         )
                     }
                     onAction(
@@ -74,6 +85,11 @@ class DayIntentDelegate @Inject constructor(
                 },
             )
         }
+    }
+
+    fun setVisibility(value: SlotVisibility) {
+        if (isViewer) return
+        onAction(DayAction.SetDraftVisibility(value))
     }
 
     fun onNoteChanged(value: String) {
@@ -158,6 +174,7 @@ class DayIntentDelegate @Inject constructor(
                         if (state.draftOccupancy == EventOccupancy.FREE) "Свободен" else "Занят"
                     },
                     note = state.draftNote.ifBlank { null },
+                    visibility = state.draftVisibility,
                 ),
             ).collectEither(
                 onLeft = { onAction(DayAction.SetError(mapError(it))) },
@@ -176,8 +193,19 @@ class DayIntentDelegate @Inject constructor(
         }
     }
 
-    fun openSlotThread(slotId: String) = onEffect(DayEffect.OpenSlotThread(slotId))
-    fun openDayThread() = onEffect(DayEffect.OpenDayThread(currentDate))
+    fun openSlotThread(
+        slotId: String,
+        canComment: Boolean,
+    ) {
+        if (isViewer && !canComment) return
+        onEffect(DayEffect.OpenSlotThread(slotId))
+    }
+
+    fun openDayThread() {
+        if (isViewer && grant != FriendGrant.FULL) return
+        onEffect(DayEffect.OpenDayThread(currentDate))
+    }
+
     fun back() = onEffect(DayEffect.NavigateBack)
 
     private fun mapError(error: BaseError?): String =

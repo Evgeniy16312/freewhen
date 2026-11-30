@@ -1,0 +1,47 @@
+package com.freewhen.feature.calendar.presentation.friends
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import com.freewhen.domain.calendar.model.FriendGrant
+import com.freewhen.ui.mvi.MviAction
+import com.freewhen.ui.mvi.MviEffect
+import com.freewhen.ui.mvi.MviIntent
+import com.freewhen.ui.mvi.MviState
+import com.freewhen.ui.mvi.StatusState
+
+@Immutable
+data class FriendUiModel(
+    val id: String,
+    val name: String,
+    val todayHint: String,
+    val grant: FriendGrant,
+)
+
+@Immutable
+data class FriendsState(
+    val friends: List<FriendUiModel> = emptyList(),
+    val status: StatusState<Unit> = StatusState.Idle,
+    val errorMessage: String = "",
+) : MviState
+
+@Stable
+sealed interface FriendsIntent : MviIntent {
+    data object OnSyncClick : FriendsIntent
+    data class OnFriendClick(val friend: FriendUiModel) : FriendsIntent
+}
+
+@Stable
+sealed interface FriendsAction : MviAction {
+    data object SetLoading : FriendsAction
+    data class SetFriends(val friends: List<FriendUiModel>) : FriendsAction
+    data class SetError(val message: String) : FriendsAction
+}
+
+@Stable
+sealed interface FriendsEffect : MviEffect {
+    data class OpenFriendCalendar(
+        val friendId: String,
+        val friendName: String,
+        val grant: FriendGrant,
+    ) : FriendsEffect
+}

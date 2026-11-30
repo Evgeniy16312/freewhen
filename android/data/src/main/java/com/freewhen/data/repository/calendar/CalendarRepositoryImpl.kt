@@ -9,9 +9,10 @@ import com.freewhen.domain.calendar.model.Comment
 import com.freewhen.domain.calendar.model.CommentTarget
 import com.freewhen.domain.calendar.model.DayMarker
 import com.freewhen.domain.calendar.model.EventOccupancy
+import com.freewhen.domain.calendar.model.FriendGrant
+import com.freewhen.domain.calendar.model.SlotVisibility
 import com.freewhen.domain.calendar.repository.CalendarRepository
 import com.freewhen.domain.calendar.repository.DaySnapshot
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
@@ -28,43 +29,22 @@ class CalendarRepositoryImpl @Inject constructor(
 
     private val zone = ZoneId.systemDefault()
 
-    override fun observeMonthMarkers(month: YearMonth): FlowBaseErrorWrapper<List<DayMarker>> =
+    override fun observeMonthMarkers(
+        month: YearMonth,
+        asViewer: Boolean,
+        grant: FriendGrant,
+    ): FlowBaseErrorWrapper<List<DayMarker>> =
         seededFlow {
-            local.observeMonthMarkers(month).map { Either.Right(it) }
+            local.observeMonthMarkers(month, asViewer, grant).map { Either.Right(it) }
         }
 
-    override fun observeDaySnapshot(day: LocalDate): FlowBaseErrorWrapper<DaySnapshot> =
+    override fun observeDaySnapshot(
+        day: LocalDate,
+        asViewer: Boolean,
+        grant: FriendGrant,
+    ): FlowBaseErrorWrapper<DaySnapshot> =
         seededFlow {
-            val dayStart = day.atStartOfDay(zone).toInstant()
-            val dayEnd = day.plusDays(1).atStartOfDay(zone).toInstant()
-            combine(
-                local.observeSlotsBetween(dayStart, dayEnd),
-                local.observeNote(day),
-                local.observeAllComments(),
-            ) { events, note, comments ->
-                val counts = events.associate { event ->
-                    event.id to comments.count { comment ->
-                        when (val target = comment.target) {
-                            is CommentTarget.Slot -> target.slotId == event.id
-                            is CommentTarget.Day -> false
-                        }
-                    }
-                }
-                val dayCount = comments.count { comment ->
-                    when (val target = comment.target) {
-                        is CommentTarget.Day -> target.date == day
-                        is CommentTarget.Slot -> false
-                    }
-                }
-                Either.Right(
-                    DaySnapshot(
-                        note = note,
-                        events = events,
-                        commentCountBySlotId = counts,
-                        dayCommentCount = dayCount,
-                    ),
-                )
-            }
+            local.observeDaySnapshot(day, asViewer, grant).map { Either.Right(it) }
         }
 
     override fun observeEventsForDay(day: LocalDate): FlowBaseErrorWrapper<List<CalendarEvent>> =
@@ -94,6 +74,7 @@ class CalendarRepositoryImpl @Inject constructor(
         occupancy: EventOccupancy,
         title: String?,
         note: String?,
+        visibility: SlotVisibility,
     ): FlowBaseErrorWrapper<CalendarEvent> = flow {
         if (!endAt.isAfter(startAt)) {
             emit(Either.Left(MessageError("Конец должен быть позже начала")))
@@ -108,6 +89,7 @@ class CalendarRepositoryImpl @Inject constructor(
                     occupancy = occupancy,
                     title = title,
                     note = note,
+                    visibility = visibility,
                 ),
             ),
         )

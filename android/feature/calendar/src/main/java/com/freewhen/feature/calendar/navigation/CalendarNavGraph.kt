@@ -24,6 +24,7 @@ fun NavGraphBuilder.buildCalendarGraph() {
         arguments = listOf(
             navArgument("friendId") { type = NavType.StringType },
             navArgument("friendName") { type = NavType.StringType },
+            navArgument("grant") { type = NavType.StringType },
         ),
     ) {
         MonthScreen()
@@ -33,6 +34,7 @@ fun NavGraphBuilder.buildCalendarGraph() {
         arguments = listOf(
             navArgument("friendId") { type = NavType.StringType },
             navArgument("friendName") { type = NavType.StringType },
+            navArgument("grant") { type = NavType.StringType },
             navArgument("date") { type = NavType.StringType },
         ),
     ) {

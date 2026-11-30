@@ -14,4 +14,5 @@ data class CalendarEvent(
     val occupancy: EventOccupancy,
     val title: String?,
     val note: String?,
+    val visibility: SlotVisibility = SlotVisibility.FRIENDS,
 )

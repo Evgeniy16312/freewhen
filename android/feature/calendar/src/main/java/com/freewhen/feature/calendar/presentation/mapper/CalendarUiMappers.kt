@@ -4,6 +4,7 @@ import com.freewhen.domain.calendar.model.CalendarEvent
 import com.freewhen.domain.calendar.model.Comment
 import com.freewhen.domain.calendar.model.DayMarker
 import com.freewhen.domain.calendar.model.EventOccupancy
+import com.freewhen.domain.calendar.model.SlotVisibility
 import com.freewhen.feature.calendar.presentation.model.CommentUiModel
 import com.freewhen.feature.calendar.presentation.model.MonthDayUiModel
 import com.freewhen.feature.calendar.presentation.model.MonthUiModel
@@ -74,6 +75,7 @@ class CalendarUiMappers @Inject constructor() {
     fun mapSlot(
         event: CalendarEvent,
         commentCount: Int,
+        canComment: Boolean = true,
     ): SlotUiModel {
         val start = event.startAt.atZone(zone)
         val end = event.endAt.atZone(zone)
@@ -89,8 +91,17 @@ class CalendarUiMappers @Inject constructor() {
             note = event.note.orEmpty(),
             isFree = event.occupancy == EventOccupancy.FREE,
             commentCount = commentCount,
+            canComment = canComment,
+            visibilityLabel = visibilityLabel(event.visibility),
         )
     }
+
+    fun visibilityLabel(visibility: SlotVisibility): String =
+        when (visibility) {
+            SlotVisibility.FRIENDS -> "друзьям"
+            SlotVisibility.FREE_BUSY -> "free/busy"
+            SlotVisibility.PRIVATE -> "приватно"
+        }
 
     fun mapComment(comment: Comment): CommentUiModel =
         CommentUiModel(

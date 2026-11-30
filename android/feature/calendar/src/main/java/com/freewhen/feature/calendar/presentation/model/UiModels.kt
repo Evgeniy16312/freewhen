@@ -29,6 +29,8 @@ data class SlotUiModel(
     val note: String,
     val isFree: Boolean,
     val commentCount: Int,
+    val canComment: Boolean = true,
+    val visibilityLabel: String = "",
 )
 
 @Immutable

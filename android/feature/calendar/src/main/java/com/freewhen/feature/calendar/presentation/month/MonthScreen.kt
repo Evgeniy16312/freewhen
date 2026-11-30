@@ -56,12 +56,14 @@ fun MonthScreen(
                 val dateIso = effect.date.format(DateTimeFormatter.ISO_LOCAL_DATE)
                 val friendId = effect.friendId
                 val friendName = effect.friendName
-                if (friendId != null && friendName != null) {
+                val grant = effect.grant
+                if (friendId != null && friendName != null && grant != null) {
                     navigator.navigate(
                         NavRoutes.friendDay(
                             friendId = friendId,
                             dateIso = dateIso,
                             friendName = friendName,
+                            grant = grant.name,
                         ),
                     )
                 } else {

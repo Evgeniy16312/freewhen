@@ -7,6 +7,7 @@ import com.freewhen.domain.calendar.model.CalendarEvent
 import com.freewhen.domain.calendar.model.Comment
 import com.freewhen.domain.calendar.model.CommentTarget
 import com.freewhen.domain.calendar.model.EventOccupancy
+import com.freewhen.domain.calendar.model.SlotVisibility
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -23,6 +24,7 @@ object CalendarLocalMapper {
             occupancy = event.occupancy.name,
             title = event.title,
             note = event.note,
+            visibility = event.visibility.name,
         )
 
     fun toDomain(entity: SlotEntity): CalendarEvent =
@@ -33,6 +35,8 @@ object CalendarLocalMapper {
             occupancy = EventOccupancy.valueOf(entity.occupancy),
             title = entity.title,
             note = entity.note,
+            visibility = runCatching { SlotVisibility.valueOf(entity.visibility) }
+                .getOrDefault(SlotVisibility.FRIENDS),
         )
 
     fun toEntity(

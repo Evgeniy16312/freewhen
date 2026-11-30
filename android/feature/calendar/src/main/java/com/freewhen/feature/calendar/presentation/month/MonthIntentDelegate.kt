@@ -5,6 +5,7 @@ import com.freewhen.core.either.BaseError
 import com.freewhen.core.either.MessageError
 import com.freewhen.core.either.ThrowableError
 import com.freewhen.core.either.collectEither
+import com.freewhen.domain.calendar.model.FriendGrant
 import com.freewhen.domain.calendar.usecase.ObserveMonthMarkersParams
 import com.freewhen.domain.calendar.usecase.ObserveMonthMarkersUseCase
 import com.freewhen.feature.calendar.R
@@ -24,19 +25,26 @@ class MonthIntentDelegate @Inject constructor(
 
     private var friendId: String? = null
     private var friendName: String? = null
+    private var grant: FriendGrant = FriendGrant.FULL
+    private var asViewer: Boolean = false
 
     fun configureOwner() {
         friendId = null
         friendName = null
+        grant = FriendGrant.FULL
+        asViewer = false
         onAction(MonthAction.SetOwnerTitle(context.getString(R.string.calendar_month_title)))
     }
 
     fun configureViewer(
         friendId: String,
         friendName: String,
+        grant: FriendGrant,
     ) {
         this.friendId = friendId
         this.friendName = friendName
+        this.grant = grant
+        this.asViewer = true
         onAction(
             MonthAction.SetViewer(
                 friendId = friendId,
@@ -52,19 +60,24 @@ class MonthIntentDelegate @Inject constructor(
             key = REQUEST_OBSERVE,
             strategy = RequestStrategy.CANCEL_PREVIOUS,
         ) {
-            observeMonthMarkersUseCase(ObserveMonthMarkersParams(month))
-                .collectEither(
-                    onStart = { onAction(MonthAction.SetLoading) },
-                    onLeft = { onAction(MonthAction.SetError(mapError(it))) },
-                    onRight = { markers ->
-                        val model = mapper.mapMonth(
-                            month = month,
-                            markers = markers,
-                            weekDayLabels = weekDays(),
-                        )
-                        onAction(MonthAction.SetModel(model))
-                    },
-                )
+            observeMonthMarkersUseCase(
+                ObserveMonthMarkersParams(
+                    month = month,
+                    asViewer = asViewer,
+                    grant = grant,
+                ),
+            ).collectEither(
+                onStart = { onAction(MonthAction.SetLoading) },
+                onLeft = { onAction(MonthAction.SetError(mapError(it))) },
+                onRight = { markers ->
+                    val model = mapper.mapMonth(
+                        month = month,
+                        markers = markers,
+                        weekDayLabels = weekDays(),
+                    )
+                    onAction(MonthAction.SetModel(model))
+                },
+            )
         }
     }
 
@@ -84,6 +97,7 @@ class MonthIntentDelegate @Inject constructor(
                 date = date,
                 friendId = friendId,
                 friendName = friendName,
+                grant = if (asViewer) grant else null,
             ),
         )
     }

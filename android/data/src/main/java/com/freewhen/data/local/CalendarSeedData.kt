@@ -4,6 +4,7 @@ import com.freewhen.data.local.entity.CommentEntity
 import com.freewhen.data.local.entity.DayNoteEntity
 import com.freewhen.data.local.entity.SlotEntity
 import com.freewhen.domain.calendar.model.EventOccupancy
+import com.freewhen.domain.calendar.model.SlotVisibility
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -17,16 +18,18 @@ object CalendarSeedData {
 
     const val TODAY_BUSY_ID = "seed-slot-busy-today"
     const val TODAY_FREE_ID = "seed-slot-free-today"
+    const val TODAY_PRIVATE_ID = "seed-slot-private-today"
     const val FUTURE_BUSY_ID = "seed-slot-busy-plus2"
     const val FUTURE_FREE_ID = "seed-slot-free-plus2"
 
     fun slots(): List<SlotEntity> {
         val today = LocalDate.now(zone)
         return listOf(
-            slot(TODAY_BUSY_ID, today, 10, 0, 18, 0, EventOccupancy.BUSY, "Работа", null),
-            slot(TODAY_FREE_ID, today, 19, 0, 21, 0, EventOccupancy.FREE, "Свободен", "можно центр"),
-            slot(FUTURE_BUSY_ID, today.plusDays(2), 12, 0, 14, 0, EventOccupancy.BUSY, "Обед с клиентом", null),
-            slot(FUTURE_FREE_ID, today.plusDays(2), 18, 30, 20, 15, EventOccupancy.FREE, "Свободен", null),
+            slot(TODAY_BUSY_ID, today, 10, 0, 18, 0, EventOccupancy.BUSY, "Работа", null, SlotVisibility.FREE_BUSY),
+            slot(TODAY_PRIVATE_ID, today, 15, 0, 16, 0, EventOccupancy.BUSY, "Врач", null, SlotVisibility.PRIVATE),
+            slot(TODAY_FREE_ID, today, 19, 0, 21, 0, EventOccupancy.FREE, "Свободен", "можно центр", SlotVisibility.FRIENDS),
+            slot(FUTURE_BUSY_ID, today.plusDays(2), 12, 0, 14, 0, EventOccupancy.BUSY, "Обед с клиентом", null, SlotVisibility.FREE_BUSY),
+            slot(FUTURE_FREE_ID, today.plusDays(2), 18, 30, 20, 15, EventOccupancy.FREE, "Свободен", null, SlotVisibility.FRIENDS),
         )
     }
 
@@ -75,6 +78,7 @@ object CalendarSeedData {
         occupancy: EventOccupancy,
         title: String,
         note: String?,
+        visibility: SlotVisibility,
     ): SlotEntity =
         SlotEntity(
             id = id,
@@ -83,5 +87,6 @@ object CalendarSeedData {
             occupancy = occupancy.name,
             title = title,
             note = note,
+            visibility = visibility.name,
         )
 }

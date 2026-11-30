@@ -1,0 +1,36 @@
+package com.freewhen.data.remote.api
+
+import com.squareup.moshi.Json
+import com.squareup.moshi.JsonClass
+import retrofit2.http.Body
+import retrofit2.http.POST
+
+/**
+ * Синк хешей контактов. Пока сервер не подключён — репозиторий использует локальный stub.
+ */
+interface ContactsApi {
+
+    @POST("v1/contacts/sync")
+    suspend fun syncContacts(
+        @Body body: ContactsSyncRequestDto,
+    ): ContactsSyncResponseDto
+}
+
+@JsonClass(generateAdapter = true)
+data class ContactsSyncRequestDto(
+    @Json(name = "hashes") val hashes: List<String>,
+)
+
+@JsonClass(generateAdapter = true)
+data class ContactsSyncResponseDto(
+    @Json(name = "matches") val matches: List<ContactMatchDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class ContactMatchDto(
+    @Json(name = "user_id") val userId: String,
+    @Json(name = "display_name") val displayName: String,
+    @Json(name = "mutual") val mutual: Boolean = true,
+    @Json(name = "today_hint") val todayHint: String? = null,
+    @Json(name = "grant") val grant: String? = null,
+)
