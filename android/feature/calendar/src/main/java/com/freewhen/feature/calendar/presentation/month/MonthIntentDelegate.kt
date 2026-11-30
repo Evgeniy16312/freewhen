@@ -1,0 +1,83 @@
+package com.freewhen.feature.calendar.presentation.month
+
+import android.content.Context
+import com.freewhen.core.either.BaseError
+import com.freewhen.core.either.MessageError
+import com.freewhen.core.either.ThrowableError
+import com.freewhen.core.either.collectEither
+import com.freewhen.domain.calendar.usecase.ObserveMonthMarkersParams
+import com.freewhen.domain.calendar.usecase.ObserveMonthMarkersUseCase
+import com.freewhen.feature.calendar.R
+import com.freewhen.feature.calendar.presentation.mapper.CalendarUiMappers
+import com.freewhen.ui.mvi.IntentDelegate
+import com.freewhen.ui.mvi.RequestStrategy
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalDate
+import java.time.YearMonth
+import javax.inject.Inject
+
+class MonthIntentDelegate @Inject constructor(
+    private val observeMonthMarkersUseCase: ObserveMonthMarkersUseCase,
+    private val mapper: CalendarUiMappers,
+    @ApplicationContext private val context: Context,
+) : IntentDelegate<MonthAction, MonthEffect>() {
+
+    fun load(month: YearMonth) {
+        onAction(MonthAction.SetMonth(month))
+        launchRequest(
+            key = REQUEST_OBSERVE,
+            strategy = RequestStrategy.CANCEL_PREVIOUS,
+        ) {
+            observeMonthMarkersUseCase(ObserveMonthMarkersParams(month))
+                .collectEither(
+                    onStart = { onAction(MonthAction.SetLoading) },
+                    onLeft = { onAction(MonthAction.SetError(mapError(it))) },
+                    onRight = { markers ->
+                        val model = mapper.mapMonth(
+                            month = month,
+                            markers = markers,
+                            weekDayLabels = weekDays(),
+                        )
+                        onAction(MonthAction.SetModel(model))
+                    },
+                )
+        }
+    }
+
+    fun prev(current: YearMonth) = load(current.minusMonths(1))
+
+    fun next(current: YearMonth) = load(current.plusMonths(1))
+
+    fun today() {
+        val today = LocalDate.now()
+        load(YearMonth.from(today))
+        onEffect(MonthEffect.OpenDay(today))
+    }
+
+    fun openDay(date: LocalDate) {
+        onEffect(MonthEffect.OpenDay(date))
+    }
+
+    private fun weekDays(): List<String> =
+        listOf(
+            context.getString(R.string.calendar_weekday_mon),
+            context.getString(R.string.calendar_weekday_tue),
+            context.getString(R.string.calendar_weekday_wed),
+            context.getString(R.string.calendar_weekday_thu),
+            context.getString(R.string.calendar_weekday_fri),
+            context.getString(R.string.calendar_weekday_sat),
+            context.getString(R.string.calendar_weekday_sun),
+        )
+
+    private fun mapError(error: BaseError): String =
+        when (error) {
+            is MessageError -> error.message
+            is ThrowableError -> error.throwable.message
+                ?: context.getString(R.string.calendar_load_error)
+            else -> context.getString(R.string.calendar_load_error)
+        }
+
+    private companion object {
+        const val REQUEST_OBSERVE = "month_observe"
+    }
+}

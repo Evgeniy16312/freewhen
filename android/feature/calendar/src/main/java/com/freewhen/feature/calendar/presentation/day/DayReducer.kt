@@ -1,0 +1,38 @@
+package com.freewhen.feature.calendar.presentation.day
+
+import com.freewhen.ui.mvi.Reducer
+import com.freewhen.ui.mvi.StatusState
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class DayReducer @Inject constructor() : Reducer<DayAction, DayState> {
+    override fun invoke(
+        action: DayAction,
+        state: DayState,
+    ): DayState =
+        when (action) {
+            is DayAction.SetHeader -> state.copy(date = action.date, title = action.title)
+            is DayAction.SetLoading -> state.copy(status = StatusState.Loading)
+            is DayAction.SetNote -> state.copy(dayNote = action.note)
+            is DayAction.SetSlots -> state.copy(
+                slots = action.slots,
+                dayCommentCount = action.dayCommentCount,
+                status = StatusState.Success(Unit),
+                errorMessage = "",
+            )
+            is DayAction.SetError -> state.copy(
+                status = StatusState.Error(action.message),
+                errorMessage = action.message,
+            )
+            DayAction.ShowSheet -> state.copy(showCreateSheet = true)
+            DayAction.HideSheet -> state.copy(showCreateSheet = false)
+            is DayAction.SetDraftOccupancy -> state.copy(draftOccupancy = action.occupancy)
+            is DayAction.SetDraftStartHour -> state.copy(draftStartHour = action.value)
+            is DayAction.SetDraftStartMinute -> state.copy(draftStartMinute = action.value)
+            is DayAction.SetDraftEndHour -> state.copy(draftEndHour = action.value)
+            is DayAction.SetDraftEndMinute -> state.copy(draftEndMinute = action.value)
+            is DayAction.SetDraftTitle -> state.copy(draftTitle = action.value)
+            is DayAction.SetDraftNote -> state.copy(draftNote = action.value)
+        }
+}

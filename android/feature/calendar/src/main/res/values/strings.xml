@@ -1,12 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calendar_title">Мой день</string>
-    <string name="calendar_empty">Пока пусто. Отметь занятость или свободный слот.</string>
-    <string name="calendar_add_busy">Занят до вечера</string>
-    <string name="calendar_add_free">Свободен вечером</string>
-    <string name="calendar_busy_label">Занят</string>
-    <string name="calendar_free_label">Свободен</string>
+    <string name="calendar_month_title">Календарь</string>
+    <string name="calendar_today">Сегодня</string>
+    <string name="calendar_day_note_hint">Заметка на день</string>
+    <string name="calendar_slots">Слоты</string>
+    <string name="calendar_add_slot">+ Слот</string>
+    <string name="calendar_day_comments">Комментарии дня</string>
+    <string name="calendar_slot_comments">Комментарии к слоту</string>
+    <string name="calendar_comment_slot">Комментировать</string>
     <string name="calendar_delete">Удалить</string>
-    <string name="calendar_load_error">Не удалось загрузить день</string>
-    <string name="calendar_note_hint">можно центр</string>
+    <string name="calendar_free">Свободен</string>
+    <string name="calendar_busy">Занят</string>
+    <string name="calendar_new_slot">Новый слот</string>
+    <string name="calendar_start">Начало (часы)</string>
+    <string name="calendar_end">Конец (часы)</string>
+    <string name="calendar_start_minute">Начало (минуты)</string>
+    <string name="calendar_end_minute">Конец (минуты)</string>
+    <string name="calendar_title_label">Название</string>
+    <string name="calendar_note_label">Заметка</string>
+    <string name="calendar_save">Сохранить</string>
+    <string name="calendar_cancel">Отмена</string>
+    <string name="calendar_empty_day">На этот день пока нет слотов</string>
+    <string name="calendar_load_error">Не удалось загрузить календарь</string>
+    <string name="calendar_send">Отправить</string>
+    <string name="calendar_comment_hint">Сообщение…</string>
+    <string name="calendar_back">Назад</string>
+    <string name="calendar_weekday_mon">пн</string>
+    <string name="calendar_weekday_tue">вт</string>
+    <string name="calendar_weekday_wed">ср</string>
+    <string name="calendar_weekday_thu">чт</string>
+    <string name="calendar_weekday_fri">пт</string>
+    <string name="calendar_weekday_sat">сб</string>
+    <string name="calendar_weekday_sun">вс</string>
 </resources>

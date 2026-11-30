@@ -1,0 +1,148 @@
+package com.freewhen.feature.calendar.presentation.day
+
+import android.content.Context
+import com.freewhen.core.either.BaseError
+import com.freewhen.core.either.MessageError
+import com.freewhen.core.either.ThrowableError
+import com.freewhen.core.either.collectEither
+import com.freewhen.domain.calendar.model.EventOccupancy
+import com.freewhen.domain.calendar.usecase.CreateEventParams
+import com.freewhen.domain.calendar.usecase.CreateEventUseCase
+import com.freewhen.domain.calendar.usecase.DeleteEventParams
+import com.freewhen.domain.calendar.usecase.DeleteEventUseCase
+import com.freewhen.domain.calendar.usecase.ObserveDaySnapshotUseCase
+import com.freewhen.domain.calendar.usecase.SetDayNoteUseCase
+import com.freewhen.feature.calendar.R
+import com.freewhen.feature.calendar.presentation.mapper.CalendarUiMappers
+import com.freewhen.ui.mvi.IntentDelegate
+import com.freewhen.ui.mvi.RequestStrategy
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import javax.inject.Inject
+
+class DayIntentDelegate @Inject constructor(
+    private val observeDaySnapshotUseCase: ObserveDaySnapshotUseCase,
+    private val setDayNoteUseCase: SetDayNoteUseCase,
+    private val createEventUseCase: CreateEventUseCase,
+    private val deleteEventUseCase: DeleteEventUseCase,
+    private val mapper: CalendarUiMappers,
+    @ApplicationContext private val context: Context,
+) : IntentDelegate<DayAction, DayEffect>() {
+
+    private val zone = ZoneId.systemDefault()
+    private var currentDate: LocalDate = LocalDate.now()
+
+    fun load(date: LocalDate) {
+        currentDate = date
+        onAction(DayAction.SetHeader(date = date, title = mapper.formatDayTitle(date)))
+        launchRequest(
+            key = REQUEST_OBSERVE,
+            strategy = RequestStrategy.CANCEL_PREVIOUS,
+        ) {
+            observeDaySnapshotUseCase(date).collectEither(
+                onStart = { onAction(DayAction.SetLoading) },
+                onLeft = { onAction(DayAction.SetError(mapError(it))) },
+                onRight = { snapshot ->
+                    onAction(DayAction.SetNote(snapshot.note))
+                    val slots = snapshot.events.map { event ->
+                        mapper.mapSlot(
+                            event = event,
+                            commentCount = snapshot.commentCountBySlotId[event.id] ?: 0,
+                        )
+                    }
+                    onAction(
+                        DayAction.SetSlots(
+                            slots = slots,
+                            dayCommentCount = snapshot.dayCommentCount,
+                        ),
+                    )
+                },
+            )
+        }
+    }
+
+    fun onNoteChanged(value: String) = onAction(DayAction.SetNote(value))
+
+    fun saveNote(note: String) {
+        launchRequest(REQUEST_NOTE, RequestStrategy.IGNORE_IF_RUNNING) {
+            setDayNoteUseCase(currentDate, note).collectEither(
+                onLeft = { onAction(DayAction.SetError(mapError(it))) },
+                onRight = {},
+            )
+        }
+    }
+
+    fun showSheet() = onAction(DayAction.ShowSheet)
+    fun hideSheet() = onAction(DayAction.HideSheet)
+    fun setOccupancy(value: EventOccupancy) = onAction(DayAction.SetDraftOccupancy(value))
+    fun setStartHour(value: String) = onAction(DayAction.SetDraftStartHour(value.filter { it.isDigit() }.take(2)))
+    fun setStartMinute(value: String) = onAction(DayAction.SetDraftStartMinute(value.filter { it.isDigit() }.take(2)))
+    fun setEndHour(value: String) = onAction(DayAction.SetDraftEndHour(value.filter { it.isDigit() }.take(2)))
+    fun setEndMinute(value: String) = onAction(DayAction.SetDraftEndMinute(value.filter { it.isDigit() }.take(2)))
+    fun setTitle(value: String) = onAction(DayAction.SetDraftTitle(value))
+    fun setDraftNote(value: String) = onAction(DayAction.SetDraftNote(value))
+
+    fun saveSlot(state: DayState) {
+        val startH = state.draftStartHour.toIntOrNull()
+        val startM = state.draftStartMinute.toIntOrNull() ?: 0
+        val endH = state.draftEndHour.toIntOrNull()
+        val endM = state.draftEndMinute.toIntOrNull() ?: 0
+        if (startH == null || endH == null || startH !in 0..23 || endH !in 0..23 || startM !in 0..59 || endM !in 0..59) {
+            onAction(DayAction.SetError("Проверьте время слота"))
+            return
+        }
+        val start = currentDate.atTime(LocalTime.of(startH, startM)).atZone(zone).toInstant()
+        val end = currentDate.atTime(LocalTime.of(endH, endM)).atZone(zone).toInstant()
+        if (!end.isAfter(start)) {
+            onAction(DayAction.SetError("Конец должен быть позже начала"))
+            return
+        }
+        launchRequest(REQUEST_CREATE, RequestStrategy.IGNORE_IF_RUNNING) {
+            createEventUseCase(
+                CreateEventParams(
+                    startAt = start,
+                    endAt = end,
+                    occupancy = state.draftOccupancy,
+                    title = state.draftTitle.ifBlank {
+                        if (state.draftOccupancy == EventOccupancy.FREE) "Свободен" else "Занят"
+                    },
+                    note = state.draftNote.ifBlank { null },
+                ),
+            ).collectEither(
+                onLeft = { onAction(DayAction.SetError(mapError(it))) },
+                onRight = { onAction(DayAction.HideSheet) },
+            )
+        }
+    }
+
+    fun deleteSlot(slotId: String) {
+        launchRequest(REQUEST_DELETE, RequestStrategy.IGNORE_IF_RUNNING) {
+            deleteEventUseCase(DeleteEventParams(slotId)).collectEither(
+                onLeft = { onAction(DayAction.SetError(mapError(it))) },
+                onRight = {},
+            )
+        }
+    }
+
+    fun openSlotThread(slotId: String) = onEffect(DayEffect.OpenSlotThread(slotId))
+    fun openDayThread() = onEffect(DayEffect.OpenDayThread(currentDate))
+    fun back() = onEffect(DayEffect.NavigateBack)
+
+    private fun mapError(error: BaseError?): String =
+        when (error) {
+            is MessageError -> error.message
+            is ThrowableError -> error.throwable.message
+                ?: context.getString(R.string.calendar_load_error)
+            null -> context.getString(R.string.calendar_load_error)
+            else -> context.getString(R.string.calendar_load_error)
+        }
+
+    private companion object {
+        const val REQUEST_OBSERVE = "day_observe"
+        const val REQUEST_NOTE = "day_note"
+        const val REQUEST_CREATE = "day_create"
+        const val REQUEST_DELETE = "day_delete"
+    }
+}
