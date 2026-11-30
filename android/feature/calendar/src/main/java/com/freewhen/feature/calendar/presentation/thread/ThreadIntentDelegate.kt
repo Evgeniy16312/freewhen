@@ -6,8 +6,13 @@ import com.freewhen.core.either.MessageError
 import com.freewhen.core.either.ThrowableError
 import com.freewhen.core.either.collectEither
 import com.freewhen.domain.calendar.model.CommentTarget
+import com.freewhen.domain.calendar.model.EventOccupancy
 import com.freewhen.domain.calendar.usecase.AddCommentUseCase
+import com.freewhen.domain.calendar.usecase.ConfirmProposalUseCase
+import com.freewhen.domain.calendar.usecase.DeclineProposalUseCase
+import com.freewhen.domain.calendar.usecase.JoinMeetingUseCase
 import com.freewhen.domain.calendar.usecase.ObserveCommentsUseCase
+import com.freewhen.domain.calendar.usecase.ObserveSlotThreadUseCase
 import com.freewhen.feature.calendar.R
 import com.freewhen.feature.calendar.presentation.mapper.CalendarUiMappers
 import com.freewhen.ui.mvi.IntentDelegate
@@ -18,26 +23,39 @@ import javax.inject.Inject
 
 class ThreadIntentDelegate @Inject constructor(
     private val observeCommentsUseCase: ObserveCommentsUseCase,
+    private val observeSlotThreadUseCase: ObserveSlotThreadUseCase,
     private val addCommentUseCase: AddCommentUseCase,
+    private val confirmProposalUseCase: ConfirmProposalUseCase,
+    private val declineProposalUseCase: DeclineProposalUseCase,
+    private val joinMeetingUseCase: JoinMeetingUseCase,
     private val mapper: CalendarUiMappers,
     @ApplicationContext private val context: Context,
 ) : IntentDelegate<ThreadAction, ThreadEffect>() {
 
     private var target: CommentTarget = CommentTarget.Day(LocalDate.now())
+    private var slotId: String? = null
+    private var isOwner: Boolean = true
 
     fun loadDay(date: LocalDate) {
         target = CommentTarget.Day(date)
+        slotId = null
         onAction(ThreadAction.SetTitle(context.getString(R.string.calendar_day_comments)))
-        observe()
+        observeDayComments()
     }
 
-    fun loadSlot(slotId: String) {
+    fun loadSlot(
+        slotId: String,
+        isOwner: Boolean = true,
+    ) {
+        this.slotId = slotId
+        this.isOwner = isOwner
         target = CommentTarget.Slot(slotId)
         onAction(ThreadAction.SetTitle(context.getString(R.string.calendar_slot_comments)))
-        observe()
+        onAction(ThreadAction.MarkSlotThread)
+        observeSlot()
     }
 
-    private fun observe() {
+    private fun observeDayComments() {
         launchRequest(
             key = REQUEST_OBSERVE,
             strategy = RequestStrategy.CANCEL_PREVIOUS,
@@ -47,6 +65,36 @@ class ThreadIntentDelegate @Inject constructor(
                 onLeft = { onAction(ThreadAction.SetError(mapError(it))) },
                 onRight = { comments ->
                     onAction(ThreadAction.SetComments(comments.map(mapper::mapComment)))
+                },
+            )
+        }
+    }
+
+    private fun observeSlot() {
+        val id = slotId ?: return
+        launchRequest(
+            key = REQUEST_OBSERVE,
+            strategy = RequestStrategy.CANCEL_PREVIOUS,
+        ) {
+            observeSlotThreadUseCase(id).collectEither(
+                onStart = { onAction(ThreadAction.SetLoading) },
+                onLeft = { onAction(ThreadAction.SetError(mapError(it))) },
+                onRight = { snapshot ->
+                    val joinedByMe = snapshot.participants.any { it.isMe }
+                    val canJoin = !isOwner &&
+                        snapshot.slot?.occupancy == EventOccupancy.MEETING &&
+                        !joinedByMe
+                    onAction(
+                        ThreadAction.SetSlotThread(
+                            comments = snapshot.comments.map(mapper::mapComment),
+                            proposals = snapshot.proposals.map { proposal ->
+                                mapper.mapProposal(proposal, canAct = isOwner)
+                            },
+                            participants = snapshot.participants.map(mapper::mapParticipant),
+                            canJoin = canJoin,
+                            joinedByMe = joinedByMe,
+                        ),
+                    )
                 },
             )
         }
@@ -65,6 +113,36 @@ class ThreadIntentDelegate @Inject constructor(
         }
     }
 
+    fun confirmProposal(proposalId: String) {
+        if (!isOwner) return
+        launchRequest(REQUEST_CONFIRM, RequestStrategy.IGNORE_IF_RUNNING) {
+            confirmProposalUseCase(proposalId).collectEither(
+                onLeft = { onAction(ThreadAction.SetError(mapError(it))) },
+                onRight = {},
+            )
+        }
+    }
+
+    fun declineProposal(proposalId: String) {
+        if (!isOwner) return
+        launchRequest(REQUEST_DECLINE, RequestStrategy.IGNORE_IF_RUNNING) {
+            declineProposalUseCase(proposalId).collectEither(
+                onLeft = { onAction(ThreadAction.SetError(mapError(it))) },
+                onRight = {},
+            )
+        }
+    }
+
+    fun joinMeeting() {
+        val id = slotId ?: return
+        launchRequest(REQUEST_JOIN, RequestStrategy.IGNORE_IF_RUNNING) {
+            joinMeetingUseCase(id).collectEither(
+                onLeft = { onAction(ThreadAction.SetError(mapError(it))) },
+                onRight = {},
+            )
+        }
+    }
+
     fun back() = onEffect(ThreadEffect.NavigateBack)
 
     private fun mapError(error: BaseError): String =
@@ -78,5 +156,8 @@ class ThreadIntentDelegate @Inject constructor(
     private companion object {
         const val REQUEST_OBSERVE = "thread_observe"
         const val REQUEST_SEND = "thread_send"
+        const val REQUEST_CONFIRM = "thread_confirm"
+        const val REQUEST_DECLINE = "thread_decline"
+        const val REQUEST_JOIN = "thread_join"
     }
 }

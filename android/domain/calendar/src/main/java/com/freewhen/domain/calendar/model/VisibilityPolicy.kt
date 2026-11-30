@@ -37,7 +37,11 @@ object VisibilityPolicy {
             SlotVisibility.PRIVATE ->
                 ProjectedSlot(
                     event = event.copy(
-                        occupancy = EventOccupancy.BUSY,
+                        occupancy = if (event.occupancy == EventOccupancy.MEETING) {
+                            EventOccupancy.BUSY
+                        } else {
+                            EventOccupancy.BUSY
+                        },
                         title = null,
                         note = null,
                         visibility = SlotVisibility.PRIVATE,

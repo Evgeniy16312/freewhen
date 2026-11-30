@@ -29,10 +29,10 @@
 
 ## Фаза 3 — Договорённости
 
-- Комментарии к слотам
-- Push-уведомления
-- Статусы proposed → confirmed / declined
-- Join к событию
+- [x] Комментарии к слотам (предложение на FREE)
+- [x] Push stub (локальные уведомления + вкладка, без FCM-сервера)
+- [x] Статусы proposed → confirmed / declined
+- [x] Join к confirmed-слоту (MEETING occupancy)
 
 ## Фаза 4 — Релиз RuStore
 

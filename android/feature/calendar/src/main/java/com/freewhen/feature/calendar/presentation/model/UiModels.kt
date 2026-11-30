@@ -28,9 +28,14 @@ data class SlotUiModel(
     val title: String,
     val note: String,
     val isFree: Boolean,
+    val isMeeting: Boolean = false,
     val commentCount: Int,
     val canComment: Boolean = true,
     val visibilityLabel: String = "",
+    val proposalStatusLabel: String = "",
+    val participantCount: Int = 0,
+    val canJoin: Boolean = false,
+    val joinedByMe: Boolean = false,
 )
 
 @Immutable
@@ -40,4 +45,30 @@ data class CommentUiModel(
     val body: String,
     val timeLabel: String,
     val isMine: Boolean,
+)
+
+@Immutable
+data class ProposalUiModel(
+    val id: String,
+    val authorName: String,
+    val body: String,
+    val statusLabel: String,
+    val canConfirm: Boolean,
+    val canDecline: Boolean,
+)
+
+@Immutable
+data class ParticipantUiModel(
+    val id: String,
+    val displayName: String,
+    val isMe: Boolean,
+)
+
+@Immutable
+data class NotificationUiModel(
+    val id: String,
+    val title: String,
+    val body: String,
+    val timeLabel: String,
+    val isRead: Boolean,
 )

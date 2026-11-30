@@ -2,10 +2,18 @@ package com.freewhen.domain.calendar.di
 
 import com.freewhen.domain.calendar.usecase.AddCommentUseCase
 import com.freewhen.domain.calendar.usecase.AddCommentUseCaseImpl
+import com.freewhen.domain.calendar.usecase.ConfirmProposalUseCase
+import com.freewhen.domain.calendar.usecase.ConfirmProposalUseCaseImpl
 import com.freewhen.domain.calendar.usecase.CreateEventUseCase
 import com.freewhen.domain.calendar.usecase.CreateEventUseCaseImpl
+import com.freewhen.domain.calendar.usecase.DeclineProposalUseCase
+import com.freewhen.domain.calendar.usecase.DeclineProposalUseCaseImpl
 import com.freewhen.domain.calendar.usecase.DeleteEventUseCase
 import com.freewhen.domain.calendar.usecase.DeleteEventUseCaseImpl
+import com.freewhen.domain.calendar.usecase.JoinMeetingUseCase
+import com.freewhen.domain.calendar.usecase.JoinMeetingUseCaseImpl
+import com.freewhen.domain.calendar.usecase.MarkNotificationsReadUseCase
+import com.freewhen.domain.calendar.usecase.MarkNotificationsReadUseCaseImpl
 import com.freewhen.domain.calendar.usecase.ObserveCommentsUseCase
 import com.freewhen.domain.calendar.usecase.ObserveCommentsUseCaseImpl
 import com.freewhen.domain.calendar.usecase.ObserveDayEventsUseCase
@@ -16,6 +24,10 @@ import com.freewhen.domain.calendar.usecase.ObserveDaySnapshotUseCase
 import com.freewhen.domain.calendar.usecase.ObserveDaySnapshotUseCaseImpl
 import com.freewhen.domain.calendar.usecase.ObserveMonthMarkersUseCase
 import com.freewhen.domain.calendar.usecase.ObserveMonthMarkersUseCaseImpl
+import com.freewhen.domain.calendar.usecase.ObserveNotificationsUseCase
+import com.freewhen.domain.calendar.usecase.ObserveNotificationsUseCaseImpl
+import com.freewhen.domain.calendar.usecase.ObserveSlotThreadUseCase
+import com.freewhen.domain.calendar.usecase.ObserveSlotThreadUseCaseImpl
 import com.freewhen.domain.calendar.usecase.SetDayNoteUseCase
 import com.freewhen.domain.calendar.usecase.SetDayNoteUseCaseImpl
 import dagger.Binds
@@ -81,4 +93,40 @@ abstract class CalendarDomainModule {
     abstract fun bindAddCommentUseCase(
         impl: AddCommentUseCaseImpl,
     ): AddCommentUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindObserveSlotThreadUseCase(
+        impl: ObserveSlotThreadUseCaseImpl,
+    ): ObserveSlotThreadUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindConfirmProposalUseCase(
+        impl: ConfirmProposalUseCaseImpl,
+    ): ConfirmProposalUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindDeclineProposalUseCase(
+        impl: DeclineProposalUseCaseImpl,
+    ): DeclineProposalUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindJoinMeetingUseCase(
+        impl: JoinMeetingUseCaseImpl,
+    ): JoinMeetingUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindObserveNotificationsUseCase(
+        impl: ObserveNotificationsUseCaseImpl,
+    ): ObserveNotificationsUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindMarkNotificationsReadUseCase(
+        impl: MarkNotificationsReadUseCaseImpl,
+    ): MarkNotificationsReadUseCase
 }

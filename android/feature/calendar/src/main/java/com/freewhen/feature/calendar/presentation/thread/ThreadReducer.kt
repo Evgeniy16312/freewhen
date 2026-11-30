@@ -16,9 +16,24 @@ class ThreadReducer @Inject constructor() : Reducer<ThreadAction, ThreadState> {
             ThreadAction.SetLoading -> state.copy(status = StatusState.Loading)
             is ThreadAction.SetComments -> state.copy(
                 comments = action.comments,
+                proposals = emptyList(),
+                participants = emptyList(),
+                canJoin = false,
+                joinedByMe = false,
                 status = StatusState.Success(Unit),
                 errorMessage = "",
             )
+            is ThreadAction.SetSlotThread -> state.copy(
+                comments = action.comments,
+                proposals = action.proposals,
+                participants = action.participants,
+                canJoin = action.canJoin,
+                joinedByMe = action.joinedByMe,
+                isSlotThread = true,
+                status = StatusState.Success(Unit),
+                errorMessage = "",
+            )
+            ThreadAction.MarkSlotThread -> state.copy(isSlotThread = true)
             is ThreadAction.SetDraft -> state.copy(draft = action.value)
             is ThreadAction.SetError -> state.copy(
                 status = StatusState.Error(action.message),

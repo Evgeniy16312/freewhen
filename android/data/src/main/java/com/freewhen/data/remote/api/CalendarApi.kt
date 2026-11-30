@@ -5,7 +5,10 @@ import com.freewhen.data.remote.dto.CreateCommentRequestDto
 import com.freewhen.data.remote.dto.CreateSlotRequestDto
 import com.freewhen.data.remote.dto.DayDto
 import com.freewhen.data.remote.dto.DayNoteAckDto
+import com.freewhen.data.remote.dto.JoinMeetingRequestDto
+import com.freewhen.data.remote.dto.MeetingParticipantDto
 import com.freewhen.data.remote.dto.MonthDto
+import com.freewhen.data.remote.dto.ProposalDto
 import com.freewhen.data.remote.dto.SetDayNoteRequestDto
 import com.freewhen.data.remote.dto.SlotDto
 import retrofit2.http.Body
@@ -58,4 +61,19 @@ interface CalendarApi {
     suspend fun addComment(
         @Body body: CreateCommentRequestDto,
     ): CommentDto
+
+    @POST("v1/calendar/proposals/{proposalId}/confirm")
+    suspend fun confirmProposal(
+        @Path("proposalId") proposalId: String,
+    ): ProposalDto
+
+    @POST("v1/calendar/proposals/{proposalId}/decline")
+    suspend fun declineProposal(
+        @Path("proposalId") proposalId: String,
+    ): ProposalDto
+
+    @POST("v1/calendar/meetings/join")
+    suspend fun joinMeeting(
+        @Body body: JoinMeetingRequestDto,
+    ): MeetingParticipantDto
 }

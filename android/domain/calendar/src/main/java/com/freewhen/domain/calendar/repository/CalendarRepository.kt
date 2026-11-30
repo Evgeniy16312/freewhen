@@ -1,12 +1,15 @@
 package com.freewhen.domain.calendar.repository
 
 import com.freewhen.core.either.FlowBaseErrorWrapper
+import com.freewhen.domain.calendar.model.AppNotification
 import com.freewhen.domain.calendar.model.CalendarEvent
 import com.freewhen.domain.calendar.model.Comment
 import com.freewhen.domain.calendar.model.CommentTarget
 import com.freewhen.domain.calendar.model.DayMarker
 import com.freewhen.domain.calendar.model.EventOccupancy
 import com.freewhen.domain.calendar.model.FriendGrant
+import com.freewhen.domain.calendar.model.MeetingParticipant
+import com.freewhen.domain.calendar.model.SlotProposal
 import com.freewhen.domain.calendar.model.SlotVisibility
 import java.time.Instant
 import java.time.LocalDate
@@ -18,6 +21,16 @@ data class DaySnapshot(
     val commentCountBySlotId: Map<String, Int>,
     val dayCommentCount: Int,
     val commentsAllowedBySlotId: Map<String, Boolean> = emptyMap(),
+    val proposalBySlotId: Map<String, SlotProposal?> = emptyMap(),
+    val participantCountBySlotId: Map<String, Int> = emptyMap(),
+    val joinedByMeBySlotId: Map<String, Boolean> = emptyMap(),
+)
+
+data class SlotThreadSnapshot(
+    val comments: List<Comment>,
+    val proposals: List<SlotProposal>,
+    val participants: List<MeetingParticipant>,
+    val slot: CalendarEvent?,
 )
 
 interface CalendarRepository {
@@ -55,8 +68,20 @@ interface CalendarRepository {
 
     fun observeComments(target: CommentTarget): FlowBaseErrorWrapper<List<Comment>>
 
+    fun observeSlotThread(slotId: String): FlowBaseErrorWrapper<SlotThreadSnapshot>
+
     fun addComment(
         target: CommentTarget,
         body: String,
     ): FlowBaseErrorWrapper<Comment>
+
+    fun confirmProposal(proposalId: String): FlowBaseErrorWrapper<SlotProposal>
+
+    fun declineProposal(proposalId: String): FlowBaseErrorWrapper<SlotProposal>
+
+    fun joinMeeting(slotId: String): FlowBaseErrorWrapper<MeetingParticipant>
+
+    fun observeNotifications(): FlowBaseErrorWrapper<List<AppNotification>>
+
+    fun markNotificationsRead(): FlowBaseErrorWrapper<Unit>
 }

@@ -191,6 +191,7 @@ private fun DayContent(
                     isViewer = state.isViewer,
                     onComment = { handlers.onOpenSlotThread(slot.id, slot.canComment) },
                     onDelete = { handlers.onDelete(slot.id) },
+                    onOpenThread = { handlers.onOpenSlotThread(slot.id, true) },
                 )
             }
 
@@ -229,12 +230,18 @@ private fun SlotCard(
     isViewer: Boolean,
     onComment: () -> Unit,
     onDelete: () -> Unit,
+    onOpenThread: () -> Unit,
 ) {
+    val bg = when {
+        slot.isMeeting -> FreeWhenColors.Olive.copy(alpha = 0.22f)
+        slot.isFree -> FreeWhenColors.OliveMuted
+        else -> FreeWhenColors.Busy
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Size.dp12))
-            .background(if (slot.isFree) FreeWhenColors.OliveMuted else FreeWhenColors.Busy)
+            .background(bg)
             .padding(Size.dp12),
         verticalArrangement = Arrangement.spacedBy(Size.dp4),
     ) {
@@ -251,6 +258,20 @@ private fun SlotCard(
         )
         if (slot.note.isNotBlank()) {
             Text(text = slot.note, color = FreeWhenColors.Ink.copy(alpha = 0.75f))
+        }
+        if (slot.proposalStatusLabel.isNotBlank()) {
+            Text(
+                text = slot.proposalStatusLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = FreeWhenColors.Olive,
+            )
+        }
+        if (slot.isMeeting && slot.participantCount > 0) {
+            Text(
+                text = stringResource(R.string.calendar_participants_count, slot.participantCount),
+                style = MaterialTheme.typography.labelSmall,
+                color = FreeWhenColors.Ink.copy(alpha = 0.65f),
+            )
         }
         if (!isViewer && slot.visibilityLabel.isNotBlank()) {
             Text(
@@ -270,6 +291,13 @@ private fun SlotCard(
                         color = FreeWhenColors.Olive,
                     )
                 }
+            } else if (slot.isMeeting || slot.proposalStatusLabel.isNotBlank()) {
+                TextButton(onClick = onOpenThread) {
+                    Text(
+                        text = stringResource(R.string.calendar_open_thread),
+                        color = FreeWhenColors.Olive,
+                    )
+                }
             } else {
                 Text(
                     text = stringResource(R.string.calendar_comments_hidden),
@@ -283,6 +311,23 @@ private fun SlotCard(
                     Text(stringResource(R.string.calendar_delete), color = FreeWhenColors.Danger)
                 }
             }
+        }
+        if (slot.canJoin) {
+            Button(
+                onClick = onOpenThread,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = FreeWhenColors.Olive,
+                    contentColor = FreeWhenColors.OnOlive,
+                ),
+            ) {
+                Text(stringResource(R.string.calendar_join_meeting))
+            }
+        } else if (slot.joinedByMe) {
+            Text(
+                text = stringResource(R.string.calendar_joined),
+                color = FreeWhenColors.Olive,
+                style = MaterialTheme.typography.labelMedium,
+            )
         }
     }
 }

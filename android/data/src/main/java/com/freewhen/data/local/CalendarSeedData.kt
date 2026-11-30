@@ -2,8 +2,11 @@ package com.freewhen.data.local
 
 import com.freewhen.data.local.entity.CommentEntity
 import com.freewhen.data.local.entity.DayNoteEntity
+import com.freewhen.data.local.entity.NotificationEntity
+import com.freewhen.data.local.entity.ProposalEntity
 import com.freewhen.data.local.entity.SlotEntity
 import com.freewhen.domain.calendar.model.EventOccupancy
+import com.freewhen.domain.calendar.model.ProposalStatus
 import com.freewhen.domain.calendar.model.SlotVisibility
 import java.time.Instant
 import java.time.LocalDate
@@ -64,6 +67,34 @@ object CalendarSeedData {
                 body = "ты сегодня в городе вечером?",
                 createdAtEpochMs = now.minusSeconds(7200).toEpochMilli(),
                 isMine = false,
+            ),
+        )
+    }
+
+    fun proposals(): List<ProposalEntity> {
+        val now = Instant.now()
+        return listOf(
+            ProposalEntity(
+                id = "seed-proposal-1",
+                slotId = TODAY_FREE_ID,
+                commentId = "seed-comment-slot",
+                authorName = "Иван",
+                body = "давай в 19:30 у метро?",
+                status = ProposalStatus.PROPOSED.name,
+                createdAtEpochMs = now.minusSeconds(3600).toEpochMilli(),
+            ),
+        )
+    }
+
+    fun notifications(): List<NotificationEntity> {
+        val now = Instant.now()
+        return listOf(
+            NotificationEntity(
+                id = "seed-notif-1",
+                title = "Новое предложение",
+                body = "Иван: давай в 19:30 у метро?",
+                createdAtEpochMs = now.minusSeconds(3500).toEpochMilli(),
+                isRead = false,
             ),
         )
     }

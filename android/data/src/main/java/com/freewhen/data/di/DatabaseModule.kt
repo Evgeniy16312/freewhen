@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.freewhen.data.local.FreeWhenDatabase
 import com.freewhen.data.local.dao.CalendarDao
 import com.freewhen.data.local.dao.FriendsDao
+import com.freewhen.data.local.dao.ProposalDao
 import com.freewhen.data.remote.api.CalendarApi
 import com.freewhen.data.remote.api.ContactsApi
 import dagger.Module
@@ -38,6 +39,10 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideFriendsDao(database: FreeWhenDatabase): FriendsDao = database.friendsDao()
+
+    @Provides
+    @Singleton
+    fun provideProposalDao(database: FreeWhenDatabase): ProposalDao = database.proposalDao()
 
     @Provides
     @Singleton

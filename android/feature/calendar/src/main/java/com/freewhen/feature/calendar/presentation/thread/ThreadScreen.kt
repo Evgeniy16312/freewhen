@@ -14,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -30,6 +31,8 @@ import com.freewhen.core.navigationapi.LocalNavigator
 import com.freewhen.core.uikit.Size
 import com.freewhen.feature.calendar.R
 import com.freewhen.feature.calendar.presentation.model.CommentUiModel
+import com.freewhen.feature.calendar.presentation.model.ParticipantUiModel
+import com.freewhen.feature.calendar.presentation.model.ProposalUiModel
 import com.freewhen.ui.components.FreeWhenScaffold
 import com.freewhen.ui.designsystem.FreeWhenColors
 import com.freewhen.ui.mvi.ObserveAsEvents
@@ -53,6 +56,9 @@ fun ThreadScreen(
             onBack = { viewModel.onIntent(ThreadIntent.OnBack) },
             onDraft = { viewModel.onIntent(ThreadIntent.OnDraftChanged(it)) },
             onSend = { viewModel.onIntent(ThreadIntent.OnSend) },
+            onConfirm = { viewModel.onIntent(ThreadIntent.OnConfirmProposal(it)) },
+            onDecline = { viewModel.onIntent(ThreadIntent.OnDeclineProposal(it)) },
+            onJoin = { viewModel.onIntent(ThreadIntent.OnJoinMeeting) },
         )
     }
 
@@ -88,9 +94,59 @@ fun ThreadScreen(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(Size.dp8),
             ) {
+                if (state.proposals.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.calendar_proposals),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = FreeWhenColors.Ink,
+                        )
+                    }
+                    items(state.proposals, key = { it.id }) { proposal ->
+                        ProposalCard(
+                            proposal = proposal,
+                            onConfirm = { handlers.onConfirm(proposal.id) },
+                            onDecline = { handlers.onDecline(proposal.id) },
+                        )
+                    }
+                }
+                if (state.participants.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.calendar_participants),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = FreeWhenColors.Ink,
+                            modifier = Modifier.padding(top = Size.dp8),
+                        )
+                    }
+                    items(state.participants, key = { it.id }) { participant ->
+                        ParticipantRow(participant)
+                    }
+                }
                 items(state.comments, key = { it.id }) { comment ->
                     CommentBubble(comment)
                 }
+            }
+
+            if (state.canJoin) {
+                Button(
+                    onClick = handlers.onJoin,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = FreeWhenColors.Olive,
+                        contentColor = FreeWhenColors.OnOlive,
+                    ),
+                ) {
+                    Text(stringResource(R.string.calendar_join_meeting))
+                }
+            } else if (state.joinedByMe) {
+                Text(
+                    text = stringResource(R.string.calendar_joined),
+                    color = FreeWhenColors.Olive,
+                    style = MaterialTheme.typography.labelLarge,
+                )
             }
 
             if (state.errorMessage.isNotBlank()) {
@@ -130,6 +186,77 @@ fun ThreadScreen(
 }
 
 @Composable
+private fun ProposalCard(
+    proposal: ProposalUiModel,
+    onConfirm: () -> Unit,
+    onDecline: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Size.dp12))
+            .background(FreeWhenColors.Surface)
+            .padding(Size.dp12),
+        verticalArrangement = Arrangement.spacedBy(Size.dp8),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = proposal.authorName,
+                fontWeight = FontWeight.SemiBold,
+                color = FreeWhenColors.Ink,
+            )
+            Text(
+                text = proposal.statusLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = FreeWhenColors.Olive,
+            )
+        }
+        Text(text = proposal.body, color = FreeWhenColors.Ink)
+        if (proposal.canConfirm || proposal.canDecline) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Size.dp8)) {
+                if (proposal.canConfirm) {
+                    Button(
+                        onClick = onConfirm,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = FreeWhenColors.Olive,
+                            contentColor = FreeWhenColors.OnOlive,
+                        ),
+                    ) {
+                        Text(stringResource(R.string.calendar_confirm))
+                    }
+                }
+                if (proposal.canDecline) {
+                    OutlinedButton(onClick = onDecline) {
+                        Text(stringResource(R.string.calendar_decline), color = FreeWhenColors.Danger)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ParticipantRow(participant: ParticipantUiModel) {
+    Text(
+        text = if (participant.isMe) {
+            "${participant.displayName} (${stringResource(R.string.calendar_you)})"
+        } else {
+            participant.displayName
+        },
+        color = FreeWhenColors.Ink.copy(alpha = 0.8f),
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Size.dp8))
+            .background(FreeWhenColors.OliveMuted)
+            .padding(horizontal = Size.dp12, vertical = Size.dp8),
+    )
+}
+
+@Composable
 private fun CommentBubble(comment: CommentUiModel) {
     val bg = if (comment.isMine) FreeWhenColors.OliveMuted else FreeWhenColors.Surface
     Column(
@@ -163,4 +290,7 @@ private data class ThreadHandlers(
     val onBack: () -> Unit,
     val onDraft: (String) -> Unit,
     val onSend: () -> Unit,
+    val onConfirm: (String) -> Unit,
+    val onDecline: (String) -> Unit,
+    val onJoin: () -> Unit,
 )

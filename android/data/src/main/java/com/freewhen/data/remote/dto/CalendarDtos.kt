@@ -73,3 +73,28 @@ data class DayNoteAckDto(
     @Json(name = "date") val date: String,
     @Json(name = "note") val note: String,
 )
+
+@JsonClass(generateAdapter = true)
+data class ProposalDto(
+    @Json(name = "id") val id: String,
+    @Json(name = "slot_id") val slotId: String,
+    @Json(name = "comment_id") val commentId: String? = null,
+    @Json(name = "author_name") val authorName: String,
+    @Json(name = "body") val body: String,
+    @Json(name = "status") val status: String,
+    @Json(name = "created_at") val createdAt: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class JoinMeetingRequestDto(
+    @Json(name = "slot_id") val slotId: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class MeetingParticipantDto(
+    @Json(name = "id") val id: String,
+    @Json(name = "slot_id") val slotId: String,
+    @Json(name = "display_name") val displayName: String,
+    @Json(name = "joined_at") val joinedAt: String,
+    @Json(name = "is_me") val isMe: Boolean = false,
+)

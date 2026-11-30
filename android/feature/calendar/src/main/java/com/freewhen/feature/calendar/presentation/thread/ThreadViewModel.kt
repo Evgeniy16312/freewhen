@@ -31,6 +31,9 @@ class ThreadViewModel @Inject constructor(
             is ThreadIntent.OnDraftChanged -> delegate.onDraftChanged(intent.value)
             ThreadIntent.OnSend -> delegate.send(viewState.draft)
             ThreadIntent.OnBack -> delegate.back()
+            is ThreadIntent.OnConfirmProposal -> delegate.confirmProposal(intent.proposalId)
+            is ThreadIntent.OnDeclineProposal -> delegate.declineProposal(intent.proposalId)
+            ThreadIntent.OnJoinMeeting -> delegate.joinMeeting()
         }
     }
 }

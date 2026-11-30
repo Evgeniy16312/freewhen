@@ -74,6 +74,10 @@ class DayIntentDelegate @Inject constructor(
                             event = event,
                             commentCount = snapshot.commentCountBySlotId[event.id] ?: 0,
                             canComment = snapshot.commentsAllowedBySlotId[event.id] ?: !isViewer,
+                            proposal = snapshot.proposalBySlotId[event.id],
+                            participantCount = snapshot.participantCountBySlotId[event.id] ?: 0,
+                            joinedByMe = snapshot.joinedByMeBySlotId[event.id] == true,
+                            asViewer = isViewer,
                         )
                     }
                     onAction(

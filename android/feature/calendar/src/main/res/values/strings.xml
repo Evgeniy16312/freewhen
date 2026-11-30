@@ -48,4 +48,18 @@
     <string name="calendar_weekday_fri">пт</string>
     <string name="calendar_weekday_sat">сб</string>
     <string name="calendar_weekday_sun">вс</string>
+    <string name="calendar_meeting">Встреча</string>
+    <string name="calendar_proposals">Предложения</string>
+    <string name="calendar_participants">Участники</string>
+    <string name="calendar_participants_count">Участников: %1$d</string>
+    <string name="calendar_confirm">Подтвердить</string>
+    <string name="calendar_decline">Отклонить</string>
+    <string name="calendar_join_meeting">Присоединиться</string>
+    <string name="calendar_joined">Вы в встрече</string>
+    <string name="calendar_you">вы</string>
+    <string name="calendar_open_thread">Открыть тред</string>
+    <string name="notifications_title">Уведомления</string>
+    <string name="notifications_subtitle">Локальный stub до FCM</string>
+    <string name="notifications_mark_read">Прочитать все</string>
+    <string name="notifications_empty">Пока нет уведомлений</string>
 </resources>

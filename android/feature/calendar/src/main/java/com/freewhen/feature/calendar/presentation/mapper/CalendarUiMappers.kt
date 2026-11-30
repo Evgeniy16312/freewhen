@@ -1,13 +1,20 @@
 package com.freewhen.feature.calendar.presentation.mapper
 
+import com.freewhen.domain.calendar.model.AppNotification
 import com.freewhen.domain.calendar.model.CalendarEvent
 import com.freewhen.domain.calendar.model.Comment
 import com.freewhen.domain.calendar.model.DayMarker
 import com.freewhen.domain.calendar.model.EventOccupancy
+import com.freewhen.domain.calendar.model.MeetingParticipant
+import com.freewhen.domain.calendar.model.ProposalStatus
+import com.freewhen.domain.calendar.model.SlotProposal
 import com.freewhen.domain.calendar.model.SlotVisibility
 import com.freewhen.feature.calendar.presentation.model.CommentUiModel
 import com.freewhen.feature.calendar.presentation.model.MonthDayUiModel
 import com.freewhen.feature.calendar.presentation.model.MonthUiModel
+import com.freewhen.feature.calendar.presentation.model.NotificationUiModel
+import com.freewhen.feature.calendar.presentation.model.ParticipantUiModel
+import com.freewhen.feature.calendar.presentation.model.ProposalUiModel
 import com.freewhen.feature.calendar.presentation.model.SlotUiModel
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -76,9 +83,14 @@ class CalendarUiMappers @Inject constructor() {
         event: CalendarEvent,
         commentCount: Int,
         canComment: Boolean = true,
+        proposal: SlotProposal? = null,
+        participantCount: Int = 0,
+        joinedByMe: Boolean = false,
+        asViewer: Boolean = false,
     ): SlotUiModel {
         val start = event.startAt.atZone(zone)
         val end = event.endAt.atZone(zone)
+        val isMeeting = event.occupancy == EventOccupancy.MEETING
         return SlotUiModel(
             id = event.id,
             timeRange = "${start.format(timeFormatter)}–${end.format(timeFormatter)}",
@@ -86,13 +98,19 @@ class CalendarUiMappers @Inject constructor() {
                 when (event.occupancy) {
                     EventOccupancy.FREE -> "Свободен"
                     EventOccupancy.BUSY -> "Занят"
+                    EventOccupancy.MEETING -> "Встреча"
                 }
             },
             note = event.note.orEmpty(),
             isFree = event.occupancy == EventOccupancy.FREE,
+            isMeeting = isMeeting,
             commentCount = commentCount,
             canComment = canComment,
             visibilityLabel = visibilityLabel(event.visibility),
+            proposalStatusLabel = proposal?.let { proposalStatusLabel(it.status) }.orEmpty(),
+            participantCount = participantCount,
+            canJoin = asViewer && isMeeting && !joinedByMe,
+            joinedByMe = joinedByMe,
         )
     }
 
@@ -103,6 +121,13 @@ class CalendarUiMappers @Inject constructor() {
             SlotVisibility.PRIVATE -> "приватно"
         }
 
+    fun proposalStatusLabel(status: ProposalStatus): String =
+        when (status) {
+            ProposalStatus.PROPOSED -> "предложение"
+            ProposalStatus.CONFIRMED -> "подтверждено"
+            ProposalStatus.DECLINED -> "отклонено"
+        }
+
     fun mapComment(comment: Comment): CommentUiModel =
         CommentUiModel(
             id = comment.id,
@@ -110,6 +135,35 @@ class CalendarUiMappers @Inject constructor() {
             body = comment.body,
             timeLabel = comment.createdAt.atZone(zone).format(commentTimeFormatter),
             isMine = comment.isMine,
+        )
+
+    fun mapProposal(
+        proposal: SlotProposal,
+        canAct: Boolean,
+    ): ProposalUiModel =
+        ProposalUiModel(
+            id = proposal.id,
+            authorName = proposal.authorName,
+            body = proposal.body,
+            statusLabel = proposalStatusLabel(proposal.status),
+            canConfirm = canAct && proposal.status == ProposalStatus.PROPOSED,
+            canDecline = canAct && proposal.status == ProposalStatus.PROPOSED,
+        )
+
+    fun mapParticipant(participant: MeetingParticipant): ParticipantUiModel =
+        ParticipantUiModel(
+            id = participant.id,
+            displayName = participant.displayName,
+            isMe = participant.isMe,
+        )
+
+    fun mapNotification(notification: AppNotification): NotificationUiModel =
+        NotificationUiModel(
+            id = notification.id,
+            title = notification.title,
+            body = notification.body,
+            timeLabel = notification.createdAt.atZone(zone).format(commentTimeFormatter),
+            isRead = notification.isRead,
         )
 
     fun formatDayTitle(date: LocalDate): String {

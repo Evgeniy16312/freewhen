@@ -5,6 +5,7 @@ import java.time.Instant
 enum class EventOccupancy {
     FREE,
     BUSY,
+    MEETING,
 }
 
 data class CalendarEvent(
