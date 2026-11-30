@@ -2,14 +2,34 @@ package com.freewhen.navigation
 
 object NavRoutes {
     const val AUTH = "auth"
+    const val MAIN = "main"
     const val MY_CALENDAR = "myCalendar"
     const val DAY = "day/{date}"
+    const val FRIEND_MONTH = "friend/{friendId}/{friendName}"
+    const val FRIEND_DAY = "friend/{friendId}/{friendName}/day/{date}"
     const val THREAD_DAY = "thread/day/{date}"
     const val THREAD_SLOT = "thread/slot/{slotId}"
 
     fun day(dateIso: String): String = "day/$dateIso"
+
+    fun friendMonth(
+        friendId: String,
+        friendName: String,
+    ): String = "friend/$friendId/${friendName.encodeRouteArg()}"
+
+    fun friendDay(
+        friendId: String,
+        dateIso: String,
+        friendName: String,
+    ): String = "friend/$friendId/${friendName.encodeRouteArg()}/day/$dateIso"
+
     fun threadDay(dateIso: String): String = "thread/day/$dateIso"
+
     fun threadSlot(slotId: String): String = "thread/slot/$slotId"
+
+    private fun String.encodeRouteArg(): String =
+        java.net.URLEncoder.encode(this, Charsets.UTF_8.name())
+            .replace("+", "%20")
 }
 
 data class StaticRoute(
@@ -20,9 +40,15 @@ object AuthRoutes {
     val Root = StaticRoute(NavRoutes.AUTH)
 }
 
+object MainRoutes {
+    val Root = StaticRoute(NavRoutes.MAIN)
+}
+
 object CalendarRoutes {
     val MyCalendar = StaticRoute(NavRoutes.MY_CALENDAR)
     val Day = StaticRoute(NavRoutes.DAY)
+    val FriendMonth = StaticRoute(NavRoutes.FRIEND_MONTH)
+    val FriendDay = StaticRoute(NavRoutes.FRIEND_DAY)
     val ThreadDay = StaticRoute(NavRoutes.THREAD_DAY)
     val ThreadSlot = StaticRoute(NavRoutes.THREAD_SLOT)
 }

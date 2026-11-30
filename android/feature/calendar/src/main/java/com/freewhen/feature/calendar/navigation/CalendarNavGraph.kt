@@ -20,6 +20,25 @@ fun NavGraphBuilder.buildCalendarGraph() {
         DayScreen()
     }
     composable(
+        route = CalendarRoutes.FriendMonth.route,
+        arguments = listOf(
+            navArgument("friendId") { type = NavType.StringType },
+            navArgument("friendName") { type = NavType.StringType },
+        ),
+    ) {
+        MonthScreen()
+    }
+    composable(
+        route = CalendarRoutes.FriendDay.route,
+        arguments = listOf(
+            navArgument("friendId") { type = NavType.StringType },
+            navArgument("friendName") { type = NavType.StringType },
+            navArgument("date") { type = NavType.StringType },
+        ),
+    ) {
+        DayScreen()
+    }
+    composable(
         route = CalendarRoutes.ThreadDay.route,
         arguments = listOf(navArgument("date") { type = NavType.StringType }),
     ) {

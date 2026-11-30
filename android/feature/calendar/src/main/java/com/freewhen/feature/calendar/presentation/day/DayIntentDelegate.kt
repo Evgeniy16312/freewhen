@@ -33,10 +33,23 @@ class DayIntentDelegate @Inject constructor(
 
     private val zone = ZoneId.systemDefault()
     private var currentDate: LocalDate = LocalDate.now()
+    private var isViewer: Boolean = false
 
-    fun load(date: LocalDate) {
+    fun load(
+        date: LocalDate,
+        isViewer: Boolean = false,
+        friendName: String? = null,
+    ) {
         currentDate = date
-        onAction(DayAction.SetHeader(date = date, title = mapper.formatDayTitle(date)))
+        this.isViewer = isViewer
+        onAction(
+            DayAction.SetHeader(
+                date = date,
+                title = mapper.formatDayTitle(date),
+                isViewer = isViewer,
+                friendName = friendName,
+            ),
+        )
         launchRequest(
             key = REQUEST_OBSERVE,
             strategy = RequestStrategy.CANCEL_PREVIOUS,
@@ -63,9 +76,13 @@ class DayIntentDelegate @Inject constructor(
         }
     }
 
-    fun onNoteChanged(value: String) = onAction(DayAction.SetNote(value))
+    fun onNoteChanged(value: String) {
+        if (isViewer) return
+        onAction(DayAction.SetNote(value))
+    }
 
     fun saveNote(note: String) {
+        if (isViewer) return
         launchRequest(REQUEST_NOTE, RequestStrategy.IGNORE_IF_RUNNING) {
             setDayNoteUseCase(currentDate, note).collectEither(
                 onLeft = { onAction(DayAction.SetError(mapError(it))) },
@@ -74,17 +91,49 @@ class DayIntentDelegate @Inject constructor(
         }
     }
 
-    fun showSheet() = onAction(DayAction.ShowSheet)
+    fun showSheet() {
+        if (isViewer) return
+        onAction(DayAction.ShowSheet)
+    }
+
     fun hideSheet() = onAction(DayAction.HideSheet)
-    fun setOccupancy(value: EventOccupancy) = onAction(DayAction.SetDraftOccupancy(value))
-    fun setStartHour(value: String) = onAction(DayAction.SetDraftStartHour(value.filter { it.isDigit() }.take(2)))
-    fun setStartMinute(value: String) = onAction(DayAction.SetDraftStartMinute(value.filter { it.isDigit() }.take(2)))
-    fun setEndHour(value: String) = onAction(DayAction.SetDraftEndHour(value.filter { it.isDigit() }.take(2)))
-    fun setEndMinute(value: String) = onAction(DayAction.SetDraftEndMinute(value.filter { it.isDigit() }.take(2)))
-    fun setTitle(value: String) = onAction(DayAction.SetDraftTitle(value))
-    fun setDraftNote(value: String) = onAction(DayAction.SetDraftNote(value))
+    fun setOccupancy(value: EventOccupancy) {
+        if (isViewer) return
+        onAction(DayAction.SetDraftOccupancy(value))
+    }
+
+    fun setStartHour(value: String) {
+        if (isViewer) return
+        onAction(DayAction.SetDraftStartHour(value.filter { it.isDigit() }.take(2)))
+    }
+
+    fun setStartMinute(value: String) {
+        if (isViewer) return
+        onAction(DayAction.SetDraftStartMinute(value.filter { it.isDigit() }.take(2)))
+    }
+
+    fun setEndHour(value: String) {
+        if (isViewer) return
+        onAction(DayAction.SetDraftEndHour(value.filter { it.isDigit() }.take(2)))
+    }
+
+    fun setEndMinute(value: String) {
+        if (isViewer) return
+        onAction(DayAction.SetDraftEndMinute(value.filter { it.isDigit() }.take(2)))
+    }
+
+    fun setTitle(value: String) {
+        if (isViewer) return
+        onAction(DayAction.SetDraftTitle(value))
+    }
+
+    fun setDraftNote(value: String) {
+        if (isViewer) return
+        onAction(DayAction.SetDraftNote(value))
+    }
 
     fun saveSlot(state: DayState) {
+        if (isViewer) return
         val startH = state.draftStartHour.toIntOrNull()
         val startM = state.draftStartMinute.toIntOrNull() ?: 0
         val endH = state.draftEndHour.toIntOrNull()
@@ -118,6 +167,7 @@ class DayIntentDelegate @Inject constructor(
     }
 
     fun deleteSlot(slotId: String) {
+        if (isViewer) return
         launchRequest(REQUEST_DELETE, RequestStrategy.IGNORE_IF_RUNNING) {
             deleteEventUseCase(DeleteEventParams(slotId)).collectEither(
                 onLeft = { onAction(DayAction.SetError(mapError(it))) },

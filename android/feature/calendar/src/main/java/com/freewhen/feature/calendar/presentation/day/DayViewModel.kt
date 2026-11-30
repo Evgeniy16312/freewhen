@@ -3,6 +3,8 @@ package com.freewhen.feature.calendar.presentation.day
 import androidx.lifecycle.SavedStateHandle
 import com.freewhen.ui.mvi.MviViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -20,7 +22,16 @@ class DayViewModel @Inject constructor(
         val dateIso = checkNotNull(savedStateHandle.get<String>("date")) {
             "Day route requires date argument"
         }
-        delegate.load(LocalDate.parse(dateIso))
+        val friendId = savedStateHandle.get<String>("friendId")
+        val friendNameRaw = savedStateHandle.get<String>("friendName")
+        val friendName = friendNameRaw
+            ?.takeIf { it.isNotBlank() }
+            ?.let { URLDecoder.decode(it, StandardCharsets.UTF_8.name()) }
+        delegate.load(
+            date = LocalDate.parse(dateIso),
+            isViewer = friendId != null,
+            friendName = friendName,
+        )
     }
 
     override fun handleIntent(intent: DayIntent) {

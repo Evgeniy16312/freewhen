@@ -15,6 +15,10 @@ import java.time.YearMonth
 data class MonthState(
     val month: YearMonth = YearMonth.now(),
     val model: MonthUiModel? = null,
+    val isViewer: Boolean = false,
+    val friendId: String? = null,
+    val friendName: String? = null,
+    val screenTitle: String = "",
     val status: StatusState<Unit> = StatusState.Idle,
     val errorMessage: String = "",
 ) : MviState
@@ -25,10 +29,18 @@ sealed interface MonthIntent : MviIntent {
     data object OnNextMonth : MonthIntent
     data object OnTodayClick : MonthIntent
     data class OnDayClick(val date: LocalDate) : MonthIntent
+    data object OnBack : MonthIntent
 }
 
 @Stable
 sealed interface MonthAction : MviAction {
+    data class SetViewer(
+        val friendId: String,
+        val friendName: String,
+        val screenTitle: String,
+    ) : MonthAction
+
+    data class SetOwnerTitle(val screenTitle: String) : MonthAction
     data class SetMonth(val month: YearMonth) : MonthAction
     data object SetLoading : MonthAction
     data class SetModel(val model: MonthUiModel) : MonthAction
@@ -37,5 +49,11 @@ sealed interface MonthAction : MviAction {
 
 @Stable
 sealed interface MonthEffect : MviEffect {
-    data class OpenDay(val date: LocalDate) : MonthEffect
+    data class OpenDay(
+        val date: LocalDate,
+        val friendId: String? = null,
+        val friendName: String? = null,
+    ) : MonthEffect
+
+    data object NavigateBack : MonthEffect
 }

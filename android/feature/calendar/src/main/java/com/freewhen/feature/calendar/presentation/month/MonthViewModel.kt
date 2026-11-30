@@ -1,12 +1,16 @@
 package com.freewhen.feature.calendar.presentation.month
 
+import androidx.lifecycle.SavedStateHandle
 import com.freewhen.ui.mvi.MviViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 import java.time.YearMonth
 import javax.inject.Inject
 
 @HiltViewModel
 class MonthViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     delegate: MonthIntentDelegate,
     reducer: MonthReducer,
 ) : MviViewModel<MonthState, MonthAction, MonthIntent, MonthEffect, MonthIntentDelegate>(
@@ -15,6 +19,14 @@ class MonthViewModel @Inject constructor(
     delegate = delegate,
 ) {
     init {
+        val friendId = savedStateHandle.get<String>("friendId")
+        val friendNameRaw = savedStateHandle.get<String>("friendName")
+        if (friendId != null && !friendNameRaw.isNullOrBlank()) {
+            val friendName = URLDecoder.decode(friendNameRaw, StandardCharsets.UTF_8.name())
+            delegate.configureViewer(friendId = friendId, friendName = friendName)
+        } else {
+            delegate.configureOwner()
+        }
         delegate.load(YearMonth.now())
     }
 
@@ -24,6 +36,7 @@ class MonthViewModel @Inject constructor(
             MonthIntent.OnNextMonth -> delegate.next(viewState.month)
             MonthIntent.OnTodayClick -> delegate.today()
             is MonthIntent.OnDayClick -> delegate.openDay(intent.date)
+            MonthIntent.OnBack -> delegate.back()
         }
     }
 }

@@ -22,6 +22,30 @@ class MonthIntentDelegate @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : IntentDelegate<MonthAction, MonthEffect>() {
 
+    private var friendId: String? = null
+    private var friendName: String? = null
+
+    fun configureOwner() {
+        friendId = null
+        friendName = null
+        onAction(MonthAction.SetOwnerTitle(context.getString(R.string.calendar_month_title)))
+    }
+
+    fun configureViewer(
+        friendId: String,
+        friendName: String,
+    ) {
+        this.friendId = friendId
+        this.friendName = friendName
+        onAction(
+            MonthAction.SetViewer(
+                friendId = friendId,
+                friendName = friendName,
+                screenTitle = context.getString(R.string.calendar_friend_month_title, friendName),
+            ),
+        )
+    }
+
     fun load(month: YearMonth) {
         onAction(MonthAction.SetMonth(month))
         launchRequest(
@@ -51,12 +75,20 @@ class MonthIntentDelegate @Inject constructor(
     fun today() {
         val today = LocalDate.now()
         load(YearMonth.from(today))
-        onEffect(MonthEffect.OpenDay(today))
+        openDay(today)
     }
 
     fun openDay(date: LocalDate) {
-        onEffect(MonthEffect.OpenDay(date))
+        onEffect(
+            MonthEffect.OpenDay(
+                date = date,
+                friendId = friendId,
+                friendName = friendName,
+            ),
+        )
     }
+
+    fun back() = onEffect(MonthEffect.NavigateBack)
 
     private fun weekDays(): List<String> =
         listOf(

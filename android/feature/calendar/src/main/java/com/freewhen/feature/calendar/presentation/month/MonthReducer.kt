@@ -12,6 +12,18 @@ class MonthReducer @Inject constructor() : Reducer<MonthAction, MonthState> {
         state: MonthState,
     ): MonthState =
         when (action) {
+            is MonthAction.SetViewer -> state.copy(
+                isViewer = true,
+                friendId = action.friendId,
+                friendName = action.friendName,
+                screenTitle = action.screenTitle,
+            )
+            is MonthAction.SetOwnerTitle -> state.copy(
+                isViewer = false,
+                friendId = null,
+                friendName = null,
+                screenTitle = action.screenTitle,
+            )
             is MonthAction.SetMonth -> state.copy(month = action.month)
             is MonthAction.SetLoading -> state.copy(status = StatusState.Loading)
             is MonthAction.SetModel -> state.copy(

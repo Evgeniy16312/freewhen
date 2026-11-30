@@ -107,6 +107,14 @@ private fun DayContent(
                 Text(stringResource(R.string.calendar_back), color = FreeWhenColors.Olive)
             }
 
+            if (state.isViewer && !state.friendName.isNullOrBlank()) {
+                Text(
+                    text = stringResource(R.string.calendar_friend_day_subtitle, state.friendName),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = FreeWhenColors.Olive,
+                )
+            }
+
             Text(
                 text = state.title,
                 style = MaterialTheme.typography.headlineSmall,
@@ -114,15 +122,24 @@ private fun DayContent(
                 color = FreeWhenColors.Ink,
             )
 
-            OutlinedTextField(
-                value = state.dayNote,
-                onValueChange = handlers.onNoteChanged,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.calendar_day_note_hint)) },
-                colors = fieldColors(),
-            )
-            TextButton(onClick = handlers.onSaveNote) {
-                Text(stringResource(R.string.calendar_save), color = FreeWhenColors.Olive)
+            if (state.isViewer) {
+                if (state.dayNote.isNotBlank()) {
+                    Text(
+                        text = state.dayNote,
+                        color = FreeWhenColors.Ink.copy(alpha = 0.8f),
+                    )
+                }
+            } else {
+                OutlinedTextField(
+                    value = state.dayNote,
+                    onValueChange = handlers.onNoteChanged,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.calendar_day_note_hint)) },
+                    colors = fieldColors(),
+                )
+                TextButton(onClick = handlers.onSaveNote) {
+                    Text(stringResource(R.string.calendar_save), color = FreeWhenColors.Olive)
+                }
             }
 
             Row(
@@ -136,14 +153,16 @@ private fun DayContent(
                     fontWeight = FontWeight.SemiBold,
                     color = FreeWhenColors.Ink,
                 )
-                Button(
-                    onClick = handlers.onAddSlot,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = FreeWhenColors.Olive,
-                        contentColor = FreeWhenColors.OnOlive,
-                    ),
-                ) {
-                    Text(stringResource(R.string.calendar_add_slot))
+                if (!state.isViewer) {
+                    Button(
+                        onClick = handlers.onAddSlot,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = FreeWhenColors.Olive,
+                            contentColor = FreeWhenColors.OnOlive,
+                        ),
+                    ) {
+                        Text(stringResource(R.string.calendar_add_slot))
+                    }
                 }
             }
 
@@ -164,6 +183,7 @@ private fun DayContent(
             state.slots.forEach { slot ->
                 SlotCard(
                     slot = slot,
+                    isViewer = state.isViewer,
                     onComment = { handlers.onOpenSlotThread(slot.id) },
                     onDelete = { handlers.onDelete(slot.id) },
                 )
@@ -185,7 +205,7 @@ private fun DayContent(
         }
     }
 
-    if (state.showCreateSheet) {
+    if (state.showCreateSheet && !state.isViewer) {
         ModalBottomSheet(
             onDismissRequest = handlers.onDismissSheet,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -199,6 +219,7 @@ private fun DayContent(
 @Composable
 private fun SlotCard(
     slot: SlotUiModel,
+    isViewer: Boolean,
     onComment: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -234,8 +255,10 @@ private fun SlotCard(
                     color = FreeWhenColors.Olive,
                 )
             }
-            TextButton(onClick = onDelete) {
-                Text(stringResource(R.string.calendar_delete), color = FreeWhenColors.Danger)
+            if (!isViewer) {
+                TextButton(onClick = onDelete) {
+                    Text(stringResource(R.string.calendar_delete), color = FreeWhenColors.Danger)
+                }
             }
         }
     }

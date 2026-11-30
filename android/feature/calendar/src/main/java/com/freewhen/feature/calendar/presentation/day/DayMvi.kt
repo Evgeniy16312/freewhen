@@ -15,6 +15,8 @@ import java.time.LocalDate
 data class DayState(
     val date: LocalDate = LocalDate.now(),
     val title: String = "",
+    val isViewer: Boolean = false,
+    val friendName: String? = null,
     val dayNote: String = "",
     val slots: List<SlotUiModel> = emptyList(),
     val dayCommentCount: Int = 0,
@@ -52,7 +54,13 @@ sealed interface DayIntent : MviIntent {
 
 @Stable
 sealed interface DayAction : MviAction {
-    data class SetHeader(val date: LocalDate, val title: String) : DayAction
+    data class SetHeader(
+        val date: LocalDate,
+        val title: String,
+        val isViewer: Boolean,
+        val friendName: String?,
+    ) : DayAction
+
     data object SetLoading : DayAction
     data class SetNote(val note: String) : DayAction
     data class SetSlots(val slots: List<SlotUiModel>, val dayCommentCount: Int) : DayAction

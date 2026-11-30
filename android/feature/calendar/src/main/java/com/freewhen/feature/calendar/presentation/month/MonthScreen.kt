@@ -52,8 +52,23 @@ fun MonthScreen(
 
     ObserveAsEvents(viewModel.effect) { effect ->
         when (effect) {
-            is MonthEffect.OpenDay ->
-                navigator.navigate(NavRoutes.day(effect.date.format(DateTimeFormatter.ISO_LOCAL_DATE)))
+            is MonthEffect.OpenDay -> {
+                val dateIso = effect.date.format(DateTimeFormatter.ISO_LOCAL_DATE)
+                val friendId = effect.friendId
+                val friendName = effect.friendName
+                if (friendId != null && friendName != null) {
+                    navigator.navigate(
+                        NavRoutes.friendDay(
+                            friendId = friendId,
+                            dateIso = dateIso,
+                            friendName = friendName,
+                        ),
+                    )
+                } else {
+                    navigator.navigate(NavRoutes.day(dateIso))
+                }
+            }
+            MonthEffect.NavigateBack -> navigator.navigateUp()
         }
     }
 
@@ -63,6 +78,7 @@ fun MonthScreen(
             onNext = { viewModel.onIntent(MonthIntent.OnNextMonth) },
             onToday = { viewModel.onIntent(MonthIntent.OnTodayClick) },
             onDay = { viewModel.onIntent(MonthIntent.OnDayClick(it)) },
+            onBack = { viewModel.onIntent(MonthIntent.OnBack) },
         )
     }
 
@@ -75,12 +91,26 @@ fun MonthScreen(
                 .padding(Size.dp16),
             verticalArrangement = Arrangement.spacedBy(Size.dp12),
         ) {
+            if (state.isViewer) {
+                TextButton(onClick = handlers.onBack) {
+                    Text(stringResource(R.string.calendar_back), color = FreeWhenColors.Olive)
+                }
+            }
+
             Text(
-                text = stringResource(R.string.calendar_month_title),
+                text = state.screenTitle.ifBlank { stringResource(R.string.calendar_month_title) },
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = FreeWhenColors.Ink,
             )
+
+            if (state.isViewer) {
+                Text(
+                    text = stringResource(R.string.calendar_viewer_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = FreeWhenColors.Ink.copy(alpha = 0.6f),
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -215,4 +245,5 @@ private data class MonthHandlers(
     val onNext: () -> Unit,
     val onToday: () -> Unit,
     val onDay: (java.time.LocalDate) -> Unit,
+    val onBack: () -> Unit,
 )

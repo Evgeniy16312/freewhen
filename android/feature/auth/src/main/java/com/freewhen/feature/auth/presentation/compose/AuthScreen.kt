@@ -28,7 +28,7 @@ import com.freewhen.feature.auth.presentation.mvi.effect.AuthEffect
 import com.freewhen.feature.auth.presentation.mvi.intent.AuthIntent
 import com.freewhen.feature.auth.presentation.mvi.state.AuthState
 import com.freewhen.navigation.AuthRoutes
-import com.freewhen.navigation.CalendarRoutes
+import com.freewhen.navigation.MainRoutes
 import com.freewhen.ui.components.FreeWhenScaffold
 import com.freewhen.ui.mvi.ObserveAsEvents
 import com.freewhen.ui.mvi.StatusState
@@ -49,7 +49,7 @@ internal fun InternalAuthScreen(
         when (effect) {
             is AuthEffect.NavigateHome ->
                 navigator.navigateAndClearBackStack(
-                    route = CalendarRoutes.MyCalendar.route,
+                    route = MainRoutes.Root.route,
                     popUpToRoute = AuthRoutes.Root.route,
                 )
         }

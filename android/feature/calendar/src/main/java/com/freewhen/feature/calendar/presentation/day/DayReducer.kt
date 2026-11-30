@@ -12,7 +12,12 @@ class DayReducer @Inject constructor() : Reducer<DayAction, DayState> {
         state: DayState,
     ): DayState =
         when (action) {
-            is DayAction.SetHeader -> state.copy(date = action.date, title = action.title)
+            is DayAction.SetHeader -> state.copy(
+                date = action.date,
+                title = action.title,
+                isViewer = action.isViewer,
+                friendName = action.friendName,
+            )
             is DayAction.SetLoading -> state.copy(status = StatusState.Loading)
             is DayAction.SetNote -> state.copy(dayNote = action.note)
             is DayAction.SetSlots -> state.copy(
