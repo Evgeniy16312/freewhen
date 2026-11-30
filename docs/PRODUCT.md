@@ -39,6 +39,7 @@
 | applicationId | `com.freewhen.app` |
 | Платформа | Android |
 | Стор | RuStore |
+| Дизайн | **E — Ink & Olive** ([design/SELECTED.md](design/SELECTED.md)) |
 
 ## Не делаем в v1
 

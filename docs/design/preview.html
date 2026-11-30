@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FreeWhen — визуальные направления дизайна</title>
+  <style>
+    :root {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: #1a1a1a;
+      background: #e8e8e8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 24px; }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    .lead { margin: 0 0 28px; color: #555; max-width: 720px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid #d0d0d0;
+    }
+    .card-head {
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid #ececec;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #111;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+    .card-head h2 { margin: 0 0 6px; font-size: 20px; }
+    .card-head p { margin: 0; color: #555; font-size: 14px; line-height: 1.4; }
+    .body { padding: 16px 18px 20px; }
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .swatch {
+      aspect-ratio: 1;
+      border-radius: 8px;
+      border: 1px solid rgba(0,0,0,.08);
+      position: relative;
+    }
+    .swatch span {
+      position: absolute;
+      left: 0; right: 0; bottom: -18px;
+      font-size: 9px;
+      text-align: center;
+      color: #666;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .swatches-wrap { margin-bottom: 28px; }
+    .phone {
+      width: 240px;
+      margin: 0 auto;
+      border: 3px solid #222;
+      border-radius: 28px;
+      padding: 10px 8px 14px;
+      background: #111;
+      box-shadow: 0 12px 30px rgba(0,0,0,.18);
+    }
+    .notch {
+      width: 72px; height: 8px; border-radius: 8px;
+      background: #333; margin: 0 auto 10px;
+    }
+    .screen {
+      border-radius: 18px;
+      overflow: hidden;
+      min-height: 420px;
+      padding: 12px;
+    }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px; font-size: 13px; font-weight: 700;
+    }
+    .friend {
+      display: flex; gap: 8px; align-items: center;
+      padding: 8px; border-radius: 12px; margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff;
+    }
+    .day-title { font-size: 11px; opacity: .7; margin-bottom: 6px; }
+    .slot {
+      border-radius: 10px; padding: 8px 10px; margin-bottom: 6px;
+      font-size: 11px; line-height: 1.3;
+    }
+    .slot .t { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .slot .meta { opacity: .75; }
+    .cta {
+      display: inline-block; margin-top: 4px; padding: 4px 8px;
+      border-radius: 8px; font-size: 10px; font-weight: 700; color: #fff;
+    }
+    .rail { display: flex; gap: 8px; }
+    .rail-bar { width: 4px; border-radius: 4px; flex-shrink: 0; }
+    .pick {
+      margin-top: 14px; font-size: 12px; color: #444;
+      padding: 8px 10px; background: #f5f5f5; border-radius: 8px;
+    }
+    .footer {
+      margin-top: 28px; color: #666; font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <h1>FreeWhen — визуальные варианты</h1>
+  <p class="lead">
+    Ниже реальные цвета и мини-экраны «календарь друга». Открой этот файл в браузере
+    (двойной клик). Выбери букву A–E и напиши в чат.
+  </p>
+
+  <div class="grid">
+
+    <!-- A -->
+    <section class="card">
+      <div class="card-head">
+        <div class="badge">A</div>
+        <h2>Forest Slot</h2>
+        <p>Спокойная зелёная утилита. Free сразу читается.</p>
+      </div>
+      <div class="body">
+        <div class="swatches-wrap">
+          <div class="swatches">
+            <div class="swatch" style="background:#1F6F5B"><span>primary</span></div>
+            <div class="swatch" style="background:#D8EDE6"><span>muted</span></div>
+            <div class="swatch" style="background:#F4F6F5"><span>bg</span></div>
+            <div class="swatch" style="background:#FFFFFF"><span>surface</span></div>
+            <div class="swatch" style="background:#1A2421"><span>ink</span></div>
+            <div class="swatch" style="background:#C5CCC9"><span>busy</span></div>
+            <div class="swatch" style="background:#B42318"><span>danger</span></div>
+          </div>
+        </div>
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="screen" style="background:#F4F6F5;color:#1A2421">
+            <div class="topbar"><span>Календарь Ани</span><span style="color:#1F6F5B">сегодня</span></div>
+            <div class="friend" style="background:#fff">
+              <div class="avatar" style="background:#1F6F5B">А</div>
+              <div><b>Анна</b><div style="opacity:.65">свободна вечером</div></div>
+            </div>
+            <div class="day-title">Пт, 28 ноя</div>
+            <div class="slot" style="background:#C5CCC9;color:#1A2421">
+              <div class="t">10:00–18:00</div>
+              <div class="meta">Занята · работа</div>
+            </div>
+            <div class="slot" style="background:#D8EDE6;color:#1A2421;border:1px solid #1F6F5B55">
+              <div class="t">19:00–21:00</div>
+              <div class="meta">Свободна · можно центр</div>
+              <span class="cta" style="background:#1F6F5B">Предложить встречу</span>
+            </div>
+          </div>
+        </div>
+        <div class="pick">Выбор: спокойный продукт «занятость», без соцсетевого шума</div>
+      </div>
+    </section>
+
+    <!-- B -->
+    <section class="card">
+      <div class="card-head">
+        <div class="badge">B</div>
+        <h2>Signal Plan</h2>
+        <p>Мессенджер договорённостей. Акцент на «предложить».</p>
+      </div>
+      <div class="body">
+        <div class="swatches-wrap">
+          <div class="swatches">
+            <div class="swatch" style="background:#245BDB"><span>primary</span></div>
+            <div class="swatch" style="background:#E8EEFB"><span>muted</span></div>
+            <div class="swatch" style="background:#F7F8FA"><span>bg</span></div>
+            <div class="swatch" style="background:#FFFFFF"><span>surface</span></div>
+            <div class="swatch" style="background:#12141A"><span>ink</span></div>
+            <div class="swatch" style="background:#D0D4DC"><span>busy</span></div>
+            <div class="swatch" style="background:#E7A116"><span>badge</span></div>
+          </div>
+        </div>
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="screen" style="background:#F7F8FA;color:#12141A">
+            <div class="topbar"><span>Друзья</span><span style="background:#E7A116;color:#fff;padding:2px 6px;border-radius:8px;font-size:10px">1 новое</span></div>
+            <div class="friend" style="background:#fff">
+              <div class="avatar" style="background:#245BDB">И</div>
+              <div><b>Иван</b><div style="opacity:.65">свободен 19:30–21:00</div></div>
+            </div>
+            <div class="day-title">Его день</div>
+            <div class="rail">
+              <div class="rail-bar" style="background:#D0D4DC"></div>
+              <div class="slot" style="background:#fff;flex:1;border:1px solid #E5E7EB">
+                <div class="t">09:00–18:00</div>
+                <div class="meta">Busy</div>
+              </div>
+            </div>
+            <div class="rail">
+              <div class="rail-bar" style="background:#245BDB"></div>
+              <div class="slot" style="background:#E8EEFB;flex:1">
+                <div class="t">19:30–21:00</div>
+                <div class="meta">Free</div>
+                <span class="cta" style="background:#245BDB">Предложить встречу</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pick">Выбор: быстрее договариваться, inbox-логика друзей</div>
+      </div>
+    </section>
+
+    <!-- C -->
+    <section class="card">
+      <div class="card-head">
+        <div class="badge">C</div>
+        <h2>Daylight</h2>
+        <p>Воздушный дневной календарь. Много света.</p>
+      </div>
+      <div class="body">
+        <div class="swatches-wrap">
+          <div class="swatches">
+            <div class="swatch" style="background:#2F6FED"><span>primary</span></div>
+            <div class="swatch" style="background:#B7D4F8"><span>sky</span></div>
+            <div class="swatch" style="background:#EEF3F8"><span>bg</span></div>
+            <div class="swatch" style="background:#FFFFFF"><span>surface</span></div>
+            <div class="swatch" style="background:#1C2430"><span>ink</span></div>
+            <div class="swatch" style="background:#D7DEE8"><span>busy</span></div>
+            <div class="swatch" style="background:#F0A45A"><span>sunset</span></div>
+          </div>
+        </div>
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="screen" style="background:#EEF3F8;color:#1C2430">
+            <div class="topbar" style="font-size:16px"><span>Пятница</span><span style="color:#2F6FED">28</span></div>
+            <div class="slot" style="background:#D7DEE8;border-radius:16px;padding:12px">
+              <div class="t">День</div>
+              <div class="meta">занята до 18:00</div>
+            </div>
+            <div class="slot" style="background:#B7D4F8;border-radius:16px;padding:12px">
+              <div class="t">19:00–21:00</div>
+              <div class="meta">свободна</div>
+            </div>
+            <div class="slot" style="background:#F0A45A33;border:1px solid #F0A45A;border-radius:16px;padding:12px">
+              <div class="t">Вечерний слот</div>
+              <div class="meta">подсказка sunset</div>
+              <span class="cta" style="background:#2F6FED">Написать</span>
+            </div>
+          </div>
+        </div>
+        <div class="pick">Выбор: легче визуально, «молодой» тон</div>
+      </div>
+    </section>
+
+    <!-- D -->
+    <section class="card">
+      <div class="card-head">
+        <div class="badge">D</div>
+        <h2>Studio Grid</h2>
+        <p>Строгая сетка часов. Инструмент, не лента.</p>
+      </div>
+      <div class="body">
+        <div class="swatches-wrap">
+          <div class="swatches">
+            <div class="swatch" style="background:#0F766E"><span>primary</span></div>
+            <div class="swatch" style="background:#D9DEDC"><span>grid</span></div>
+            <div class="swatch" style="background:#FAFBFA"><span>bg</span></div>
+            <div class="swatch" style="background:#FFFFFF"><span>surface</span></div>
+            <div class="swatch" style="background:#111827"><span>ink</span></div>
+            <div class="swatch" style="background:#E5E7EB"><span>busy</span></div>
+            <div class="swatch" style="background:#F59E0B"><span>focus</span></div>
+          </div>
+        </div>
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="screen" style="background:#FAFBFA;color:#111827;font-family:ui-monospace,Consolas,monospace">
+            <div class="topbar" style="font-family:'Segoe UI',sans-serif"><span>Week</span><div style="width:10px;height:10px;border-radius:2px;background:#F59E0B"></div></div>
+            <div style="border:1px solid #D9DEDC;border-radius:8px;overflow:hidden;background:#fff">
+              <div style="display:grid;grid-template-columns:40px 1fr;border-bottom:1px solid #D9DEDC">
+                <div style="padding:6px;font-size:9px;color:#666;border-right:1px solid #D9DEDC">10</div>
+                <div style="padding:6px;font-size:10px;background:#E5E7EB">busy</div>
+              </div>
+              <div style="display:grid;grid-template-columns:40px 1fr;border-bottom:1px solid #D9DEDC">
+                <div style="padding:6px;font-size:9px;color:#666;border-right:1px solid #D9DEDC">14</div>
+                <div style="padding:6px;font-size:10px;background:#E5E7EB">busy</div>
+              </div>
+              <div style="display:grid;grid-template-columns:40px 1fr;border-bottom:1px solid #D9DEDC">
+                <div style="padding:6px;font-size:9px;color:#666;border-right:1px solid #D9DEDC">19</div>
+                <div style="padding:6px;font-size:10px;background:#0F766E22;border:1px solid #F59E0B;margin:2px;border-radius:4px">FREE · selected</div>
+              </div>
+              <div style="display:grid;grid-template-columns:40px 1fr">
+                <div style="padding:6px;font-size:9px;color:#666;border-right:1px solid #D9DEDC">21</div>
+                <div style="padding:6px;font-size:10px"></div>
+              </div>
+            </div>
+            <div style="margin-top:10px;padding:8px;background:#fff;border:1px solid #D9DEDC;border-radius:8px;font-family:'Segoe UI',sans-serif;font-size:11px">
+              Комментарии ↓ панель<br/>
+              <span class="cta" style="background:#0F766E;margin-top:6px">Propose</span>
+            </div>
+          </div>
+        </div>
+        <div class="pick">Выбор: точные интервалы, power-user календарь</div>
+      </div>
+    </section>
+
+    <!-- E -->
+    <section class="card" style="outline:3px solid #556B2F;outline-offset:2px">
+      <div class="card-head">
+        <div class="badge" style="background:#556B2F">E · выбрано</div>
+        <h2>Ink &amp; Olive</h2>
+        <p>Сдержанный editorial. Меньше «аппности».</p>
+      </div>
+      <div class="body">
+        <div class="swatches-wrap">
+          <div class="swatches">
+            <div class="swatch" style="background:#556B2F"><span>olive</span></div>
+            <div class="swatch" style="background:#E7EBD9"><span>muted</span></div>
+            <div class="swatch" style="background:#F3F1EC"><span>bg</span></div>
+            <div class="swatch" style="background:#FFFDF8"><span>paper</span></div>
+            <div class="swatch" style="background:#1F1C17"><span>ink</span></div>
+            <div class="swatch" style="background:#D6D2C8"><span>busy</span></div>
+            <div class="swatch" style="background:#C9C3B5"><span>line</span></div>
+          </div>
+        </div>
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="screen" style="background:#F3F1EC;color:#1F1C17">
+            <div style="font-size:22px;font-weight:700;letter-spacing:-0.03em;margin:8px 0 14px">FreeWhen</div>
+            <div class="friend" style="background:#FFFDF8;border:1px solid #C9C3B5">
+              <div class="avatar" style="background:#556B2F">М</div>
+              <div><b>Мария</b><div style="opacity:.65">olive free вечером</div></div>
+            </div>
+            <div class="slot" style="background:#D6D2C8">
+              <div class="t">10:00–18:00</div>
+              <div class="meta">занята</div>
+            </div>
+            <div class="slot" style="background:#E7EBD9;border:1px solid #556B2F55">
+              <div class="t">19:00–21:00</div>
+              <div class="meta">свободна</div>
+              <span class="cta" style="background:#556B2F">Встретимся?</span>
+            </div>
+          </div>
+        </div>
+        <div class="pick">Выбор: более брендовый, «журнальный» тон</div>
+      </div>
+    </section>
+
+  </div>
+
+  <p class="footer">
+    Файл: <code>docs/design/preview.html</code> · напиши в чат букву (A–E) или склейку вроде «A + сетка D»
+  </p>
+
+  <script>
+    // Open locally even if path has cyrillic issues — no-op helper
+  </script>
+</body>
+</html>
