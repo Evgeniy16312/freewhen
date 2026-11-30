@@ -65,6 +65,10 @@ class CalendarLocalDataSource @Inject constructor(
         }
     }
 
+    suspend fun resetSeedFlag() {
+        seedMutex.withLock { seeded = false }
+    }
+
     fun observeSlotsBetween(
         from: Instant,
         to: Instant,

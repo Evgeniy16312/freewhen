@@ -10,4 +10,7 @@ interface AuthRepository {
         phone: String,
         code: String,
     ): FlowBaseErrorWrapper<AuthSession>
+
+    /** Удаляет аккаунт на сервере (stub) и очищает локальные данные. */
+    fun deleteAccount(): FlowBaseErrorWrapper<Unit>
 }

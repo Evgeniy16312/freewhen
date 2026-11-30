@@ -62,4 +62,15 @@
     <string name="notifications_subtitle">Локальный stub до FCM</string>
     <string name="notifications_mark_read">Прочитать все</string>
     <string name="notifications_empty">Пока нет уведомлений</string>
+    <string name="settings_title">Ещё</string>
+    <string name="settings_subtitle">Приватность и аккаунт</string>
+    <string name="settings_privacy">Политика конфиденциальности</string>
+    <string name="settings_privacy_hint">Открыть публичную страницу</string>
+    <string name="settings_delete">Удалить аккаунт</string>
+    <string name="settings_delete_hint">Стереть локальные данные и выйти</string>
+    <string name="settings_delete_title">Удалить аккаунт?</string>
+    <string name="settings_delete_body">Календарь, друзья, комментарии и уведомления на этом устройстве будут удалены. Это действие нельзя отменить.</string>
+    <string name="settings_delete_confirm">Удалить</string>
+    <string name="settings_delete_error">Не удалось удалить аккаунт</string>
+    <string name="settings_version">Версия %1$s</string>
 </resources>

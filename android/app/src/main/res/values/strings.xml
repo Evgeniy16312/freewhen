@@ -6,4 +6,5 @@
     <string name="tab_friends">Друзья</string>
     <string name="tab_calendar">Календарь</string>
     <string name="tab_notifications">Уведомления</string>
+    <string name="tab_more">Ещё</string>
 </resources>

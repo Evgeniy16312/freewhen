@@ -20,6 +20,8 @@ captures/
 .env
 .env.*
 secrets.properties
+keystore.properties
+android/keystore.properties
 github-recovery-codes*.txt
 **/credentials*.json
 

@@ -21,11 +21,15 @@
 - Телефон: любой ≥ 11 символов (например `+79001234567`)
 - Код OTP: `123456` (заглушка в `AuthRepositoryImpl`)
 
-## Подпись релиза (позже)
+## Подпись релиза
 
-1. Создать upload keystore **вне репозитория**
-2. `android/keystore.properties` в `.gitignore` (уже игнорируем секреты)
-3. Настроить `signingConfigs` в `app/build.gradle.kts`
+1. Создать upload keystore **вне репозитория**:
+   ```bash
+   keytool -genkeypair -v -keystore freewhen-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias freewhen
+   ```
+2. Скопировать `android/keystore.properties.example` → `android/keystore.properties` и заполнить пути/пароли (`keystore.properties` в `.gitignore`).
+3. В `app/build.gradle.kts` уже есть `signingConfigs.release` — подхватится, если файл существует.
+4. Сборка: `./gradlew :app:bundleRelease` или `:app:assembleRelease`.
 
 ## GitHub
 

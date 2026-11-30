@@ -14,10 +14,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.freewhen.app.BuildConfig
 import com.freewhen.app.R
 import com.freewhen.feature.calendar.presentation.friends.FriendsScreen
 import com.freewhen.feature.calendar.presentation.month.MonthScreen
 import com.freewhen.feature.calendar.presentation.notifications.NotificationsScreen
+import com.freewhen.feature.calendar.presentation.settings.SettingsScreen
 import com.freewhen.ui.components.FreeWhenScaffold
 import com.freewhen.ui.designsystem.FreeWhenColors
 
@@ -25,6 +27,7 @@ private enum class MainTab {
     Friends,
     Calendar,
     Notifications,
+    More,
 }
 
 @Composable
@@ -56,6 +59,13 @@ fun MainScreen() {
                     label = { Text(stringResource(R.string.tab_notifications)) },
                     colors = navColors(),
                 )
+                NavigationBarItem(
+                    selected = selected == MainTab.More,
+                    onClick = { tab = MainTab.More.name },
+                    icon = {},
+                    label = { Text(stringResource(R.string.tab_more)) },
+                    colors = navColors(),
+                )
             }
         },
     ) { padding ->
@@ -68,6 +78,7 @@ fun MainScreen() {
                 MainTab.Friends -> FriendsScreen()
                 MainTab.Calendar -> MonthScreen()
                 MainTab.Notifications -> NotificationsScreen()
+                MainTab.More -> SettingsScreen(versionName = BuildConfig.VERSION_NAME)
             }
         }
     }

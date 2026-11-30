@@ -3,6 +3,7 @@ package com.freewhen.data.repository.auth
 import com.freewhen.core.either.Either
 import com.freewhen.core.either.FlowBaseErrorWrapper
 import com.freewhen.core.either.MessageError
+import com.freewhen.data.local.LocalDataWiper
 import com.freewhen.domain.auth.model.AuthSession
 import com.freewhen.domain.auth.repository.AuthRepository
 import kotlinx.coroutines.delay
@@ -11,7 +12,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class AuthRepositoryImpl @Inject constructor() : AuthRepository {
+class AuthRepositoryImpl @Inject constructor(
+    private val localDataWiper: LocalDataWiper,
+) : AuthRepository {
 
     override fun requestOtp(phone: String): FlowBaseErrorWrapper<Unit> = flow {
         delay(400)
@@ -40,5 +43,12 @@ class AuthRepositoryImpl @Inject constructor() : AuthRepository {
                 ),
             )
         }
+    }
+
+    override fun deleteAccount(): FlowBaseErrorWrapper<Unit> = flow {
+        delay(300)
+        // Серверный DELETE /me появится с бэкендом; сейчас — полный локальный wipe.
+        localDataWiper.wipeAll()
+        emit(Either.Right(Unit))
     }
 }

@@ -48,4 +48,6 @@
 
 ## Политика для карточки RuStore
 
-Нужен публичный URL политики (GitHub Pages / отдельная страница). Черновик текста — в релизе фазы 4; до публикации стора обязателен.
+- Текст: [`docs/privacy.html`](privacy.html)
+- Публичный URL (после включения GitHub Pages): `https://evgeniy16312.github.io/freewhen/privacy.html`
+- В приложении: вкладка «Ещё»

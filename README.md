@@ -38,6 +38,8 @@ freewhen/
 - [Roadmap](docs/ROADMAP.md)
 - [Setup](docs/SETUP.md)
 - [Релиз в RuStore](docs/RUSTORE_RELEASE.md)
+- [Карточка магазина](docs/STORE_LISTING.md)
+- [Политика конфиденциальности](docs/privacy.html)
 - [API draft](docs/API.md)
 
 ## Быстрый старт (Android)

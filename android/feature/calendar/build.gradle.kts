@@ -29,6 +29,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":domain:auth"))
     implementation(project(":domain:calendar"))
     implementation(project(":domain:friends"))
     implementation(project(":core:either"))

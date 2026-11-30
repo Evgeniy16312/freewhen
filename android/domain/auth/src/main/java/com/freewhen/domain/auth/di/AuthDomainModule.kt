@@ -1,5 +1,7 @@
 package com.freewhen.domain.auth.di
 
+import com.freewhen.domain.auth.usecase.DeleteAccountUseCase
+import com.freewhen.domain.auth.usecase.DeleteAccountUseCaseImpl
 import com.freewhen.domain.auth.usecase.RequestOtpUseCase
 import com.freewhen.domain.auth.usecase.RequestOtpUseCaseImpl
 import com.freewhen.domain.auth.usecase.VerifyOtpUseCase
@@ -25,4 +27,10 @@ abstract class AuthDomainModule {
     abstract fun bindVerifyOtpUseCase(
         impl: VerifyOtpUseCaseImpl,
     ): VerifyOtpUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindDeleteAccountUseCase(
+        impl: DeleteAccountUseCaseImpl,
+    ): DeleteAccountUseCase
 }

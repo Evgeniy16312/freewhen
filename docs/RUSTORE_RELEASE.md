@@ -32,10 +32,12 @@
 
 ### Правовые
 
-- [ ] Публичный URL политики конфиденциальности
-- [ ] В приложении: экран/ссылка на политику
-- [ ] Обоснование `READ_CONTACTS` и других permissions
-- [ ] Согласия на обработку ПДн (152-ФЗ)
+- [x] Текст политики: `docs/privacy.html` (+ [STORE_LISTING.md](STORE_LISTING.md))
+- [x] GitHub Pages: `https://evgeniy16312.github.io/freewhen/privacy.html`
+- [x] В приложении: вкладка «Ещё» → ссылка на политику
+- [x] Удаление аккаунта (локальный wipe + stub API)
+- [ ] Обоснование `READ_CONTACTS` и других permissions в консоли
+- [ ] Согласия на обработку ПДн (152-ФЗ) — first-run dialog (можно усилить перед модерацией)
 
 ### Permissions (ожидаемые)
 

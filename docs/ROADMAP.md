@@ -36,11 +36,15 @@
 
 ## Фаза 4 — Релиз RuStore
 
-- Политика конфиденциальности (URL)
-- Удаление аккаунта
-- Signed AAB/APK
-- Карточка приложения, скриншоты
-- **Бесплатная публикация в RuStore**
+- [x] Политика конфиденциальности (`docs/privacy.html` + ссылка в «Ещё»)
+- [x] Удаление аккаунта (локальный wipe)
+- [x] Signing scaffold + R8 keep rules (`keystore.properties.example`)
+- [x] Тексты карточки / чеклист скриншотов (`docs/STORE_LISTING.md`)
+- [x] GitHub Pages для URL политики (`https://evgeniy16312.github.io/freewhen/privacy.html`)
+- [ ] Ключ подписи + signed AAB/APK на машине разработчика
+- [ ] Скриншоты + иконка 512×512
+- [ ] **Бесплатная публикация в RuStore** (консоль / модерация)
+
 
 ## Фаза 5 — После релиза
 
