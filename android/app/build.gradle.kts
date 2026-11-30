@@ -64,7 +64,9 @@ dependencies {
     implementation(project(":data"))
     implementation(project(":navigation"))
     implementation(project(":domain:auth"))
+    implementation(project(":domain:calendar"))
     implementation(project(":feature:auth"))
+    implementation(project(":feature:calendar"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

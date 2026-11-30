@@ -12,5 +12,17 @@ class ComposeNavigator(
         }
     }
 
+    override fun navigateAndClearBackStack(
+        route: String,
+        popUpToRoute: String,
+    ) {
+        navController.navigate(route) {
+            popUpTo(popUpToRoute) {
+                inclusive = true
+            }
+            launchSingleTop = true
+        }
+    }
+
     override fun navigateUp(): Boolean = navController.navigateUp()
 }

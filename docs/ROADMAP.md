@@ -1,20 +1,21 @@
 # Roadmap
 
-## Фаза 0 — Подготовка (сейчас)
+## Фаза 0 — Подготовка
 
-- [x] Локальный git + README (пустой каркас)
+- [x] Локальный git + README
 - [x] Документация продукта
-- [x] Архитектурный стандарт = MyAuchan multimodule + MVI (`docs/ARCHITECTURE.md`, `docs/MYAUCHAN_STYLE_GUIDE.md`)
-- [ ] GitHub remote у `Evgeniy16312/freewhen` (нужен `gh auth login`)
-- [ ] Мультимодульный Android scaffold по гайду (`:app`, `:core:*`, `:ui:mvi`, `:data`, `:navigation`, первая пара domain/feature)
-- [ ] Чеклист RuStore / Android Studio setup
+- [x] Архитектурный стандарт MyAuchan
+- [x] GitHub `Evgeniy16312/freewhen`
+- [x] Мультимодульный Android scaffold
+- [x] Дизайн E — Ink & Olive
+- [x] Запуск в Android Studio
 
-## Фаза 1 — MVP ядро (строго по порядку слоёв гайда)
+## Фаза 1 — MVP ядро
 
-- `:domain:auth` + `:feature:auth` — OTP
-- `:domain:calendar` + `:feature:calendar` — свой календарь
-- Сеть/DTO в `:core:network`, impl в `:data`
-- Локальный кэш Room — только в data (не в feature)
+- [x] `:domain:auth` + `:feature:auth` — OTP (dev stub)
+- [x] `:domain:calendar` + `:feature:calendar` — свой день (in-memory)
+- [ ] Сеть/DTO в `:core:network` для calendar/auth
+- [ ] Локальный кэш Room в `:data`
 
 ## Фаза 2 — Социальный слой
 

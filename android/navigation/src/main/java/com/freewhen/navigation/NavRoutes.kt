@@ -2,7 +2,7 @@ package com.freewhen.navigation
 
 object NavRoutes {
     const val AUTH = "auth"
-    const val HOME = "home"
+    const val MY_CALENDAR = "myCalendar"
 }
 
 data class StaticRoute(
@@ -13,6 +13,11 @@ object AuthRoutes {
     val Root = StaticRoute(NavRoutes.AUTH)
 }
 
+object CalendarRoutes {
+    val MyCalendar = StaticRoute(NavRoutes.MY_CALENDAR)
+}
+
+@Deprecated("Use CalendarRoutes.MyCalendar", ReplaceWith("CalendarRoutes.MyCalendar"))
 object HomeRoutes {
-    val Root = StaticRoute(NavRoutes.HOME)
+    val Root = CalendarRoutes.MyCalendar
 }

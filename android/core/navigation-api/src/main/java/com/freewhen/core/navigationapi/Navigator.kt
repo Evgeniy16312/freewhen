@@ -4,6 +4,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 
 interface Navigator {
     fun navigate(route: String)
+
+    fun navigateAndClearBackStack(
+        route: String,
+        popUpToRoute: String,
+    )
+
     fun navigateUp(): Boolean
 }
 

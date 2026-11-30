@@ -27,6 +27,7 @@ dependencies {
     implementation(project(":core:either"))
     implementation(project(":core:network"))
     implementation(project(":domain:auth"))
+    implementation(project(":domain:calendar"))
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.datastore.preferences)
