@@ -28,4 +28,5 @@
 Токены: `android/ui/design-system/.../FreeWhenColors.kt`  
 Тема: `android/ui/design-system/.../Theme.kt`
 
-Превью: [preview.html](preview.html)
+Превью палитры: [preview.html](preview.html)  
+Образцы экранов MVP: [screens.html](screens.html)
