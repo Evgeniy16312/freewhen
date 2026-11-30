@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FreeWhen — календарь: месяц → день → комменты</title>
+  <style>
+    :root {
+      --olive: #556B2F;
+      --olive-muted: #E7EBD9;
+      --bg: #F3F1EC;
+      --surface: #FFFDF8;
+      --ink: #1F1C17;
+      --busy: #D6D2C8;
+      --line: #C9C3B5;
+      --danger: #B42318;
+      --on-olive: #FFFDF8;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px; background: #e4e0d8; color: var(--ink); }
+    h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: -0.02em; }
+    .lead { max-width: 860px; color: #555; line-height: 1.45; margin: 0 0 22px; }
+    .flow {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-bottom: 28px; font-size: 13px;
+    }
+    .flow b {
+      background: var(--olive); color: #fff; padding: 4px 10px; border-radius: 999px;
+    }
+    .flow span { color: #777; }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 22px;
+      margin-bottom: 36px;
+    }
+    .phone-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .label { font-weight: 720; font-size: 14px; }
+    .hint { font-size: 12px; color: #666; line-height: 1.35; }
+    .phone {
+      width: 260px; border: 3px solid #222; border-radius: 28px;
+      padding: 10px 8px 12px; background: #111;
+      box-shadow: 0 14px 28px rgba(0,0,0,.15);
+    }
+    .notch { width: 72px; height: 7px; border-radius: 8px; background: #333; margin: 0 auto 8px; }
+    .screen {
+      background: var(--bg); border-radius: 18px; min-height: 480px;
+      padding: 12px; display: flex; flex-direction: column; gap: 8px; color: var(--ink);
+    }
+    .top { display: flex; justify-content: space-between; align-items: center; }
+    .h { font-size: 18px; font-weight: 740; letter-spacing: -0.02em; }
+    .sub { font-size: 11px; color: rgba(31,28,23,.65); }
+    .arrow { font-size: 14px; color: var(--olive); font-weight: 700; }
+    .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; font-size: 9px; color: #888; margin-top: 4px; }
+    .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .day {
+      aspect-ratio: 1; border-radius: 10px; background: var(--surface);
+      border: 1px solid transparent; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; font-size: 11px; font-weight: 600;
+      position: relative;
+    }
+    .day.muted { color: #bbb; background: transparent; }
+    .day.today { border-color: var(--olive); }
+    .day.selected { background: var(--olive); color: #fff; }
+    .dots { display: flex; gap: 2px; margin-top: 2px; height: 4px; }
+    .dot { width: 4px; height: 4px; border-radius: 50%; }
+    .dot.b { background: #9a958c; }
+    .dot.f { background: var(--olive); }
+    .dot.selected-f { background: #fff; }
+    .nav {
+      margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--line); padding-top: 8px; font-size: 9px;
+      text-align: center; color: rgba(31,28,23,.5);
+    }
+    .nav .on { color: var(--olive); font-weight: 720; }
+    .slot { border-radius: 12px; padding: 10px; font-size: 12px; }
+    .slot.busy { background: var(--busy); }
+    .slot.free { background: var(--olive-muted); border: 1px solid rgba(85,107,47,.35); }
+    .slot .t { font-weight: 720; font-variant-numeric: tabular-nums; }
+    .slot .m { opacity: .7; margin-top: 2px; font-size: 11px; }
+    .btn {
+      border: none; border-radius: 11px; padding: 10px; font-size: 12px; font-weight: 720; text-align: center;
+    }
+    .btn-p { background: var(--olive); color: #fff; }
+    .btn-g { background: transparent; color: var(--olive); border: 1px solid var(--olive); }
+    .btn-m { background: var(--busy); color: var(--ink); }
+    .note {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+      padding: 8px 10px; font-size: 11px; color: rgba(31,28,23,.7);
+    }
+    .bubble {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+      padding: 8px 10px; font-size: 11px; max-width: 88%;
+    }
+    .bubble.me { align-self: flex-end; background: var(--olive-muted); border-color: rgba(85,107,47,.3); }
+    .composer { display: flex; gap: 6px; margin-top: auto; }
+    .composer input-like {
+      flex: 1; display: block; background: var(--surface); border: 1px solid var(--line);
+      border-radius: 10px; padding: 8px; font-size: 11px; color: #999;
+    }
+    .send { background: var(--olive); color: #fff; border: none; border-radius: 10px; padding: 0 12px; font-weight: 700; }
+    .chip { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--olive-muted); color: var(--olive); }
+    .sheet {
+      margin-top: auto; background: var(--surface); border: 1px solid var(--line);
+      border-radius: 16px 16px 12px 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .field {
+      background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
+      padding: 8px; font-size: 11px; color: #888;
+    }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .seg div {
+      text-align: center; padding: 8px; border-radius: 8px; font-size: 11px; font-weight: 700;
+      border: 1px solid var(--line); background: var(--bg);
+    }
+    .seg .on { background: var(--olive); color: #fff; border-color: var(--olive); }
+    h2 { font-size: 16px; margin: 0 0 12px; }
+  </style>
+</head>
+<body>
+  <h1>Календарь v2 — образцы UI</h1>
+  <p class="lead">
+    Месяц → тап по дате → деталка дня со слотами по часам → комментарии к дню и к слоту.
+    Друг из контактов смотрит тот же календарь и пишет в тред, чтобы договориться о встрече.
+    Бэкенд/чат на сервере — следующий этап; сейчас фиксируем UX и UI.
+  </p>
+  <div class="flow">
+    <b>Месяц</b><span>→</span><b>День</b><span>→</span><b>Слот / день</b><span>→</span><b>Тред комментариев</b>
+  </div>
+
+  <h2>Владелец: свой ежедневник</h2>
+  <div class="row">
+
+    <div class="phone-wrap">
+      <div class="label">A. Месяц</div>
+      <div class="hint">Сетка дат, маркеры free/busy, тап → день</div>
+      <div class="phone"><div class="notch"></div>
+        <div class="screen">
+          <div class="top">
+            <div class="arrow">‹</div>
+            <div class="h">Ноябрь 2026</div>
+            <div class="arrow">›</div>
+          </div>
+          <div class="week"><div>пн</div><div>вт</div><div>ср</div><div>чт</div><div>пт</div><div>сб</div><div>вс</div></div>
+          <div class="grid">
+            <div class="day muted">26</div><div class="day muted">27</div><div class="day muted">28</div><div class="day muted">29</div><div class="day muted">30</div>
+            <div class="day">1</div><div class="day">2</div>
+            <div class="day">3</div><div class="day">4</div>
+            <div class="day">5<div class="dots"><i class="dot b"></i><i class="dot f"></i></div></div>
+            <div class="day">6</div><div class="day">7</div><div class="day">8</div><div class="day">9</div>
+            <div class="day">10</div><div class="day">11</div><div class="day">12</div><div class="day">13</div>
+            <div class="day">14</div><div class="day">15</div><div class="day">16</div><div class="day">17</div>
+            <div class="day">18</div><div class="day">19</div><div class="day">20</div><div class="day">21</div>
+            <div class="day">22</div><div class="day">23</div><div class="day">24</div><div class="day">25</div>
+            <div class="day">26</div><div class="day">27</div><div class="day">28</div>
+            <div class="day today selected">30
+              <div class="dots"><i class="dot selected-f"></i><i class="dot b" style="background:#ddd"></i></div>
+            </div>
+          </div>
+          <div class="sub">точки: серая = busy, olive = free</div>
+          <div class="nav"><div>Друзья</div><div class="on">Календарь</div><div>Лента</div><div>Ещё</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone-wrap">
+      <div class="label">B. День — деталка</div>
+      <div class="hint">Заметка дня + гибкие слоты по времени</div>
+      <div class="phone"><div class="notch"></div>
+        <div class="screen">
+          <div class="sub">← Ноябрь</div>
+          <div class="h">30 ноября</div>
+          <div class="sub">понедельник</div>
+          <div class="note">Заметка на день: после работы можно центр</div>
+          <div class="slot busy"><div class="t">10:00–18:00</div><div class="m">Занят · Работа</div></div>
+          <div class="slot free">
+            <div class="t">19:00–21:00</div>
+            <div class="m">Свободен · 2 комментария</div>
+          </div>
+          <div class="slot busy" style="opacity:.85"><div class="t">21:30–22:00</div><div class="m">Занят · созвон</div></div>
+          <div class="btn btn-p">+ Слот</div>
+          <div class="btn btn-g">Комментарии дня (1)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone-wrap">
+      <div class="label">C. Создание слота</div>
+      <div class="hint">Тип FREE/BUSY, точное время, название</div>
+      <div class="phone"><div class="notch"></div>
+        <div class="screen" style="background:rgba(31,28,23,.25);justify-content:flex-end;padding:0;border-radius:18px;overflow:hidden">
+          <div class="sheet">
+            <div style="width:36px;height:4px;background:var(--line);border-radius:4px;align-self:center"></div>
+            <div class="h" style="font-size:16px">Новый слот</div>
+            <div class="seg"><div class="on">Свободен</div><div>Занят</div></div>
+            <div class="field">Начало · 19:00</div>
+            <div class="field">Конец · 21:00</div>
+            <div class="field">Название · Свободен</div>
+            <div class="field">Заметка · можно центр</div>
+            <div class="btn btn-p">Сохранить</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone-wrap">
+      <div class="label">D. Тред слота (владелец)</div>
+      <div class="hint">Переписка под 19:00–21:00</div>
+      <div class="phone"><div class="notch"></div>
+        <div class="screen" style="gap:8px">
+          <div class="sub">← 30 ноября</div>
+          <div class="chip">FREE 19:00–21:00</div>
+          <div class="h" style="font-size:15px">Комментарии к слоту</div>
+          <div class="bubble me">я свободен после семи</div>
+          <div class="bubble">Иван: давай в 19:30 у метро?</div>
+          <div class="bubble me">окей погнали</div>
+          <div class="composer">
+            <input-like>сообщение…</input-like>
+            <button class="send">→</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Друг из контактов: просмотр и договорённость</h2>
+  <div class="row">
+
+    <div class="phone-wrap">
+      <div class="label">E. Месяц Анны (viewer)</div>
+      <div class="hint">Без редактирования, только просмотр</div>
+      <div class="phone"><div class="notch"></div>
+        <div class="screen">
+          <div class="sub">← Друзья</div>
+          <div class="h">Анна · ноябрь</div>
+          <div class="week"><div>пн</div><div>вт</div><div>ср</div><div>чт</div><div>пт</div><div>сб</div><div>вс</div></div>
+          <div class="grid">
+            <div class="day muted">26</div><div class="day muted">27</div><div class="day muted">28</div><div class="day muted">29</div><div class="day muted">30</div>
+            <div class="day">1</div><div class="day">2</div>
+            <div class="day">3</div><div class="day">4</div>
+            <div class="day selected">5
+              <div class="dots"><i class="dot selected-f"></i></div>
+            </div>
+            <div class="day">6</div><div class="day">7</div><div class="day">8</div><div class="day">9</div>
+            <div class="day">10</div><div class="day">11</div><div class="day">12</div><div class="day">13</div>
+            <div class="day">14</div><div class="day">15</div><div class="day">16</div><div class="day">17</div>
+            <div class="day">18</div><div class="day">19</div><div class="day">20</div><div class="day">21</div>
+            <div class="day">22</div><div class="day">23</div><div class="day">24</div><div class="day">25</div>
+            <div class="day">26</div><div class="day">27</div><div class="day">28</div><div class="day">29</div><div class="day">30</div>
+          </div>
+          <div class="sub">olive точка = есть свободное окно</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone-wrap">
+      <div class="label">F. День Анны</div>
+      <div class="hint">Тап free → предложить / комментировать</div>
+      <div class="phone"><div class="notch"></div>
+        <div class="screen">
+          <div class="sub">← Календарь Анны</div>
+          <div class="h">5 декабря</div>
+          <div class="note">Заметка Анны: можно центр</div>
+          <div class="slot busy"><div class="t">10:00–18:00</div><div class="m">Занята</div></div>
+          <div class="slot free">
+            <div class="t">19:00–21:00</div>
+            <div class="m">Свободна</div>
+            <div class="btn btn-p" style="margin-top:8px;padding:8px">Комментировать слот</div>
+          </div>
+          <div class="btn btn-g">Комментарии дня</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone-wrap">
+      <div class="label">G. Тред слота (друг)</div>
+      <div class="hint">Простой чат под событием</div>
+      <div class="phone"><div class="notch"></div>
+        <div class="screen" style="gap:8px">
+          <div class="sub">← 5 декабря · Анна</div>
+          <div class="chip">FREE 19:00–21:00</div>
+          <div class="bubble me">давай в 19:30 у метро?</div>
+          <div class="bubble">Анна: окей погнали увидимся</div>
+          <div class="bubble" style="opacity:.9">Мария: можно +1?</div>
+          <div class="composer">
+            <input-like>ответить…</input-like>
+            <button class="send">→</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="phone-wrap">
+      <div class="label">H. Комменты дня</div>
+      <div class="hint">Не про час, а про весь день</div>
+      <div class="phone"><div class="notch"></div>
+        <div class="screen" style="gap:8px">
+          <div class="sub">← 5 декабря</div>
+          <div class="h" style="font-size:15px">Комментарии дня</div>
+          <div class="bubble me">ты вообще в городе в субботу?</div>
+          <div class="bubble">Анна: да, вечером свободна</div>
+          <div class="composer">
+            <input-like>сообщение…</input-like>
+            <button class="send">→</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="hint">
+    Документ сценариев: <code>docs/CALENDAR_UX.md</code> · этот файл: <code>docs/design/calendar-screens.html</code>
+  </p>
+</body>
+</html>

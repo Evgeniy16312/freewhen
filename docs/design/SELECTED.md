@@ -29,4 +29,6 @@
 Тема: `android/ui/design-system/.../Theme.kt`
 
 Превью палитры: [preview.html](preview.html)  
-Образцы экранов MVP: [screens.html](screens.html)
+Образцы экранов MVP: [screens.html](screens.html)  
+Календарь v2 (месяц → день → комменты): [calendar-screens.html](calendar-screens.html)  
+Сценарии: [../CALENDAR_UX.md](../CALENDAR_UX.md)

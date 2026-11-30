@@ -12,16 +12,19 @@
 
 ## Фаза 1 — MVP ядро
 
-- [x] `:domain:auth` + `:feature:auth` — OTP (dev stub)
-- [x] `:domain:calendar` + `:feature:calendar` — свой день (in-memory)
-- [ ] Сеть/DTO в `:core:network` для calendar/auth
-- [ ] Локальный кэш Room в `:data`
+- [x] `:domain:auth` + `:feature:auth` — OTP (dev stub) + «Пропустить»
+- [x] Первичный экран дня (временный)
+- [x] UX/UI план календаря v2: месяц → день → слоты → комменты (`docs/CALENDAR_UX.md`, `docs/design/calendar-screens.html`)
+- [ ] UI месяца + деталка дня + гибкие слоты (локально)
+- [ ] UI тредов дня/слота (мок-чат без сервера)
+- [ ] Сеть/DTO + Room — после приёмки UI
 
 ## Фаза 2 — Социальный слой
 
 - Синк контактов (хеши)
 - Список друзей
-- Просмотр чужого календаря по visibility rules
+- Чужой месяц/день в режиме viewer + комменты
+- Visibility rules
 
 ## Фаза 3 — Договорённости
 
