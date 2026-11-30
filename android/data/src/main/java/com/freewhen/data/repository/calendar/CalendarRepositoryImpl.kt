@@ -3,6 +3,7 @@ package com.freewhen.data.repository.calendar
 import com.freewhen.core.either.Either
 import com.freewhen.core.either.FlowBaseErrorWrapper
 import com.freewhen.core.either.MessageError
+import com.freewhen.data.local.CalendarLocalDataSource
 import com.freewhen.domain.calendar.model.CalendarEvent
 import com.freewhen.domain.calendar.model.Comment
 import com.freewhen.domain.calendar.model.CommentTarget
@@ -16,57 +17,74 @@ import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class CalendarRepositoryImpl @Inject constructor(
-    private val store: InMemoryCalendarStore,
+    private val local: CalendarLocalDataSource,
 ) : CalendarRepository {
 
+    private val zone = ZoneId.systemDefault()
+
     override fun observeMonthMarkers(month: YearMonth): FlowBaseErrorWrapper<List<DayMarker>> =
-        combine(store.events, store.comments) { _, _ ->
-            Either.Right(store.markersForMonth(month))
+        seededFlow {
+            local.observeMonthMarkers(month).map { Either.Right(it) }
         }
 
     override fun observeDaySnapshot(day: LocalDate): FlowBaseErrorWrapper<DaySnapshot> =
-        combine(store.events, store.dayNotes, store.comments) { _, _, comments ->
-            val events = store.eventsForDay(day)
-            val counts = events.associate { event ->
-                event.id to comments.count { comment ->
-                    when (val target = comment.target) {
-                        is CommentTarget.Slot -> target.slotId == event.id
-                        is CommentTarget.Day -> false
+        seededFlow {
+            val dayStart = day.atStartOfDay(zone).toInstant()
+            val dayEnd = day.plusDays(1).atStartOfDay(zone).toInstant()
+            combine(
+                local.observeSlotsBetween(dayStart, dayEnd),
+                local.observeNote(day),
+                local.observeAllComments(),
+            ) { events, note, comments ->
+                val counts = events.associate { event ->
+                    event.id to comments.count { comment ->
+                        when (val target = comment.target) {
+                            is CommentTarget.Slot -> target.slotId == event.id
+                            is CommentTarget.Day -> false
+                        }
                     }
                 }
-            }
-            val dayCount = comments.count { comment ->
-                when (val target = comment.target) {
-                    is CommentTarget.Day -> target.date == day
-                    is CommentTarget.Slot -> false
+                val dayCount = comments.count { comment ->
+                    when (val target = comment.target) {
+                        is CommentTarget.Day -> target.date == day
+                        is CommentTarget.Slot -> false
+                    }
                 }
+                Either.Right(
+                    DaySnapshot(
+                        note = note,
+                        events = events,
+                        commentCountBySlotId = counts,
+                        dayCommentCount = dayCount,
+                    ),
+                )
             }
-            Either.Right(
-                DaySnapshot(
-                    note = store.noteForDay(day),
-                    events = events,
-                    commentCountBySlotId = counts,
-                    dayCommentCount = dayCount,
-                ),
-            )
         }
 
     override fun observeEventsForDay(day: LocalDate): FlowBaseErrorWrapper<List<CalendarEvent>> =
-        store.events.map { Either.Right(store.eventsForDay(day)) }
+        seededFlow {
+            val dayStart = day.atStartOfDay(zone).toInstant()
+            val dayEnd = day.plusDays(1).atStartOfDay(zone).toInstant()
+            local.observeSlotsBetween(dayStart, dayEnd).map { Either.Right(it) }
+        }
 
     override fun observeDayNote(day: LocalDate): FlowBaseErrorWrapper<String> =
-        store.dayNotes.map { Either.Right(store.noteForDay(day)) }
+        seededFlow {
+            local.observeNote(day).map { Either.Right(it) }
+        }
 
     override fun setDayNote(
         day: LocalDate,
         note: String,
     ): FlowBaseErrorWrapper<Unit> = flow {
-        store.setNote(day, note)
+        local.ensureSeeded()
+        local.setNote(day, note)
         emit(Either.Right(Unit))
     }
 
@@ -81,9 +99,10 @@ class CalendarRepositoryImpl @Inject constructor(
             emit(Either.Left(MessageError("Конец должен быть позже начала")))
             return@flow
         }
+        local.ensureSeeded()
         emit(
             Either.Right(
-                store.addEvent(
+                local.addEvent(
                     startAt = startAt,
                     endAt = endAt,
                     occupancy = occupancy,
@@ -95,7 +114,8 @@ class CalendarRepositoryImpl @Inject constructor(
     }
 
     override fun deleteEvent(eventId: String): FlowBaseErrorWrapper<Unit> = flow {
-        if (!store.removeEvent(eventId)) {
+        local.ensureSeeded()
+        if (!local.removeEvent(eventId)) {
             emit(Either.Left(MessageError("Событие не найдено")))
         } else {
             emit(Either.Right(Unit))
@@ -103,7 +123,9 @@ class CalendarRepositoryImpl @Inject constructor(
     }
 
     override fun observeComments(target: CommentTarget): FlowBaseErrorWrapper<List<Comment>> =
-        store.comments.map { Either.Right(store.commentsFor(target)) }
+        seededFlow {
+            local.observeComments(target).map { Either.Right(it) }
+        }
 
     override fun addComment(
         target: CommentTarget,
@@ -113,6 +135,14 @@ class CalendarRepositoryImpl @Inject constructor(
             emit(Either.Left(MessageError("Введите текст комментария")))
             return@flow
         }
-        emit(Either.Right(store.addComment(target, body)))
+        local.ensureSeeded()
+        emit(Either.Right(local.addComment(target, body)))
+    }
+
+    private fun <T> seededFlow(
+        block: () -> FlowBaseErrorWrapper<T>,
+    ): FlowBaseErrorWrapper<T> = flow {
+        local.ensureSeeded()
+        block().collect { emit(it) }
     }
 }
