@@ -68,6 +68,10 @@ internal class AuthIntentDelegate @Inject constructor(
         }
     }
 
+    fun skip() {
+        onEffect(AuthEffect.NavigateHome)
+    }
+
     fun hideErrorAlert() {
         onAction(AuthAction.HideErrorAlert)
     }

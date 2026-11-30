@@ -58,6 +58,7 @@ internal fun InternalAuthScreen(
             onCodeChanged = { viewModel.onIntent(AuthIntent.OnCodeChanged(it)) },
             onRequestCodeClick = { viewModel.onIntent(AuthIntent.OnRequestCodeClick) },
             onVerifyClick = { viewModel.onIntent(AuthIntent.OnVerifyClick) },
+            onSkipClick = { viewModel.onIntent(AuthIntent.OnSkipClick) },
             onHideErrorAlert = { viewModel.onIntent(AuthIntent.OnHideErrorAlert) },
         )
     }
@@ -68,6 +69,7 @@ internal fun InternalAuthScreen(
         onCodeChanged = eventHandlers.onCodeChanged,
         onRequestCodeClick = eventHandlers.onRequestCodeClick,
         onVerifyClick = eventHandlers.onVerifyClick,
+        onSkipClick = eventHandlers.onSkipClick,
         onHideErrorAlert = eventHandlers.onHideErrorAlert,
     )
 }
@@ -79,6 +81,7 @@ private fun AuthContent(
     onCodeChanged: (String) -> Unit,
     onRequestCodeClick: () -> Unit,
     onVerifyClick: () -> Unit,
+    onSkipClick: () -> Unit,
     onHideErrorAlert: () -> Unit,
 ) {
     FreeWhenScaffold {
@@ -137,6 +140,14 @@ private fun AuthContent(
                 }
             }
 
+            TextButton(
+                onClick = onSkipClick,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = state.status !is StatusState.Loading,
+            ) {
+                Text(stringResource(R.string.auth_skip))
+            }
+
             if (state.isErrorAlertVisible) {
                 Text(
                     text = state.errorMessage,
@@ -155,5 +166,6 @@ private data class AuthEventHandlers(
     val onCodeChanged: (String) -> Unit,
     val onRequestCodeClick: () -> Unit,
     val onVerifyClick: () -> Unit,
+    val onSkipClick: () -> Unit,
     val onHideErrorAlert: () -> Unit,
 )

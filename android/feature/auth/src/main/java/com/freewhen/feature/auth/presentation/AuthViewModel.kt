@@ -31,6 +31,7 @@ internal class AuthViewModel @Inject constructor(
             is AuthIntent.OnCodeChanged -> delegate.onCodeChanged(intent.value)
             is AuthIntent.OnRequestCodeClick -> delegate.requestCode(viewState)
             is AuthIntent.OnVerifyClick -> delegate.verify(viewState)
+            is AuthIntent.OnSkipClick -> delegate.skip()
             is AuthIntent.OnHideErrorAlert -> delegate.hideErrorAlert()
         }
     }

@@ -9,5 +9,6 @@ internal sealed interface AuthIntent : MviIntent {
     data class OnCodeChanged(val value: String) : AuthIntent
     data object OnRequestCodeClick : AuthIntent
     data object OnVerifyClick : AuthIntent
+    data object OnSkipClick : AuthIntent
     data object OnHideErrorAlert : AuthIntent
 }
