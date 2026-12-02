@@ -1,10 +1,12 @@
 package com.freewhen.data.di
 
+import com.freewhen.data.contacts.DeviceContactsRepositoryImpl
 import com.freewhen.data.repository.auth.AuthRepositoryImpl
 import com.freewhen.data.repository.calendar.CalendarRepositoryImpl
 import com.freewhen.data.repository.friends.FriendsRepositoryImpl
 import com.freewhen.domain.auth.repository.AuthRepository
 import com.freewhen.domain.calendar.repository.CalendarRepository
+import com.freewhen.domain.friends.repository.DeviceContactsRepository
 import com.freewhen.domain.friends.repository.FriendsRepository
 import dagger.Binds
 import dagger.Module
@@ -33,4 +35,10 @@ abstract class DataModule {
     abstract fun bindFriendsRepository(
         impl: FriendsRepositoryImpl,
     ): FriendsRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindDeviceContactsRepository(
+        impl: DeviceContactsRepositoryImpl,
+    ): DeviceContactsRepository
 }

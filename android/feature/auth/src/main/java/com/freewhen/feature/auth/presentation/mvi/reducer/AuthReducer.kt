@@ -15,31 +15,16 @@ internal class AuthReducer @Inject constructor() : Reducer<AuthAction, AuthState
         state: AuthState,
     ): AuthState =
         when (action) {
-            is AuthAction.SetPhone -> onSetPhone(action, state)
-            is AuthAction.SetCode -> onSetCode(action, state)
-            is AuthAction.SetCodeStep -> onSetCodeStep(state)
+            is AuthAction.SetAllowSkip -> state.copy(allowSkipAuth = action.value)
             is AuthAction.SetLoading -> onSetLoading(state)
+            is AuthAction.SetIdle -> state.copy(
+                status = StatusState.Idle,
+                isErrorAlertVisible = false,
+            )
             is AuthAction.SetSuccess -> onSetSuccess(state)
             is AuthAction.SetError -> onSetError(action, state)
-            is AuthAction.HideErrorAlert -> onHideErrorAlert(state)
+            is AuthAction.HideErrorAlert -> state.copy(isErrorAlertVisible = false)
         }
-
-    private fun onSetPhone(
-        action: AuthAction.SetPhone,
-        state: AuthState,
-    ): AuthState = state.copy(phone = action.value)
-
-    private fun onSetCode(
-        action: AuthAction.SetCode,
-        state: AuthState,
-    ): AuthState = state.copy(code = action.value)
-
-    private fun onSetCodeStep(state: AuthState): AuthState =
-        state.copy(
-            isCodeStep = true,
-            status = StatusState.Idle,
-            isErrorAlertVisible = false,
-        )
 
     private fun onSetLoading(state: AuthState): AuthState =
         state.copy(
@@ -63,7 +48,4 @@ internal class AuthReducer @Inject constructor() : Reducer<AuthAction, AuthState
             isErrorAlertVisible = true,
             errorMessage = action.message,
         )
-
-    private fun onHideErrorAlert(state: AuthState): AuthState =
-        state.copy(isErrorAlertVisible = false)
 }

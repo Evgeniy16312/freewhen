@@ -22,11 +22,16 @@ data class FriendsState(
     val friends: List<FriendUiModel> = emptyList(),
     val status: StatusState<Unit> = StatusState.Idle,
     val errorMessage: String = "",
+    val showContactsRationale: Boolean = false,
 ) : MviState
 
 @Stable
 sealed interface FriendsIntent : MviIntent {
     data object OnSyncClick : FriendsIntent
+    data object OnContactsPermissionGranted : FriendsIntent
+    data class OnContactsPermissionDenied(val permanentlyDenied: Boolean) : FriendsIntent
+    data object OnConfirmContactsRationale : FriendsIntent
+    data object OnDismissContactsRationale : FriendsIntent
     data class OnFriendClick(val friend: FriendUiModel) : FriendsIntent
 }
 
@@ -35,6 +40,7 @@ sealed interface FriendsAction : MviAction {
     data object SetLoading : FriendsAction
     data class SetFriends(val friends: List<FriendUiModel>) : FriendsAction
     data class SetError(val message: String) : FriendsAction
+    data class SetContactsRationale(val visible: Boolean) : FriendsAction
 }
 
 @Stable
@@ -44,4 +50,6 @@ sealed interface FriendsEffect : MviEffect {
         val friendName: String,
         val grant: FriendGrant,
     ) : FriendsEffect
+
+    data object RequestContactsPermission : FriendsEffect
 }

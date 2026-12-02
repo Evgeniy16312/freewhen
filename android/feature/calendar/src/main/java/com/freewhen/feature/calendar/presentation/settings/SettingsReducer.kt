@@ -13,6 +13,7 @@ class SettingsReducer @Inject constructor() : Reducer<SettingsAction, SettingsSt
     ): SettingsState =
         when (action) {
             is SettingsAction.SetVersion -> state.copy(appVersion = action.version)
+            is SettingsAction.SetAccountLabel -> state.copy(accountLabel = action.label)
             SettingsAction.ShowDeleteConfirm -> state.copy(showDeleteConfirm = true)
             SettingsAction.HideDeleteConfirm -> state.copy(showDeleteConfirm = false)
             SettingsAction.SetDeleting -> state.copy(

@@ -6,9 +6,7 @@ import com.freewhen.ui.mvi.StatusState
 
 @Immutable
 internal data class AuthState(
-    val phone: String = "",
-    val code: String = "",
-    val isCodeStep: Boolean = false,
+    val allowSkipAuth: Boolean = false,
     val status: StatusState<Unit> = StatusState.Idle,
     val isErrorAlertVisible: Boolean = false,
     val errorMessage: String = "",

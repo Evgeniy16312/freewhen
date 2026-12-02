@@ -47,9 +47,10 @@ freewhen/
 1. Установи [Android Studio](https://developer.android.com/studio) (JDK входит в поставку).
 2. Открой папку `android/` как проект.
 3. Дождись синхронизации Gradle.
-4. Запусти на эмуляторе или устройстве конфигурацию `app`.
+4. Выбери Build Variant `devDebug` (можно пропустить вход) или `prodDebug`/`prodRelease` (только Google Sign-In).
+5. Запусти на эмуляторе или устройстве.
 
-Подробнее — в [docs/SETUP.md](docs/SETUP.md).
+Подробнее — в [docs/SETUP.md](docs/SETUP.md) (flavors + `GOOGLE_WEB_CLIENT_ID`).
 
 ## Лицензия / модель
 

@@ -4,12 +4,16 @@ import com.freewhen.core.either.FlowBaseErrorWrapper
 import com.freewhen.domain.auth.model.AuthSession
 
 interface AuthRepository {
-    fun requestOtp(phone: String): FlowBaseErrorWrapper<Unit>
+    fun getSession(): FlowBaseErrorWrapper<AuthSession?>
 
-    fun verifyOtp(
-        phone: String,
-        code: String,
+    fun signInWithGoogle(
+        idToken: String,
+        email: String,
+        displayName: String,
     ): FlowBaseErrorWrapper<AuthSession>
+
+    /** Dev-only guest session (flavor `dev`). */
+    fun skipAuth(): FlowBaseErrorWrapper<AuthSession>
 
     /** Удаляет аккаунт на сервере (stub) и очищает локальные данные. */
     fun deleteAccount(): FlowBaseErrorWrapper<Unit>

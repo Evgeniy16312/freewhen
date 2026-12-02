@@ -6,19 +6,17 @@ Auth: `Authorization: Bearer <access_token>`
 
 ## Auth
 
-### `POST /auth/otp/request`
+### `POST /auth/google`
 
 ```json
-{ "phone": "+79001234567" }
+{ "idToken": "<Google ID token>" }
 ```
 
-### `POST /auth/otp/verify`
+Ответ: `{ "accessToken", "refreshToken", "user": { "email", "displayName" } }`
 
-```json
-{ "phone": "+79001234567", "code": "123456" }
-```
+Клиент сейчас сохраняет сессию локально после Credential Manager; обмен `idToken` на серверные токены — когда появится backend.
 
-Ответ: `{ "accessToken", "refreshToken", "user" }`
+Вход только по почте/соц.аккаунту (Google сейчас, VK позже). OTP по телефону не используем.
 
 ## Contacts
 

@@ -35,3 +35,9 @@
 -keepclassmembers class * {
     @androidx.navigation.* <methods>;
 }
+
+# Credential Manager / Google ID
+-if class androidx.credentials.CredentialManager
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-dontwarn androidx.credentials.exceptions.**

@@ -19,8 +19,17 @@ class FriendsViewModel @Inject constructor(
 
     override fun handleIntent(intent: FriendsIntent) {
         when (intent) {
-            FriendsIntent.OnSyncClick -> delegate.syncDemoContacts()
-            is FriendsIntent.OnFriendClick -> delegate.openFriend(intent.friend)
+            FriendsIntent.OnSyncClick -> delegate.onSyncClick()
+            FriendsIntent.OnContactsPermissionGranted ->
+                delegate.onContactsPermissionGranted()
+            is FriendsIntent.OnContactsPermissionDenied ->
+                delegate.onContactsPermissionDenied(permanentlyDenied = intent.permanentlyDenied)
+            FriendsIntent.OnConfirmContactsRationale ->
+                delegate.confirmContactsRationale()
+            FriendsIntent.OnDismissContactsRationale ->
+                delegate.dismissContactsRationale()
+            is FriendsIntent.OnFriendClick ->
+                delegate.openFriend(intent.friend)
         }
     }
 }

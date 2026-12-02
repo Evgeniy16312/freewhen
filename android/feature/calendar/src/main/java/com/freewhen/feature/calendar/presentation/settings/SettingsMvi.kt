@@ -10,6 +10,7 @@ import com.freewhen.ui.mvi.StatusState
 
 @Immutable
 data class SettingsState(
+    val accountLabel: String = "",
     val showDeleteConfirm: Boolean = false,
     val status: StatusState<Unit> = StatusState.Idle,
     val errorMessage: String = "",
@@ -27,6 +28,7 @@ sealed interface SettingsIntent : MviIntent {
 @Stable
 sealed interface SettingsAction : MviAction {
     data class SetVersion(val version: String) : SettingsAction
+    data class SetAccountLabel(val label: String) : SettingsAction
     data object ShowDeleteConfirm : SettingsAction
     data object HideDeleteConfirm : SettingsAction
     data object SetDeleting : SettingsAction

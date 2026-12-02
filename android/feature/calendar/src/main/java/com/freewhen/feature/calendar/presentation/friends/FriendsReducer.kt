@@ -17,10 +17,15 @@ class FriendsReducer @Inject constructor() : Reducer<FriendsAction, FriendsState
                 friends = action.friends,
                 status = StatusState.Success(Unit),
                 errorMessage = "",
+                showContactsRationale = false,
             )
             is FriendsAction.SetError -> state.copy(
                 status = StatusState.Error(action.message),
                 errorMessage = action.message,
+                showContactsRationale = false,
+            )
+            is FriendsAction.SetContactsRationale -> state.copy(
+                showContactsRationale = action.visible,
             )
         }
 }

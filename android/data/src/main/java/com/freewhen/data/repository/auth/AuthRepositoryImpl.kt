@@ -3,6 +3,7 @@ package com.freewhen.data.repository.auth
 import com.freewhen.core.either.Either
 import com.freewhen.core.either.FlowBaseErrorWrapper
 import com.freewhen.core.either.MessageError
+import com.freewhen.data.local.AuthSessionStore
 import com.freewhen.data.local.LocalDataWiper
 import com.freewhen.domain.auth.model.AuthSession
 import com.freewhen.domain.auth.repository.AuthRepository
@@ -13,36 +14,47 @@ import javax.inject.Singleton
 
 @Singleton
 class AuthRepositoryImpl @Inject constructor(
+    private val sessionStore: AuthSessionStore,
     private val localDataWiper: LocalDataWiper,
 ) : AuthRepository {
 
-    override fun requestOtp(phone: String): FlowBaseErrorWrapper<Unit> = flow {
-        delay(400)
-        if (phone.length < 11) {
-            emit(Either.Left(MessageError("Некорректный номер телефона")))
-        } else {
-            emit(Either.Right(Unit))
-        }
+    override fun getSession(): FlowBaseErrorWrapper<AuthSession?> = flow {
+        emit(Either.Right(sessionStore.getSession()))
     }
 
-    override fun verifyOtp(
-        phone: String,
-        code: String,
+    override fun signInWithGoogle(
+        idToken: String,
+        email: String,
+        displayName: String,
     ): FlowBaseErrorWrapper<AuthSession> = flow {
-        delay(400)
-        if (code != "123456") {
-            emit(Either.Left(MessageError("Неверный код")))
-        } else {
-            emit(
-                Either.Right(
-                    AuthSession(
-                        accessToken = "dev-access-token",
-                        refreshToken = "dev-refresh-token",
-                        phone = phone,
-                    ),
-                ),
-            )
+        delay(300)
+        if (idToken.isBlank() || email.isBlank()) {
+            emit(Either.Left(MessageError("Не удалось получить данные Google-аккаунта")))
+            return@flow
         }
+        // Обмен idToken на access/refresh появится с бэкендом.
+        val session = AuthSession(
+            accessToken = "google-$idToken".take(120),
+            refreshToken = "refresh-${email.hashCode()}",
+            email = email.trim(),
+            displayName = displayName.ifBlank { email.substringBefore("@") },
+            isGuest = false,
+        )
+        sessionStore.save(session)
+        emit(Either.Right(session))
+    }
+
+    override fun skipAuth(): FlowBaseErrorWrapper<AuthSession> = flow {
+        delay(200)
+        val session = AuthSession(
+            accessToken = "guest-access",
+            refreshToken = "guest-refresh",
+            email = "guest@freewhen.local",
+            displayName = "Гость",
+            isGuest = true,
+        )
+        sessionStore.save(session)
+        emit(Either.Right(session))
     }
 
     override fun deleteAccount(): FlowBaseErrorWrapper<Unit> = flow {

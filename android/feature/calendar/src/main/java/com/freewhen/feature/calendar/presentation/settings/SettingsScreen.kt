@@ -93,6 +93,14 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodyMedium,
             )
 
+            if (state.accountLabel.isNotBlank()) {
+                Text(
+                    text = stringResource(R.string.settings_account, state.accountLabel),
+                    color = FreeWhenColors.Ink.copy(alpha = 0.75f),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+
             SettingsRow(
                 title = stringResource(R.string.settings_privacy),
                 subtitle = stringResource(R.string.settings_privacy_hint),

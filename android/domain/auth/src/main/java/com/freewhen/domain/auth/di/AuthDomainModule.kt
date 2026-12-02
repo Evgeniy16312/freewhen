@@ -2,10 +2,12 @@ package com.freewhen.domain.auth.di
 
 import com.freewhen.domain.auth.usecase.DeleteAccountUseCase
 import com.freewhen.domain.auth.usecase.DeleteAccountUseCaseImpl
-import com.freewhen.domain.auth.usecase.RequestOtpUseCase
-import com.freewhen.domain.auth.usecase.RequestOtpUseCaseImpl
-import com.freewhen.domain.auth.usecase.VerifyOtpUseCase
-import com.freewhen.domain.auth.usecase.VerifyOtpUseCaseImpl
+import com.freewhen.domain.auth.usecase.GetSessionUseCase
+import com.freewhen.domain.auth.usecase.GetSessionUseCaseImpl
+import com.freewhen.domain.auth.usecase.SignInWithGoogleUseCase
+import com.freewhen.domain.auth.usecase.SignInWithGoogleUseCaseImpl
+import com.freewhen.domain.auth.usecase.SkipAuthUseCase
+import com.freewhen.domain.auth.usecase.SkipAuthUseCaseImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -18,15 +20,21 @@ abstract class AuthDomainModule {
 
     @Binds
     @Singleton
-    abstract fun bindRequestOtpUseCase(
-        impl: RequestOtpUseCaseImpl,
-    ): RequestOtpUseCase
+    abstract fun bindSignInWithGoogleUseCase(
+        impl: SignInWithGoogleUseCaseImpl,
+    ): SignInWithGoogleUseCase
 
     @Binds
     @Singleton
-    abstract fun bindVerifyOtpUseCase(
-        impl: VerifyOtpUseCaseImpl,
-    ): VerifyOtpUseCase
+    abstract fun bindSkipAuthUseCase(
+        impl: SkipAuthUseCaseImpl,
+    ): SkipAuthUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindGetSessionUseCase(
+        impl: GetSessionUseCaseImpl,
+    ): GetSessionUseCase
 
     @Binds
     @Singleton

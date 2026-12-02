@@ -14,6 +14,13 @@ if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
 
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localPropertiesFile.inputStream().use { localProperties.load(it) }
+}
+val googleWebClientId = localProperties.getProperty("GOOGLE_WEB_CLIENT_ID", "")
+
 android {
     namespace = "com.freewhen.app"
     compileSdk = 35
@@ -24,6 +31,23 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
+    }
+
+    flavorDimensions += "env"
+    productFlavors {
+        create("dev") {
+            dimension = "env"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            buildConfigField("boolean", "ALLOW_SKIP_AUTH", "true")
+            buildConfigField("boolean", "ALLOW_STUB_GOOGLE_AUTH", "true")
+        }
+        create("prod") {
+            dimension = "env"
+            buildConfigField("boolean", "ALLOW_SKIP_AUTH", "false")
+            buildConfigField("boolean", "ALLOW_STUB_GOOGLE_AUTH", "false")
+        }
     }
 
     signingConfigs {
@@ -96,6 +120,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.hilt.navigation.compose)
 
@@ -103,6 +129,7 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation(libs.hilt.android)

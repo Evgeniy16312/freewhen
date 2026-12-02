@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FreeWhen — варианты нижнего таббара</title>
+  <style>
+    :root {
+      --olive: #556B2F;
+      --olive-muted: #E7EBD9;
+      --bg: #F3F1EC;
+      --surface: #FFFDF8;
+      --ink: #1F1C17;
+      --busy: #D6D2C8;
+      --line: #C9C3B5;
+      --ink-soft: rgba(31, 28, 23, 0.55);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "IBM Plex Sans", system-ui, sans-serif;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% 0%, #e7ebd9 0%, transparent 55%),
+        linear-gradient(180deg, #f7f5f0 0%, var(--bg) 40%, #ebe7de 100%);
+      color: var(--ink);
+      padding: 32px 24px 64px;
+    }
+    h1 {
+      font-size: 28px;
+      font-weight: 650;
+      letter-spacing: -0.03em;
+      margin: 0 0 6px;
+    }
+    .lead {
+      max-width: 640px;
+      color: var(--ink-soft);
+      margin: 0 0 28px;
+      line-height: 1.45;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 28px;
+      align-items: start;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .meta .name {
+      font-weight: 650;
+      font-size: 15px;
+    }
+    .meta .note {
+      font-size: 13px;
+      color: var(--ink-soft);
+      line-height: 1.4;
+      margin-top: 2px;
+    }
+    .phone {
+      width: 280px;
+      height: 560px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 18px 40px rgba(31, 28, 23, 0.08);
+    }
+    .notch {
+      height: 22px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+    .content {
+      flex: 1;
+      padding: 18px 16px;
+    }
+    .content .title {
+      font-size: 22px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+    .content .sub {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+    .fake-list {
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .fake-row {
+      height: 44px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+    }
+    .fake-row.free { background: var(--olive-muted); border-color: transparent; }
+
+    /* —— shared nav —— */
+    .nav {
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      min-height: 64px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      align-items: stretch;
+      padding: 0 4px env(safe-area-inset-bottom, 0);
+    }
+    .tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: var(--ink-soft);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      padding: 8px 2px;
+      position: relative;
+    }
+    .tab.on { color: var(--olive); font-weight: 600; }
+    .ico {
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+    }
+    .ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* A: icon + short label, equal cells */
+    .nav-a .tab.on .ico {
+      background: var(--olive-muted);
+      border-radius: 12px;
+      width: 40px;
+      height: 28px;
+    }
+
+    /* B: icons only + active caption under */
+    .nav-b .tab { font-size: 0; gap: 0; }
+    .nav-b .tab.on { font-size: 11px; gap: 4px; }
+    .nav-b .tab.on::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      width: 16px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--olive);
+    }
+
+    /* C: floating dock */
+    .nav-wrap-c {
+      background: transparent;
+      border: none;
+      padding: 0 12px 12px;
+      display: block;
+    }
+    .nav-c {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--ink);
+      color: rgba(255,253,248,0.55);
+      border-radius: 22px;
+      min-height: 58px;
+      padding: 4px;
+    }
+    .nav-c .tab { color: inherit; }
+    .nav-c .tab.on {
+      color: var(--surface);
+      background: var(--olive);
+      border-radius: 18px;
+    }
+
+    /* D: top hairline + short labels, no pill */
+    .nav-d .tab.on::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 18%;
+      right: 18%;
+      height: 2px;
+      background: var(--olive);
+      border-radius: 0 0 2px 2px;
+    }
+
+    /* E: large center calendar */
+    .nav-e {
+      grid-template-columns: 1fr 1fr 64px 1fr 1fr;
+      padding-bottom: 6px;
+    }
+    .nav-e .center {
+      position: relative;
+      top: -14px;
+      width: 56px;
+      height: 56px;
+      margin: 0 auto;
+      border-radius: 18px;
+      background: var(--olive);
+      color: var(--surface);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 18px rgba(85, 107, 47, 0.28);
+      justify-self: center;
+    }
+    .nav-e .center svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+
+    /* F: text rail with underline, no icons */
+    .nav-f {
+      min-height: 52px;
+      padding: 0 8px;
+    }
+    .nav-f .tab {
+      font-size: 13px;
+      letter-spacing: -0.01em;
+    }
+    .nav-f .tab.on {
+      box-shadow: inset 0 -2px 0 var(--olive);
+    }
+
+    .pick {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--olive-muted);
+      color: var(--olive);
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .badge.warn { background: #f0e4df; color: #8a3b2c; }
+  </style>
+</head>
+<body>
+  <h1>Нижний таббар — варианты</h1>
+  <p class="lead">
+    Сейчас пляшет из‑за пустых иконок Material3 и длинного «Уведомления».
+    Ниже 6 вариантов в палитре Ink &amp; Olive. Выбери букву — внедрю в код.
+  </p>
+
+  <div class="grid">
+
+    <!-- A -->
+    <div class="card">
+      <div class="meta">
+        <div class="name">A — Иконки + короткие подписи <span class="badge">рекомендую</span></div>
+        <div class="note">Равные ячейки, без переноса. «Лента» вместо «Уведомления». Активная — soft olive под иконкой.</div>
+      </div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="content">
+          <div class="title">Март 2026</div>
+          <div class="sub">Вариант A · спокойная сетка</div>
+          <div class="fake-list"><div class="fake-row"></div><div class="fake-row free"></div><div class="fake-row"></div></div>
+        </div>
+        <nav class="nav nav-a" aria-label="A">
+          <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0-2.8-4M8 11a3 3 0 1 0-2.8-4M4 19c.6-2.2 2.4-3.5 4.5-3.5h1M14.5 15.5H16c2.1 0 3.9 1.3 4.5 3.5"/></svg></span>Друзья</div>
+          <div class="tab on"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/></svg></span>Календарь</div>
+          <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 8.5h12v9.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 18V8.5z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/><path d="M10 13h4M10 16h2.5"/></svg></span>Лента</div>
+          <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2"/><path d="M5.5 19.5c1.2-3 3.4-4.5 6.5-4.5s5.3 1.5 6.5 4.5"/><circle cx="19" cy="8" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="19" cy="16" r="1"/></svg></span>Ещё</div>
+        </nav>
+      </div>
+      <div class="pick">Лейблы: Друзья · Календарь · Лента · Ещё</div>
+    </div>
+
+    <!-- B -->
+    <div class="card">
+      <div class="meta">
+        <div class="name">B — Иконки, подпись только у активной</div>
+        <div class="note">Максимум воздуха. Тонкая olive-черта сверху у выбранного. Меньше шума на 4 табах.</div>
+      </div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="content">
+          <div class="title">Март 2026</div>
+          <div class="sub">Вариант B · minimal</div>
+          <div class="fake-list"><div class="fake-row"></div><div class="fake-row free"></div><div class="fake-row"></div></div>
+        </div>
+        <nav class="nav nav-b" aria-label="B">
+          <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0-2.8-4M8 11a3 3 0 1 0-2.8-4M4 19c.6-2.2 2.4-3.5 4.5-3.5h1M14.5 15.5H16c2.1 0 3.9 1.3 4.5 3.5"/></svg></span>Друзья</div>
+          <div class="tab on"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/></svg></span>Календарь</div>
+          <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 8.5h12v9.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 18V8.5z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg></span>Лента</div>
+          <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="6.5" r="1.2"/><circle cx="12" cy="17.5" r="1.2"/></svg></span>Ещё</div>
+        </nav>
+      </div>
+    </div>
+
+    <!-- C -->
+    <div class="card">
+      <div class="meta">
+        <div class="name">C — Плавающий ink-dock</div>
+        <div class="note">Тёмная «кассета» над краем экрана. Активный таб — olive-капсула. Более «продуктово».</div>
+      </div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="content">
+          <div class="title">Март 2026</div>
+          <div class="sub">Вариант C · floating dock</div>
+          <div class="fake-list"><div class="fake-row"></div><div class="fake-row free"></div><div class="fake-row"></div></div>
+        </div>
+        <div class="nav-wrap-c">
+          <nav class="nav-c" aria-label="C">
+            <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0-2.8-4M8 11a3 3 0 1 0-2.8-4M4 19c.6-2.2 2.4-3.5 4.5-3.5h1M14.5 15.5H16c2.1 0 3.9 1.3 4.5 3.5"/></svg></span>Друзья</div>
+            <div class="tab on"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/></svg></span>Календарь</div>
+            <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 8.5h12v9.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 18V8.5z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg></span>Лента</div>
+            <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2"/><path d="M5.5 19.5c1.2-3 3.4-4.5 6.5-4.5s5.3 1.5 6.5 4.5"/></svg></span>Ещё</div>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <!-- D -->
+    <div class="card">
+      <div class="meta">
+        <div class="name">D — Иконки + верхняя черта</div>
+        <div class="note">Без «таблетки» за текстом. Editorial: ровная линия сверху у active. Короткие лейблы.</div>
+      </div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="content">
+          <div class="title">Март 2026</div>
+          <div class="sub">Вариант D · hairline</div>
+          <div class="fake-list"><div class="fake-row"></div><div class="fake-row free"></div><div class="fake-row"></div></div>
+        </div>
+        <nav class="nav nav-d" aria-label="D">
+          <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0-2.8-4M8 11a3 3 0 1 0-2.8-4M4 19c.6-2.2 2.4-3.5 4.5-3.5h1M14.5 15.5H16c2.1 0 3.9 1.3 4.5 3.5"/></svg></span>Друзья</div>
+          <div class="tab on"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/></svg></span>Календарь</div>
+          <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 8.5h12v9.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 18V8.5z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg></span>Лента</div>
+          <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="6.5" r="1.2"/><circle cx="12" cy="17.5" r="1.2"/></svg></span>Ещё</div>
+        </nav>
+      </div>
+    </div>
+
+    <!-- E -->
+    <div class="card">
+      <div class="meta">
+        <div class="name">E — Акцент на календаре</div>
+        <div class="note">Поднятая olive-кнопка по центру. Остальные — иконка + короткий текст. Чуть «утилити».</div>
+      </div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="content">
+          <div class="title">Март 2026</div>
+          <div class="sub">Вариант E · center CTA</div>
+          <div class="fake-list"><div class="fake-row"></div><div class="fake-row free"></div><div class="fake-row"></div></div>
+        </div>
+        <nav class="nav nav-e" aria-label="E">
+          <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0-2.8-4M8 11a3 3 0 1 0-2.8-4M4 19c.6-2.2 2.4-3.5 4.5-3.5h1M14.5 15.5H16c2.1 0 3.9 1.3 4.5 3.5"/></svg></span>Друзья</div>
+          <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 8.5h12v9.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 18V8.5z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg></span>Лента</div>
+          <div class="center" title="Календарь"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/></svg></div>
+          <div class="tab on" style="color:var(--olive)"><span class="ico"></span>День</div>
+          <div class="tab"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="6.5" r="1.2"/><circle cx="12" cy="17.5" r="1.2"/></svg></span>Ещё</div>
+        </nav>
+      </div>
+      <div class="pick"><span class="badge warn">спорно</span> 5 зон — может быть шумнее</div>
+    </div>
+
+    <!-- F -->
+    <div class="card">
+      <div class="meta">
+        <div class="name">F — Текстовая рейка</div>
+        <div class="note">Без иконок, но короткие слова и нижний underline. Ближе к editorial, меньше «Material pill».</div>
+      </div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="content">
+          <div class="title">Март 2026</div>
+          <div class="sub">Вариант F · text rail</div>
+          <div class="fake-list"><div class="fake-row"></div><div class="fake-row free"></div><div class="fake-row"></div></div>
+        </div>
+        <nav class="nav nav-f" aria-label="F">
+          <div class="tab">Друзья</div>
+          <div class="tab on">Календарь</div>
+          <div class="tab">Лента</div>
+          <div class="tab">Ещё</div>
+        </nav>
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>

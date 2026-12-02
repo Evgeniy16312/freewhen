@@ -25,12 +25,22 @@ internal class AuthViewModel @Inject constructor(
     reducer = reducer,
     delegate = delegate,
 ) {
+    init {
+        delegate.bootstrap()
+    }
+
     override fun handleIntent(intent: AuthIntent) {
         when (intent) {
-            is AuthIntent.OnPhoneChanged -> delegate.onPhoneChanged(intent.value)
-            is AuthIntent.OnCodeChanged -> delegate.onCodeChanged(intent.value)
-            is AuthIntent.OnRequestCodeClick -> delegate.requestCode(viewState)
-            is AuthIntent.OnVerifyClick -> delegate.verify(viewState)
+            is AuthIntent.OnGoogleSignInClick -> delegate.onGoogleSignInClick()
+            is AuthIntent.OnGoogleSignInSuccess ->
+                delegate.onGoogleSignInSuccess(
+                    idToken = intent.idToken,
+                    email = intent.email,
+                    displayName = intent.displayName,
+                )
+            is AuthIntent.OnGoogleSignInFailure ->
+                delegate.onGoogleSignInFailure(intent.message)
+            is AuthIntent.OnGoogleSignInCancelled -> delegate.onGoogleSignInCancelled()
             is AuthIntent.OnSkipClick -> delegate.skip()
             is AuthIntent.OnHideErrorAlert -> delegate.hideErrorAlert()
         }

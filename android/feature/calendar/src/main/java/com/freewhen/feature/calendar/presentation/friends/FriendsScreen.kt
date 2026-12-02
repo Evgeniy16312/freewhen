@@ -1,5 +1,9 @@
 package com.freewhen.feature.calendar.presentation.friends
 
+import android.Manifest
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,18 +15,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.core.app.ActivityCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.freewhen.core.navigationapi.LocalNavigator
 import com.freewhen.core.uikit.Size
@@ -40,6 +48,26 @@ fun FriendsScreen(
 ) {
     val state = viewModel.viewState
     val navigator = LocalNavigator.current
+    val context = LocalContext.current
+    val activity = context as? Activity
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            viewModel.onIntent(FriendsIntent.OnContactsPermissionGranted)
+        } else {
+            val permanentlyDenied = activity?.let {
+                !ActivityCompat.shouldShowRequestPermissionRationale(
+                    it,
+                    Manifest.permission.READ_CONTACTS,
+                )
+            } == true
+            viewModel.onIntent(
+                FriendsIntent.OnContactsPermissionDenied(permanentlyDenied = permanentlyDenied),
+            )
+        }
+    }
 
     ObserveAsEvents(viewModel.effect) { effect ->
         when (effect) {
@@ -51,6 +79,8 @@ fun FriendsScreen(
                         grant = effect.grant.name,
                     ),
                 )
+            FriendsEffect.RequestContactsPermission ->
+                permissionLauncher.launch(Manifest.permission.READ_CONTACTS)
         }
     }
 
@@ -58,6 +88,12 @@ fun FriendsScreen(
         FriendsHandlers(
             onSync = { viewModel.onIntent(FriendsIntent.OnSyncClick) },
             onFriend = { viewModel.onIntent(FriendsIntent.OnFriendClick(it)) },
+            onConfirmRationale = {
+                viewModel.onIntent(FriendsIntent.OnConfirmContactsRationale)
+            },
+            onDismissRationale = {
+                viewModel.onIntent(FriendsIntent.OnDismissContactsRationale)
+            },
         )
     }
 
@@ -99,7 +135,7 @@ fun FriendsScreen(
             }
 
             LazyColumn(verticalArrangement = Arrangement.spacedBy(Size.dp8)) {
-                items(state.friends, key = { it.id }) { friend ->
+                items(state.friends, key = { friend -> friend.id }) { friend ->
                     FriendRow(friend = friend, onClick = { handlers.onFriend(friend) })
                 }
             }
@@ -108,6 +144,41 @@ fun FriendsScreen(
                 Text(text = state.errorMessage, color = FreeWhenColors.Danger)
             }
         }
+    }
+
+    if (state.showContactsRationale) {
+        AlertDialog(
+            onDismissRequest = handlers.onDismissRationale,
+            containerColor = FreeWhenColors.Surface,
+            title = {
+                Text(
+                    text = stringResource(R.string.friends_contacts_permission_title),
+                    color = FreeWhenColors.Ink,
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(R.string.friends_contacts_permission_body),
+                    color = FreeWhenColors.Ink,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = handlers.onConfirmRationale) {
+                    Text(
+                        text = stringResource(R.string.friends_contacts_permission_allow),
+                        color = FreeWhenColors.Olive,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = handlers.onDismissRationale) {
+                    Text(
+                        text = stringResource(R.string.calendar_cancel),
+                        color = FreeWhenColors.Ink.copy(alpha = 0.7f),
+                    )
+                }
+            },
+        )
     }
 }
 
@@ -163,4 +234,6 @@ private fun grantLabel(grant: FriendGrant): String =
 private data class FriendsHandlers(
     val onSync: () -> Unit,
     val onFriend: (FriendUiModel) -> Unit,
+    val onConfirmRationale: () -> Unit,
+    val onDismissRationale: () -> Unit,
 )

@@ -104,7 +104,7 @@ User tap → EventHandlers → ViewModel.onIntent(Intent)
 
 | Area | Зачем |
 |------|--------|
-| `auth` | OTP, сессия |
+| `auth` | Google/Gmail Sign-In (позже VK), сессия; без телефона |
 | `contacts` | синк хешей, матчи |
 | `calendar` | свои события |
 | `friends` | список друзей / видимость |

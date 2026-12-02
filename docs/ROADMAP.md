@@ -12,7 +12,7 @@
 
 ## Фаза 1 — MVP ядро
 
-- [x] `:domain:auth` + `:feature:auth` — OTP (dev stub) + «Пропустить»
+- [x] `:domain:auth` + `:feature:auth` — Google / Gmail (Credential Manager) + flavors `dev`/`prod` (skip только в dev)
 - [x] Первичный экран дня (временный)
 - [x] UX/UI план календаря v2: месяц → день → слоты → комменты (`docs/CALENDAR_UX.md`, `docs/design/calendar-screens.html`)
 - [x] UI месяца + деталка дня + гибкие слоты (локально)
@@ -49,6 +49,7 @@
 ## Фаза 5 — После релиза
 
 - Стабильность, краши, аналитика (privacy-friendly)
+- Вход через VK (в дополнение к Google/Gmail; телефон для auth не используем)
 - Инвайты и growth-механики
 - Опционально: Google Play той же сборкой
 - Монетизация — только отдельным решением

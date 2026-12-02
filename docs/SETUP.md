@@ -15,11 +15,28 @@
 3. Создать эмулятор (API 34+) или подключить устройство с USB debugging
 4. Run конфигурацию `app`
 
-### Dev-логин (каркас)
+### Flavors: `dev` и `prod`
 
-- Экран auth стартует первым
-- Телефон: любой ≥ 11 символов (например `+79001234567`)
-- Код OTP: `123456` (заглушка в `AuthRepositoryImpl`)
+| Variant | applicationId | Пропуск входа | Google |
+| --- | --- | --- | --- |
+| `devDebug` | `com.freewhen.app.dev.debug` | да | stub, если нет client id; иначе реальный Sign-In |
+| `prodDebug` | `com.freewhen.app.debug` | нет | только реальный Google Sign-In |
+| `prodRelease` | `com.freewhen.app` | нет | только реальный Google Sign-In |
+
+В Android Studio: Build Variants → `devDebug` для ежедневной разработки, `prodRelease` для RuStore.
+
+### Google Sign-In (Gmail)
+
+1. Google Cloud Console → OAuth 2.0 Client ID типа **Web application** (это `serverClientId` для Credential Manager).
+2. Добавь в `android/local.properties` (файл в git не попадает):
+
+```properties
+GOOGLE_WEB_CLIENT_ID=123456789-xxxx.apps.googleusercontent.com
+```
+
+3. В том же проекте создай OAuth Client **Android** с package name `com.freewhen.app` / `com.freewhen.app.dev` / `*.debug` и SHA-1 debug/upload keystore.
+
+Без `GOOGLE_WEB_CLIENT_ID` на **dev** кнопка «Войти через Google» создаёт локальный stub-аккаунт `dev.user@gmail.com`. На **prod** без client id вход покажет ошибку настройки.
 
 ## Подпись релиза
 

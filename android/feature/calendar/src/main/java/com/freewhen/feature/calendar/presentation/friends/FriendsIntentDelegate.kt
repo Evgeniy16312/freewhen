@@ -5,6 +5,7 @@ import com.freewhen.core.either.BaseError
 import com.freewhen.core.either.MessageError
 import com.freewhen.core.either.ThrowableError
 import com.freewhen.core.either.collectEither
+import com.freewhen.domain.friends.repository.DeviceContactsRepository
 import com.freewhen.domain.friends.usecase.ObserveFriendsUseCase
 import com.freewhen.domain.friends.usecase.SyncContactsUseCase
 import com.freewhen.feature.calendar.R
@@ -16,6 +17,7 @@ import javax.inject.Inject
 class FriendsIntentDelegate @Inject constructor(
     private val observeFriendsUseCase: ObserveFriendsUseCase,
     private val syncContactsUseCase: SyncContactsUseCase,
+    private val deviceContactsRepository: DeviceContactsRepository,
     @ApplicationContext private val context: Context,
 ) : IntentDelegate<FriendsAction, FriendsEffect>() {
 
@@ -42,17 +44,49 @@ class FriendsIntentDelegate @Inject constructor(
         }
     }
 
-    fun syncDemoContacts() {
+    fun onSyncClick() {
+        if (deviceContactsRepository.hasReadPermission()) {
+            syncDeviceContacts()
+        } else {
+            onAction(FriendsAction.SetContactsRationale(visible = true))
+        }
+    }
+
+    fun confirmContactsRationale() {
+        onAction(FriendsAction.SetContactsRationale(visible = false))
+        onEffect(FriendsEffect.RequestContactsPermission)
+    }
+
+    fun dismissContactsRationale() {
+        onAction(FriendsAction.SetContactsRationale(visible = false))
+    }
+
+    fun onContactsPermissionGranted() {
+        syncDeviceContacts()
+    }
+
+    fun onContactsPermissionDenied(permanentlyDenied: Boolean) {
+        val message = if (permanentlyDenied) {
+            context.getString(R.string.friends_contacts_permission_permanently_denied)
+        } else {
+            context.getString(R.string.friends_contacts_permission_denied)
+        }
+        onAction(FriendsAction.SetError(message))
+    }
+
+    fun openFriend(friend: FriendUiModel) {
+        onEffect(
+            FriendsEffect.OpenFriendCalendar(
+                friendId = friend.id,
+                friendName = friend.name,
+                grant = friend.grant,
+            ),
+        )
+    }
+
+    private fun syncDeviceContacts() {
         launchRequest(REQUEST_SYNC, RequestStrategy.IGNORE_IF_RUNNING) {
-            // Демо-номера совпадают с FriendsSeedData; сырые номера не уходят на сервер.
-            syncContactsUseCase(
-                listOf(
-                    "+79001112233",
-                    "+79005556677",
-                    "+79008889900",
-                    "+79990001122",
-                ),
-            ).collectEither(
+            syncContactsUseCase().collectEither(
                 onStart = { onAction(FriendsAction.SetLoading) },
                 onLeft = { onAction(FriendsAction.SetError(mapError(it))) },
                 onRight = { friends ->
@@ -73,19 +107,13 @@ class FriendsIntentDelegate @Inject constructor(
         }
     }
 
-    fun openFriend(friend: FriendUiModel) {
-        onEffect(
-            FriendsEffect.OpenFriendCalendar(
-                friendId = friend.id,
-                friendName = friend.name,
-                grant = friend.grant,
-            ),
-        )
-    }
-
     private fun mapError(error: BaseError): String =
         when (error) {
-            is MessageError -> error.message
+            is MessageError -> when (error.message) {
+                SyncContactsUseCase.CONTACTS_PERMISSION_REQUIRED ->
+                    context.getString(R.string.friends_contacts_permission_denied)
+                else -> error.message
+            }
             is ThrowableError -> error.throwable.message
                 ?: context.getString(R.string.friends_load_error)
             else -> context.getString(R.string.friends_load_error)

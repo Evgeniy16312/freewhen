@@ -1,5 +1,6 @@
 package com.freewhen.feature.auth.presentation.compose
 
+import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,28 +11,37 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import com.freewhen.ui.designsystem.FreeWhenColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.freewhen.core.navigationapi.LocalNavigator
 import com.freewhen.core.uikit.Size
 import com.freewhen.feature.auth.R
 import com.freewhen.feature.auth.presentation.AuthViewModel
+import com.freewhen.feature.auth.presentation.google.GoogleSignInHelper
+import com.freewhen.feature.auth.presentation.google.GoogleSignInOutcome
 import com.freewhen.feature.auth.presentation.mvi.effect.AuthEffect
 import com.freewhen.feature.auth.presentation.mvi.intent.AuthIntent
 import com.freewhen.feature.auth.presentation.mvi.state.AuthState
 import com.freewhen.navigation.AuthRoutes
 import com.freewhen.navigation.MainRoutes
 import com.freewhen.ui.components.FreeWhenScaffold
+import com.freewhen.ui.designsystem.FreeWhenColors
 import com.freewhen.ui.mvi.ObserveAsEvents
 import com.freewhen.ui.mvi.StatusState
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.launch
 
 @Composable
 fun AuthScreen() {
@@ -44,6 +54,14 @@ internal fun InternalAuthScreen(
 ) {
     val state = viewModel.viewState
     val navigator = LocalNavigator.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val googleSignInHelper = remember(context) {
+        EntryPointAccessors.fromApplication(
+            context.applicationContext,
+            GoogleSignInEntryPoint::class.java,
+        ).googleSignInHelper()
+    }
 
     ObserveAsEvents(viewModel.effect) { effect ->
         when (effect) {
@@ -52,15 +70,41 @@ internal fun InternalAuthScreen(
                     route = MainRoutes.Root.route,
                     popUpToRoute = AuthRoutes.Root.route,
                 )
+            is AuthEffect.LaunchGoogleSignIn -> {
+                val activity = context as? Activity
+                if (activity == null) {
+                    viewModel.onIntent(
+                        AuthIntent.OnGoogleSignInFailure(
+                            message = context.getString(R.string.auth_google_activity_error),
+                        ),
+                    )
+                } else {
+                    scope.launch {
+                        when (val outcome = googleSignInHelper.signIn(activity)) {
+                            is GoogleSignInOutcome.Success ->
+                                viewModel.onIntent(
+                                    AuthIntent.OnGoogleSignInSuccess(
+                                        idToken = outcome.result.idToken,
+                                        email = outcome.result.email,
+                                        displayName = outcome.result.displayName,
+                                    ),
+                                )
+                            is GoogleSignInOutcome.Cancelled ->
+                                viewModel.onIntent(AuthIntent.OnGoogleSignInCancelled)
+                            is GoogleSignInOutcome.Failure ->
+                                viewModel.onIntent(
+                                    AuthIntent.OnGoogleSignInFailure(outcome.message),
+                                )
+                        }
+                    }
+                }
+            }
         }
     }
 
     val eventHandlers = remember(viewModel) {
         AuthEventHandlers(
-            onPhoneChanged = { viewModel.onIntent(AuthIntent.OnPhoneChanged(it)) },
-            onCodeChanged = { viewModel.onIntent(AuthIntent.OnCodeChanged(it)) },
-            onRequestCodeClick = { viewModel.onIntent(AuthIntent.OnRequestCodeClick) },
-            onVerifyClick = { viewModel.onIntent(AuthIntent.OnVerifyClick) },
+            onGoogleSignInClick = { viewModel.onIntent(AuthIntent.OnGoogleSignInClick) },
             onSkipClick = { viewModel.onIntent(AuthIntent.OnSkipClick) },
             onHideErrorAlert = { viewModel.onIntent(AuthIntent.OnHideErrorAlert) },
         )
@@ -68,10 +112,7 @@ internal fun InternalAuthScreen(
 
     AuthContent(
         state = state,
-        onPhoneChanged = eventHandlers.onPhoneChanged,
-        onCodeChanged = eventHandlers.onCodeChanged,
-        onRequestCodeClick = eventHandlers.onRequestCodeClick,
-        onVerifyClick = eventHandlers.onVerifyClick,
+        onGoogleSignInClick = eventHandlers.onGoogleSignInClick,
         onSkipClick = eventHandlers.onSkipClick,
         onHideErrorAlert = eventHandlers.onHideErrorAlert,
     )
@@ -80,10 +121,7 @@ internal fun InternalAuthScreen(
 @Composable
 private fun AuthContent(
     state: AuthState,
-    onPhoneChanged: (String) -> Unit,
-    onCodeChanged: (String) -> Unit,
-    onRequestCodeClick: () -> Unit,
-    onVerifyClick: () -> Unit,
+    onGoogleSignInClick: () -> Unit,
     onSkipClick: () -> Unit,
     onHideErrorAlert: () -> Unit,
 ) {
@@ -99,59 +137,42 @@ private fun AuthContent(
             Text(
                 text = stringResource(R.string.auth_title),
                 style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = FreeWhenColors.Ink,
             )
-
-            OutlinedTextField(
-                value = state.phone,
-                onValueChange = onPhoneChanged,
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.auth_phone_label)) },
-                singleLine = true,
-                enabled = !state.isCodeStep,
+            Text(
+                text = stringResource(R.string.auth_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = FreeWhenColors.Ink.copy(alpha = 0.65f),
             )
-
-            if (state.isCodeStep) {
-                OutlinedTextField(
-                    value = state.code,
-                    onValueChange = onCodeChanged,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.auth_code_label)) },
-                    singleLine = true,
-                )
-                Text(text = stringResource(R.string.auth_hint_dev_code))
-            }
 
             if (state.status is StatusState.Loading) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(color = FreeWhenColors.Olive)
             }
 
-            if (!state.isCodeStep) {
-                Button(
-                    onClick = onRequestCodeClick,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = state.status !is StatusState.Loading,
-                ) {
-                    Text(stringResource(R.string.auth_request_code))
-                }
-            } else {
-                Button(
-                    onClick = onVerifyClick,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = state.status !is StatusState.Loading,
-                ) {
-                    Text(stringResource(R.string.auth_verify))
-                }
-            }
-
-            OutlinedButton(
-                onClick = onSkipClick,
+            Button(
+                onClick = onGoogleSignInClick,
                 modifier = Modifier.fillMaxWidth(),
                 enabled = state.status !is StatusState.Loading,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = FreeWhenColors.Olive,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = FreeWhenColors.Olive,
+                    contentColor = FreeWhenColors.OnOlive,
                 ),
             ) {
-                Text(stringResource(R.string.auth_skip))
+                Text(stringResource(R.string.auth_google))
+            }
+
+            if (state.allowSkipAuth) {
+                OutlinedButton(
+                    onClick = onSkipClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = state.status !is StatusState.Loading,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = FreeWhenColors.Olive,
+                    ),
+                ) {
+                    Text(stringResource(R.string.auth_skip))
+                }
             }
 
             if (state.isErrorAlertVisible) {
@@ -160,7 +181,7 @@ private fun AuthContent(
                     color = MaterialTheme.colorScheme.error,
                 )
                 TextButton(onClick = onHideErrorAlert) {
-                    Text("OK")
+                    Text(stringResource(R.string.auth_error_dismiss))
                 }
             }
         }
@@ -168,10 +189,13 @@ private fun AuthContent(
 }
 
 private data class AuthEventHandlers(
-    val onPhoneChanged: (String) -> Unit,
-    val onCodeChanged: (String) -> Unit,
-    val onRequestCodeClick: () -> Unit,
-    val onVerifyClick: () -> Unit,
+    val onGoogleSignInClick: () -> Unit,
     val onSkipClick: () -> Unit,
     val onHideErrorAlert: () -> Unit,
 )
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+internal interface GoogleSignInEntryPoint {
+    fun googleSignInHelper(): GoogleSignInHelper
+}
