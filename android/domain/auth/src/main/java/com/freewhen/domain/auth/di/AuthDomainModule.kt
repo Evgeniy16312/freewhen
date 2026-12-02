@@ -8,6 +8,8 @@ import com.freewhen.domain.auth.usecase.SignInWithGoogleUseCase
 import com.freewhen.domain.auth.usecase.SignInWithGoogleUseCaseImpl
 import com.freewhen.domain.auth.usecase.SkipAuthUseCase
 import com.freewhen.domain.auth.usecase.SkipAuthUseCaseImpl
+import com.freewhen.domain.auth.usecase.UpdateDisplayNameUseCase
+import com.freewhen.domain.auth.usecase.UpdateDisplayNameUseCaseImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -41,4 +43,10 @@ abstract class AuthDomainModule {
     abstract fun bindDeleteAccountUseCase(
         impl: DeleteAccountUseCaseImpl,
     ): DeleteAccountUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindUpdateDisplayNameUseCase(
+        impl: UpdateDisplayNameUseCaseImpl,
+    ): UpdateDisplayNameUseCase
 }

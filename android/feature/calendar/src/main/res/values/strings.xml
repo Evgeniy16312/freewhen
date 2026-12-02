@@ -76,7 +76,7 @@
     <string name="notifications_subtitle">События и предложения встреч</string>
     <string name="notifications_mark_read">Прочитать все</string>
     <string name="notifications_empty">Пока нет уведомлений</string>
-    <string name="settings_title">Ещё</string>
+    <string name="settings_title">Профиль</string>
     <string name="settings_subtitle">Приватность и аккаунт</string>
     <string name="settings_account">Аккаунт: %1$s</string>
     <string name="settings_account_guest">Гость (dev)</string>
@@ -89,4 +89,13 @@
     <string name="settings_delete_confirm">Удалить</string>
     <string name="settings_delete_error">Не удалось удалить аккаунт</string>
     <string name="settings_version">Версия %1$s</string>
+    <string name="profile_name_placeholder">Без имени</string>
+    <string name="profile_stat_friends">Друзья</string>
+    <string name="profile_stat_free">Свободно</string>
+    <string name="profile_stat_requests">Заявки</string>
+    <string name="profile_edit_cd">Редактировать профиль</string>
+    <string name="profile_edit_title">Редактировать профиль</string>
+    <string name="profile_edit_name_label">Имя</string>
+    <string name="profile_edit_save">Сохранить</string>
+    <string name="profile_edit_error">Не удалось сохранить профиль</string>
 </resources>

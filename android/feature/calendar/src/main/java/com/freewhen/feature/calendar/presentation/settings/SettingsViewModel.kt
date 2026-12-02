@@ -29,6 +29,10 @@ class SettingsViewModel @Inject constructor(
             SettingsIntent.OnDeleteClick -> delegate.askDelete()
             SettingsIntent.OnDeleteDismiss -> delegate.dismissDelete()
             SettingsIntent.OnDeleteConfirm -> delegate.confirmDelete()
+            SettingsIntent.OnEditClick -> delegate.openEdit()
+            SettingsIntent.OnEditDismiss -> delegate.dismissEdit()
+            SettingsIntent.OnEditSave -> delegate.saveEdit(viewState.editNameDraft)
+            is SettingsIntent.OnEditNameChanged -> delegate.setEditName(intent.value)
         }
     }
 }

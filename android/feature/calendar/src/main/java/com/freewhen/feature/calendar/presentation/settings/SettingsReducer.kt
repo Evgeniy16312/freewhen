@@ -13,10 +13,35 @@ class SettingsReducer @Inject constructor() : Reducer<SettingsAction, SettingsSt
     ): SettingsState =
         when (action) {
             is SettingsAction.SetVersion -> state.copy(appVersion = action.version)
-            is SettingsAction.SetAccountLabel -> state.copy(accountLabel = action.label)
+            is SettingsAction.SetProfile -> state.copy(
+                displayName = action.displayName,
+                email = action.email,
+                isGuest = action.isGuest,
+                errorMessage = "",
+            )
+            is SettingsAction.SetStats -> state.copy(
+                friendsCount = action.friendsCount,
+                freeTodayCount = action.freeTodayCount,
+                requestsCount = action.requestsCount,
+            )
             SettingsAction.ShowDeleteConfirm -> state.copy(showDeleteConfirm = true)
             SettingsAction.HideDeleteConfirm -> state.copy(showDeleteConfirm = false)
+            SettingsAction.ShowEditProfile -> state.copy(
+                showEditProfile = true,
+                editNameDraft = state.displayName,
+                errorMessage = "",
+            )
+            SettingsAction.HideEditProfile -> state.copy(
+                showEditProfile = false,
+                status = StatusState.Success(Unit),
+                errorMessage = "",
+            )
+            is SettingsAction.SetEditNameDraft -> state.copy(editNameDraft = action.value)
             SettingsAction.SetDeleting -> state.copy(
+                status = StatusState.Loading,
+                errorMessage = "",
+            )
+            SettingsAction.SetSavingProfile -> state.copy(
                 status = StatusState.Loading,
                 errorMessage = "",
             )

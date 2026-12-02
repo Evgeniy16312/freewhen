@@ -9,6 +9,7 @@ import com.freewhen.domain.auth.model.AuthSession
 import com.freewhen.domain.auth.repository.AuthRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -18,9 +19,8 @@ class AuthRepositoryImpl @Inject constructor(
     private val localDataWiper: LocalDataWiper,
 ) : AuthRepository {
 
-    override fun getSession(): FlowBaseErrorWrapper<AuthSession?> = flow {
-        emit(Either.Right(sessionStore.getSession()))
-    }
+    override fun getSession(): FlowBaseErrorWrapper<AuthSession?> =
+        sessionStore.sessionFlow.map { Either.Right(it) }
 
     override fun signInWithGoogle(
         idToken: String,
@@ -62,5 +62,21 @@ class AuthRepositoryImpl @Inject constructor(
         // Серверный DELETE /me появится с бэкендом; сейчас — полный локальный wipe.
         localDataWiper.wipeAll()
         emit(Either.Right(Unit))
+    }
+
+    override fun updateDisplayName(displayName: String): FlowBaseErrorWrapper<AuthSession> = flow {
+        val current = sessionStore.getSession()
+        if (current == null) {
+            emit(Either.Left(MessageError("Нет активной сессии")))
+            return@flow
+        }
+        val trimmed = displayName.trim()
+        if (trimmed.isBlank()) {
+            emit(Either.Left(MessageError("Укажите имя")))
+            return@flow
+        }
+        val updated = current.copy(displayName = trimmed)
+        sessionStore.save(updated)
+        emit(Either.Right(updated))
     }
 }

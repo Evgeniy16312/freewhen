@@ -7,4 +7,5 @@
     <string name="tab_calendar">Календарь</string>
     <string name="tab_feed">Лента</string>
     <string name="tab_more">Ещё</string>
+    <string name="tab_profile">Профиль</string>
 </resources>

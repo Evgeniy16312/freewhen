@@ -10,12 +10,24 @@ import com.freewhen.ui.mvi.StatusState
 
 @Immutable
 data class SettingsState(
-    val accountLabel: String = "",
+    val displayName: String = "",
+    val email: String = "",
+    val isGuest: Boolean = false,
+    val friendsCount: Int = 0,
+    val freeTodayCount: Int = 0,
+    val requestsCount: Int = 0,
     val showDeleteConfirm: Boolean = false,
+    val showEditProfile: Boolean = false,
+    val editNameDraft: String = "",
     val status: StatusState<Unit> = StatusState.Idle,
     val errorMessage: String = "",
     val appVersion: String = "",
-) : MviState
+) : MviState {
+    val avatarLetter: String
+        get() = displayName.trim().firstOrNull()?.uppercaseChar()?.toString()
+            ?: email.trim().firstOrNull()?.uppercaseChar()?.toString()
+            ?: "?"
+}
 
 @Stable
 sealed interface SettingsIntent : MviIntent {
@@ -23,15 +35,32 @@ sealed interface SettingsIntent : MviIntent {
     data object OnDeleteClick : SettingsIntent
     data object OnDeleteDismiss : SettingsIntent
     data object OnDeleteConfirm : SettingsIntent
+    data object OnEditClick : SettingsIntent
+    data object OnEditDismiss : SettingsIntent
+    data object OnEditSave : SettingsIntent
+    data class OnEditNameChanged(val value: String) : SettingsIntent
 }
 
 @Stable
 sealed interface SettingsAction : MviAction {
     data class SetVersion(val version: String) : SettingsAction
-    data class SetAccountLabel(val label: String) : SettingsAction
+    data class SetProfile(
+        val displayName: String,
+        val email: String,
+        val isGuest: Boolean,
+    ) : SettingsAction
+    data class SetStats(
+        val friendsCount: Int,
+        val freeTodayCount: Int,
+        val requestsCount: Int,
+    ) : SettingsAction
     data object ShowDeleteConfirm : SettingsAction
     data object HideDeleteConfirm : SettingsAction
+    data object ShowEditProfile : SettingsAction
+    data object HideEditProfile : SettingsAction
+    data class SetEditNameDraft(val value: String) : SettingsAction
     data object SetDeleting : SettingsAction
+    data object SetSavingProfile : SettingsAction
     data class SetError(val message: String) : SettingsAction
 }
 

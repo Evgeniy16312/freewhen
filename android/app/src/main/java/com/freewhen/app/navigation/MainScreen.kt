@@ -6,9 +6,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PeopleOutline
+import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,7 +36,9 @@ import com.freewhen.feature.calendar.presentation.friends.FriendsScreen
 import com.freewhen.feature.calendar.presentation.friends.FriendsViewModel
 import com.freewhen.feature.calendar.presentation.month.MonthScreen
 import com.freewhen.feature.calendar.presentation.notifications.NotificationsScreen
-import com.freewhen.feature.calendar.presentation.settings.SettingsScreen
+import com.freewhen.feature.calendar.presentation.settings.ProfileScreen
+import com.freewhen.feature.calendar.presentation.settings.SettingsIntent
+import com.freewhen.feature.calendar.presentation.settings.SettingsViewModel
 import com.freewhen.ui.components.FreeWhenScaffold
 import com.freewhen.ui.components.FreeWhenTopBar
 import com.freewhen.ui.designsystem.ButtonContentLoader
@@ -59,15 +62,16 @@ private enum class MainTab(
         labelRes = R.string.tab_feed,
         icon = Icons.Outlined.Notifications,
     ),
-    More(
-        labelRes = R.string.tab_more,
-        icon = Icons.Outlined.MoreHoriz,
+    Profile(
+        labelRes = R.string.tab_profile,
+        icon = Icons.Outlined.PersonOutline,
     ),
 }
 
 @Composable
 fun MainScreen(
     friendsViewModel: FriendsViewModel = hiltViewModel(),
+    profileViewModel: SettingsViewModel = hiltViewModel(),
 ) {
     var tab by rememberSaveable { mutableStateOf(MainTab.Calendar.name) }
     val selected = MainTab.valueOf(tab)
@@ -108,6 +112,24 @@ fun MainScreen(
                         },
                     )
                 }
+                MainTab.Profile ->
+                    FreeWhenTopBar(
+                        title = stringResource(selected.labelRes),
+                        actions = {
+                            IconButton(
+                                onClick = {
+                                    profileViewModel.onIntent(SettingsIntent.OnEditClick)
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Edit,
+                                    contentDescription = stringResource(CalendarR.string.profile_edit_cd),
+                                    tint = FreeWhenColors.Ink,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        },
+                    )
                 else ->
                     FreeWhenTopBar(
                         title = stringResource(selected.labelRes),
@@ -154,7 +176,10 @@ fun MainScreen(
                 MainTab.Friends -> FriendsScreen(viewModel = friendsViewModel)
                 MainTab.Calendar -> MonthScreen()
                 MainTab.Notifications -> NotificationsScreen()
-                MainTab.More -> SettingsScreen(versionName = BuildConfig.VERSION_NAME)
+                MainTab.Profile -> ProfileScreen(
+                    versionName = BuildConfig.VERSION_NAME,
+                    viewModel = profileViewModel,
+                )
             }
         }
     }

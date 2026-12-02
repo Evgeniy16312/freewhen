@@ -17,4 +17,7 @@ interface AuthRepository {
 
     /** Удаляет аккаунт на сервере (stub) и очищает локальные данные. */
     fun deleteAccount(): FlowBaseErrorWrapper<Unit>
+
+    /** Локально обновляет отображаемое имя в сессии. */
+    fun updateDisplayName(displayName: String): FlowBaseErrorWrapper<AuthSession>
 }
