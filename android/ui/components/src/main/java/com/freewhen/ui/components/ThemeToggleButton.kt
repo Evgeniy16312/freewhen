@@ -1,0 +1,64 @@
+package com.freewhen.ui.components
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.unit.dp
+import com.freewhen.ui.designsystem.FreeWhenColors
+import com.freewhen.ui.designsystem.LocalDarkTheme
+import com.freewhen.ui.designsystem.LocalThemeToggle
+
+@Composable
+fun ThemeToggleButton(
+    modifier: Modifier = Modifier,
+) {
+    val isDark = LocalDarkTheme.current
+    val toggle = LocalThemeToggle.current
+    var center by remember { mutableStateOf(Offset.Zero) }
+
+    IconButton(
+        onClick = { toggle.toggle(center) },
+        modifier = modifier.onGloballyPositioned { coords ->
+            val pos = coords.positionInWindow()
+            center = Offset(
+                x = pos.x + coords.size.width / 2f,
+                y = pos.y + coords.size.height / 2f,
+            )
+        },
+    ) {
+        AnimatedContent(
+            targetState = isDark,
+            transitionSpec = {
+                (fadeIn(tween(220)) + scaleIn(tween(280), initialScale = 0.6f))
+                    .togetherWith(fadeOut(tween(160)) + scaleOut(tween(200), targetScale = 0.6f))
+            },
+            label = "theme_icon",
+        ) { dark ->
+            Icon(
+                imageVector = if (dark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                contentDescription = if (dark) "Светлая тема" else "Тёмная тема",
+                tint = FreeWhenColors.Ink,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}

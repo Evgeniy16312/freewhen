@@ -38,11 +38,11 @@ fun NotificationsScreen(
         { viewModel.onIntent(NotificationsIntent.OnMarkRead) }
     }
 
-    FreeWhenScaffold {
+    FreeWhenScaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(FreeWhenColors.Background)
+                .background(androidx.compose.ui.graphics.Color.Transparent)
                 .padding(it)
                 .padding(Size.dp16),
             verticalArrangement = Arrangement.spacedBy(Size.dp12),

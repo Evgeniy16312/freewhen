@@ -2,6 +2,7 @@ package com.freewhen.feature.auth.presentation.compose
 
 import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +36,8 @@ import com.freewhen.feature.auth.presentation.mvi.state.AuthState
 import com.freewhen.navigation.AuthRoutes
 import com.freewhen.navigation.MainRoutes
 import com.freewhen.ui.components.FreeWhenScaffold
+import com.freewhen.ui.components.FreeWhenTopBar
+import com.freewhen.ui.designsystem.AtmosphereBackground
 import com.freewhen.ui.designsystem.FreeWhenColors
 import com.freewhen.ui.mvi.ObserveAsEvents
 import com.freewhen.ui.mvi.StatusState
@@ -125,11 +129,16 @@ private fun AuthContent(
     onSkipClick: () -> Unit,
     onHideErrorAlert: () -> Unit,
 ) {
-    FreeWhenScaffold {
+    Box(modifier = Modifier.fillMaxSize()) {
+        AtmosphereBackground()
+        FreeWhenScaffold(
+            containerColor = Color.Transparent,
+            topBar = { FreeWhenTopBar() },
+        ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(it)
+                .padding(padding)
                 .padding(Size.dp16),
             verticalArrangement = Arrangement.spacedBy(Size.dp16),
             horizontalAlignment = Alignment.Start,
@@ -184,6 +193,7 @@ private fun AuthContent(
                     Text(stringResource(R.string.auth_error_dismiss))
                 }
             }
+        }
         }
     }
 }

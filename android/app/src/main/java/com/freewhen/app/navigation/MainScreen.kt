@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,6 +30,8 @@ import com.freewhen.feature.calendar.presentation.month.MonthScreen
 import com.freewhen.feature.calendar.presentation.notifications.NotificationsScreen
 import com.freewhen.feature.calendar.presentation.settings.SettingsScreen
 import com.freewhen.ui.components.FreeWhenScaffold
+import com.freewhen.ui.components.FreeWhenTopBar
+import com.freewhen.ui.designsystem.AtmosphereBackground
 import com.freewhen.ui.designsystem.FreeWhenColors
 
 private enum class MainTab(
@@ -58,44 +61,52 @@ fun MainScreen() {
     var tab by rememberSaveable { mutableStateOf(MainTab.Calendar.name) }
     val selected = MainTab.valueOf(tab)
 
-    FreeWhenScaffold(
-        bottomBar = {
-            NavigationBar(containerColor = FreeWhenColors.Surface) {
-                MainTab.entries.forEach { item ->
-                    NavigationBarItem(
-                        selected = selected == item,
-                        onClick = { tab = item.name },
-                        icon = {
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = stringResource(item.labelRes),
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = stringResource(item.labelRes),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        alwaysShowLabel = true,
-                        colors = navColors(),
-                    )
+    Box(modifier = Modifier.fillMaxSize()) {
+        AtmosphereBackground()
+        FreeWhenScaffold(
+            containerColor = Color.Transparent,
+            topBar = { FreeWhenTopBar() },
+            bottomBar = {
+                NavigationBar(
+                    containerColor = FreeWhenColors.Glass,
+                    contentColor = FreeWhenColors.Ink,
+                ) {
+                    MainTab.entries.forEach { item ->
+                        NavigationBarItem(
+                            selected = selected == item,
+                            onClick = { tab = item.name },
+                            icon = {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = stringResource(item.labelRes),
+                                )
+                            },
+                            label = {
+                                Text(
+                                    text = stringResource(item.labelRes),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            alwaysShowLabel = true,
+                            colors = navColors(),
+                        )
+                    }
                 }
-            }
-        },
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-        ) {
-            when (selected) {
-                MainTab.Friends -> FriendsScreen()
-                MainTab.Calendar -> MonthScreen()
-                MainTab.Notifications -> NotificationsScreen()
-                MainTab.More -> SettingsScreen(versionName = BuildConfig.VERSION_NAME)
+            },
+        ) { padding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            ) {
+                when (selected) {
+                    MainTab.Friends -> FriendsScreen()
+                    MainTab.Calendar -> MonthScreen()
+                    MainTab.Notifications -> NotificationsScreen()
+                    MainTab.More -> SettingsScreen(versionName = BuildConfig.VERSION_NAME)
+                }
             }
         }
     }
@@ -110,4 +121,3 @@ private fun navColors() =
         unselectedIconColor = FreeWhenColors.Ink.copy(alpha = 0.55f),
         unselectedTextColor = FreeWhenColors.Ink.copy(alpha = 0.55f),
     )
-

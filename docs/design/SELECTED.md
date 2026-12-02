@@ -1,34 +1,46 @@
-# Выбранное направление: E — Ink & Olive
+# Выбранное направление: H — Living Atmosphere (+ Night Olive)
 
-Сдержанный editorial. Меньше «аппности». Olive — только CTA и свободные слоты.
+Светлая основа — **Living Atmosphere**: живые soft-орбы на фоне, полупрозрачные glass-ряды, spring CTA.  
+Тёмная тема — **Night Olive Glass**: ink-фон, olive glow, glass surfaces.  
+Переключение — кнопка в тулбаре с circular reveal (как в Telegram).
 
-## Токены
+Превью направлений: [ui-style-variants.html](ui-style-variants.html)
+
+## Токены (светлая)
 
 | Роль | Hex | Использование |
 | --- | --- | --- |
 | Primary / Olive | `#556B2F` | CTA, free-слоты, акценты |
-| Olive muted | `#E7EBD9` | фон free-блока |
-| Background | `#F3F1EC` | фон экрана |
-| Surface / Paper | `#FFFDF8` | листы контента |
+| Olive muted | `#E7EBD9` | фон free / indicator |
+| Background | `#EEF0E6` | база под орбами |
+| Surface | `#F7F5EE` | плотные поверхности |
+| Glass | `#FFFDF8` @ ~72% | строки списка, tabbar |
 | Ink | `#1F1C17` | основной текст |
 | Busy | `#D6D2C8` | занятые слоты |
-| Line | `#C9C3B5` | разделители / бордеры |
+| Line | `#C9C3B5` | бордеры glass |
 | Danger | `#B42318` | ошибки |
+
+## Токены (тёмная)
+
+| Роль | Hex |
+| --- | --- |
+| Olive | `#8FA66A` |
+| Background | `#17150F` |
+| Surface | `#242018` |
+| Glass | `#FFFDF8` @ ~8% |
+| Ink | `#F5F2EA` |
 
 ## UI-принципы
 
-- Крупное имя FreeWhen на онбординге
-- Друзья — простой список, без соцкарточек
-- Календарь: колонка интервалов; free = olive wash
-- Комментарии компактно под слотом
-- Без неонового glow / dark-first / purple gradients
+- Крупный / заметный бренд FreeWhen в тулбаре
+- Атмосфера (орбы) за контентом, не плоский fill
+- Друзья — glass rows, не тяжёлые карточки
+- Тема: мгновенный circular reveal от иконки
+- Без purple neon / terracotta-serif / broadsheet
 
 ## Код
 
-Токены: `android/ui/design-system/.../FreeWhenColors.kt`  
-Тема: `android/ui/design-system/.../Theme.kt`
-
-Превью палитры: [preview.html](preview.html)  
-Образцы экранов MVP: [screens.html](screens.html)  
-Календарь v2 (месяц → день → комменты): [calendar-screens.html](calendar-screens.html)  
-Сценарии: [../CALENDAR_UX.md](../CALENDAR_UX.md)
+- Палитра + тема: `android/ui/design-system/.../FreeWhenColors.kt`, `Theme.kt`
+- Орбы: `AtmosphereBackground.kt`
+- Toggle + reveal: `ThemeToggleButton`, `CircularThemeReveal.kt`
+- Persist: `ThemeSettingsStore`
