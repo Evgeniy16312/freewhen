@@ -64,6 +64,12 @@ data class ParticipantUiModel(
     val isMe: Boolean,
 )
 
+enum class NotificationKind {
+    PROPOSAL,
+    MEETING,
+    OTHER,
+}
+
 @Immutable
 data class NotificationUiModel(
     val id: String,
@@ -71,4 +77,5 @@ data class NotificationUiModel(
     val body: String,
     val timeLabel: String,
     val isRead: Boolean,
+    val kind: NotificationKind = NotificationKind.OTHER,
 )

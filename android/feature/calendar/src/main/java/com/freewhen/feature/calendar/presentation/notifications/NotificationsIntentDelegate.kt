@@ -45,6 +45,12 @@ class NotificationsIntentDelegate @Inject constructor(
         }
     }
 
+    fun openFilter() = onAction(NotificationsAction.ShowFilterSheet)
+
+    fun dismissFilter() = onAction(NotificationsAction.HideFilterSheet)
+
+    fun selectFilter(filter: NotificationsFilter) = onAction(NotificationsAction.SetFilter(filter))
+
     private fun mapError(error: BaseError): String =
         when (error) {
             is MessageError -> error.message

@@ -76,6 +76,13 @@
     <string name="notifications_subtitle">События и предложения встреч</string>
     <string name="notifications_mark_read">Прочитать все</string>
     <string name="notifications_empty">Пока нет уведомлений</string>
+    <string name="notifications_filter_cd">Фильтры ленты</string>
+    <string name="notifications_filter_title">Фильтр сообщений</string>
+    <string name="notifications_filter_all">Все сообщения</string>
+    <string name="notifications_filter_unread">Непрочитанные</string>
+    <string name="notifications_filter_proposals">Предложения</string>
+    <string name="notifications_filter_meetings">Встречи</string>
+    <string name="notifications_filter_empty">Нет сообщений по этому фильтру</string>
     <string name="settings_title">Профиль</string>
     <string name="settings_subtitle">Приватность и аккаунт</string>
     <string name="settings_account">Аккаунт: %1$s</string>

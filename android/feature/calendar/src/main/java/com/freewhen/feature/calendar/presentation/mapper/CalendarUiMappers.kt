@@ -12,6 +12,7 @@ import com.freewhen.domain.calendar.model.SlotVisibility
 import com.freewhen.feature.calendar.presentation.model.CommentUiModel
 import com.freewhen.feature.calendar.presentation.model.MonthDayUiModel
 import com.freewhen.feature.calendar.presentation.model.MonthUiModel
+import com.freewhen.feature.calendar.presentation.model.NotificationKind
 import com.freewhen.feature.calendar.presentation.model.NotificationUiModel
 import com.freewhen.feature.calendar.presentation.model.ParticipantUiModel
 import com.freewhen.feature.calendar.presentation.model.ProposalUiModel
@@ -164,7 +165,17 @@ class CalendarUiMappers @Inject constructor() {
             body = notification.body,
             timeLabel = notification.createdAt.atZone(zone).format(commentTimeFormatter),
             isRead = notification.isRead,
+            kind = inferNotificationKind(notification.title),
         )
+
+    private fun inferNotificationKind(title: String): NotificationKind {
+        val normalized = title.lowercase(locale)
+        return when {
+            "предложен" in normalized -> NotificationKind.PROPOSAL
+            "встреч" in normalized || "присоединил" in normalized -> NotificationKind.MEETING
+            else -> NotificationKind.OTHER
+        }
+    }
 
     fun formatDayTitle(date: LocalDate): String {
         val dayOfWeek = date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)

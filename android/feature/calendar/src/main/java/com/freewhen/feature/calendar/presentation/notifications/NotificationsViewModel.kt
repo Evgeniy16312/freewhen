@@ -26,6 +26,9 @@ class NotificationsViewModel @Inject constructor(
     override fun handleIntent(intent: NotificationsIntent) {
         when (intent) {
             NotificationsIntent.OnMarkRead -> delegate.markRead()
+            NotificationsIntent.OnFilterClick -> delegate.openFilter()
+            NotificationsIntent.OnFilterDismiss -> delegate.dismissFilter()
+            is NotificationsIntent.OnFilterSelected -> delegate.selectFilter(intent.filter)
         }
     }
 }

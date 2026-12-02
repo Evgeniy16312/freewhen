@@ -23,5 +23,11 @@ class NotificationsReducer @Inject constructor() : Reducer<NotificationsAction, 
                 status = StatusState.Error(action.message),
                 errorMessage = action.message,
             )
+            NotificationsAction.ShowFilterSheet -> state.copy(showFilterSheet = true)
+            NotificationsAction.HideFilterSheet -> state.copy(showFilterSheet = false)
+            is NotificationsAction.SetFilter -> state.copy(
+                filter = action.filter,
+                showFilterSheet = false,
+            )
         }
 }

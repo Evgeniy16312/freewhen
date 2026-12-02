@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PeopleOutline
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -35,7 +38,9 @@ import com.freewhen.feature.calendar.presentation.friends.FriendsIntent
 import com.freewhen.feature.calendar.presentation.friends.FriendsScreen
 import com.freewhen.feature.calendar.presentation.friends.FriendsViewModel
 import com.freewhen.feature.calendar.presentation.month.MonthScreen
+import com.freewhen.feature.calendar.presentation.notifications.NotificationsIntent
 import com.freewhen.feature.calendar.presentation.notifications.NotificationsScreen
+import com.freewhen.feature.calendar.presentation.notifications.NotificationsViewModel
 import com.freewhen.feature.calendar.presentation.settings.ProfileScreen
 import com.freewhen.feature.calendar.presentation.settings.SettingsIntent
 import com.freewhen.feature.calendar.presentation.settings.SettingsViewModel
@@ -72,6 +77,7 @@ private enum class MainTab(
 fun MainScreen(
     friendsViewModel: FriendsViewModel = hiltViewModel(),
     profileViewModel: SettingsViewModel = hiltViewModel(),
+    notificationsViewModel: NotificationsViewModel = hiltViewModel(),
 ) {
     var tab by rememberSaveable { mutableStateOf(MainTab.Calendar.name) }
     val selected = MainTab.valueOf(tab)
@@ -103,6 +109,38 @@ fun MainScreen(
                                         imageVector = Icons.Outlined.Sync,
                                         contentDescription = stringResource(
                                             CalendarR.string.friends_sync_cd,
+                                        ),
+                                        tint = FreeWhenColors.Ink,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
+                            }
+                        },
+                    )
+                }
+                MainTab.Notifications -> {
+                    val filterActive = notificationsViewModel.viewState.hasActiveFilter
+                    FreeWhenTopBar(
+                        title = stringResource(selected.labelRes),
+                        actions = {
+                            IconButton(
+                                onClick = {
+                                    notificationsViewModel.onIntent(
+                                        NotificationsIntent.OnFilterClick,
+                                    )
+                                },
+                            ) {
+                                BadgedBox(
+                                    badge = {
+                                        if (filterActive) {
+                                            Badge(containerColor = FreeWhenColors.Olive)
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.FilterList,
+                                        contentDescription = stringResource(
+                                            CalendarR.string.notifications_filter_cd,
                                         ),
                                         tint = FreeWhenColors.Ink,
                                         modifier = Modifier.size(22.dp),
@@ -175,7 +213,7 @@ fun MainScreen(
             when (selected) {
                 MainTab.Friends -> FriendsScreen(viewModel = friendsViewModel)
                 MainTab.Calendar -> MonthScreen()
-                MainTab.Notifications -> NotificationsScreen()
+                MainTab.Notifications -> NotificationsScreen(viewModel = notificationsViewModel)
                 MainTab.Profile -> ProfileScreen(
                     versionName = BuildConfig.VERSION_NAME,
                     viewModel = profileViewModel,
