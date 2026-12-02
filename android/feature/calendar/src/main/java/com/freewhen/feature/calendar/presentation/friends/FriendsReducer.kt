@@ -27,5 +27,6 @@ class FriendsReducer @Inject constructor() : Reducer<FriendsAction, FriendsState
             is FriendsAction.SetContactsRationale -> state.copy(
                 showContactsRationale = action.visible,
             )
+            is FriendsAction.SetQuery -> state.copy(query = action.query)
         }
 }

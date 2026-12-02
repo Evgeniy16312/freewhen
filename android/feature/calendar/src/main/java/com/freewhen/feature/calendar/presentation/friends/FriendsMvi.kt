@@ -15,15 +15,34 @@ data class FriendUiModel(
     val name: String,
     val todayHint: String,
     val grant: FriendGrant,
-)
+) {
+    val isOnMyTime: Boolean get() = grant != FriendGrant.NONE
+}
 
 @Immutable
 data class FriendsState(
     val friends: List<FriendUiModel> = emptyList(),
+    val query: String = "",
     val status: StatusState<Unit> = StatusState.Idle,
     val errorMessage: String = "",
     val showContactsRationale: Boolean = false,
-) : MviState
+) : MviState {
+    val filteredFriends: List<FriendUiModel>
+        get() {
+            val q = query.trim()
+            if (q.isEmpty()) return friends
+            return friends.filter { friend ->
+                friend.name.contains(q, ignoreCase = true) ||
+                    friend.todayHint.contains(q, ignoreCase = true)
+            }
+        }
+
+    val myTimeFriends: List<FriendUiModel>
+        get() = filteredFriends.filter { it.isOnMyTime }
+
+    val phoneContacts: List<FriendUiModel>
+        get() = filteredFriends.filter { !it.isOnMyTime }
+}
 
 @Stable
 sealed interface FriendsIntent : MviIntent {
@@ -33,6 +52,7 @@ sealed interface FriendsIntent : MviIntent {
     data object OnConfirmContactsRationale : FriendsIntent
     data object OnDismissContactsRationale : FriendsIntent
     data class OnFriendClick(val friend: FriendUiModel) : FriendsIntent
+    data class OnQueryChanged(val query: String) : FriendsIntent
 }
 
 @Stable
@@ -41,6 +61,7 @@ sealed interface FriendsAction : MviAction {
     data class SetFriends(val friends: List<FriendUiModel>) : FriendsAction
     data class SetError(val message: String) : FriendsAction
     data class SetContactsRationale(val visible: Boolean) : FriendsAction
+    data class SetQuery(val query: String) : FriendsAction
 }
 
 @Stable

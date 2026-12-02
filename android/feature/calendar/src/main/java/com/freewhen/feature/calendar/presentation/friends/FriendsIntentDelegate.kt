@@ -92,6 +92,10 @@ class FriendsIntentDelegate @Inject constructor(
         )
     }
 
+    fun setQuery(query: String) {
+        onAction(FriendsAction.SetQuery(query))
+    }
+
     private fun syncDeviceContacts() {
         launchRequest(REQUEST_SYNC, RequestStrategy.IGNORE_IF_RUNNING) {
             syncContactsUseCase().collectEither(

@@ -8,7 +8,14 @@
     <string name="friends_subtitle">Контакты с телефона, SIM и аккаунтов. Сырые номера на сервер не уходят — только хеш.</string>
     <string name="friends_open_calendar">Календарь</string>
     <string name="friends_sync">Синхронизировать контакты</string>
-    <string name="friends_empty">Пока пусто. Нажмите «Синхронизировать контакты», чтобы подтянуть записную книгу.</string>
+    <string name="friends_sync_cd">Синхронизировать контакты</string>
+    <string name="friends_search_hint">Женя, Анна…</string>
+    <string name="friends_section_mytime">Друзья в MyTime</string>
+    <string name="friends_section_contacts">Контакты</string>
+    <string name="friends_section_contacts_hint">можно пригласить</string>
+    <string name="friends_invite">пригласить</string>
+    <string name="friends_empty">Пока пусто. Нажмите синхронизацию в шапке, чтобы подтянуть записную книгу.</string>
+    <string name="friends_empty_search">Никого не нашли по запросу</string>
     <string name="friends_not_on_app">Этот контакт ещё не в MyTime — общий календарь недоступен</string>
     <string name="friends_contacts_permission_title">Доступ к контактам</string>
     <string name="friends_contacts_permission_body">MyTime читает контакты с телефона, SIM и синхронизированных аккаунтов, чтобы найти друзей. Сырые номера на сервер не отправляются — только хеш.</string>
