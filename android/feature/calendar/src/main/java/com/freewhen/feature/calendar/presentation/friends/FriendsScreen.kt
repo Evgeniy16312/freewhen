@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,13 +20,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,8 +52,8 @@ import com.freewhen.domain.calendar.model.FriendGrant
 import com.freewhen.feature.calendar.R
 import com.freewhen.navigation.NavRoutes
 import com.freewhen.ui.designsystem.FreeWhenColors
+import com.freewhen.ui.designsystem.FriendsScreenShimmer
 import com.freewhen.ui.mvi.ObserveAsEvents
-import com.freewhen.ui.mvi.StatusState
 
 @Composable
 fun FriendsScreen(
@@ -107,6 +110,9 @@ fun FriendsScreen(
         )
     }
 
+    val listState = rememberLazyListState()
+    val showShimmer = state.showListShimmer
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -116,76 +122,28 @@ fun FriendsScreen(
             query = state.query,
             onQueryChange = handlers.onQuery,
             modifier = Modifier.padding(top = Size.dp8, bottom = Size.dp12),
+            enabled = !showShimmer,
         )
 
-        if (state.status is StatusState.Loading && state.friends.isEmpty()) {
-            CircularProgressIndicator(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .padding(Size.dp24),
-                color = FreeWhenColors.Olive,
-            )
-        }
-
-        val myTime = state.myTimeFriends
-        val contacts = state.phoneContacts
-        val emptyAll = state.friends.isEmpty() && state.status !is StatusState.Loading
-        val emptySearch = state.friends.isNotEmpty() &&
-            myTime.isEmpty() &&
-            contacts.isEmpty() &&
-            state.query.isNotBlank()
-
-        when {
-            emptyAll && state.errorMessage.isBlank() ->
-                Text(
-                    text = stringResource(R.string.friends_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = FreeWhenColors.Ink.copy(alpha = 0.65f),
-                    modifier = Modifier.padding(top = Size.dp8),
+        Crossfade(
+            targetState = showShimmer,
+            modifier = Modifier.weight(1f),
+            animationSpec = tween(280),
+            label = "friends_sync",
+        ) { loading ->
+            if (loading) {
+                FriendsScreenShimmer(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = Size.dp16),
                 )
-            emptySearch ->
-                Text(
-                    text = stringResource(R.string.friends_empty_search),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = FreeWhenColors.Ink.copy(alpha = 0.65f),
-                    modifier = Modifier.padding(top = Size.dp8),
+            } else {
+                FriendsListContent(
+                    state = state,
+                    listState = listState,
+                    onFriend = handlers.onFriend,
                 )
-            else ->
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(bottom = Size.dp16),
-                    verticalArrangement = Arrangement.spacedBy(Size.dp8),
-                ) {
-                    if (myTime.isNotEmpty()) {
-                        item(key = "header_mytime") {
-                            SectionHeader(
-                                title = stringResource(R.string.friends_section_mytime),
-                                count = myTime.size,
-                            )
-                        }
-                        items(myTime, key = { "m_${it.id}" }) { friend ->
-                            MyTimeFriendRow(
-                                friend = friend,
-                                onClick = { handlers.onFriend(friend) },
-                            )
-                        }
-                    }
-                    if (contacts.isNotEmpty()) {
-                        item(key = "header_contacts") {
-                            SectionHeader(
-                                title = stringResource(R.string.friends_section_contacts),
-                                hint = stringResource(R.string.friends_section_contacts_hint),
-                                modifier = Modifier.padding(top = if (myTime.isNotEmpty()) Size.dp8 else 0.dp),
-                            )
-                        }
-                        items(contacts, key = { "c_${it.id}" }) { friend ->
-                            CompactContactRow(
-                                friend = friend,
-                                onClick = { handlers.onFriend(friend) },
-                            )
-                        }
-                    }
-                }
+            }
         }
 
         if (state.errorMessage.isNotBlank()) {
@@ -234,10 +192,82 @@ fun FriendsScreen(
 }
 
 @Composable
+private fun FriendsListContent(
+    state: FriendsState,
+    listState: LazyListState,
+    onFriend: (FriendUiModel) -> Unit,
+) {
+    val myTime = state.myTimeFriends
+    val contacts = state.phoneContacts
+    val emptyAll = state.friends.isEmpty()
+    val emptySearch = state.friends.isNotEmpty() &&
+        myTime.isEmpty() &&
+        contacts.isEmpty() &&
+        state.query.isNotBlank()
+
+    when {
+        emptyAll && state.errorMessage.isBlank() ->
+            Text(
+                text = stringResource(R.string.friends_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = FreeWhenColors.Ink.copy(alpha = 0.65f),
+                modifier = Modifier.padding(top = Size.dp8),
+            )
+        emptySearch ->
+            Text(
+                text = stringResource(R.string.friends_empty_search),
+                style = MaterialTheme.typography.bodyMedium,
+                color = FreeWhenColors.Ink.copy(alpha = 0.65f),
+                modifier = Modifier.padding(top = Size.dp8),
+            )
+        else ->
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = Size.dp16),
+                verticalArrangement = Arrangement.spacedBy(Size.dp8),
+            ) {
+                if (myTime.isNotEmpty()) {
+                    item(key = "header_mytime") {
+                        SectionHeader(
+                            title = stringResource(R.string.friends_section_mytime),
+                            count = myTime.size,
+                        )
+                    }
+                    items(myTime, key = { "m_${it.id}" }) { friend ->
+                        MyTimeFriendRow(
+                            friend = friend,
+                            onClick = { onFriend(friend) },
+                        )
+                    }
+                }
+                if (contacts.isNotEmpty()) {
+                    item(key = "header_contacts") {
+                        SectionHeader(
+                            title = stringResource(R.string.friends_section_contacts),
+                            hint = stringResource(R.string.friends_section_contacts_hint),
+                            modifier = Modifier.padding(
+                                top = if (myTime.isNotEmpty()) Size.dp8 else 0.dp,
+                            ),
+                        )
+                    }
+                    items(contacts, key = { "c_${it.id}" }) { friend ->
+                        CompactContactRow(
+                            friend = friend,
+                            onClick = { onFriend(friend) },
+                        )
+                    }
+                }
+            }
+    }
+}
+
+@Composable
 private fun SearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val shape = RoundedCornerShape(Size.dp16)
     Row(
@@ -253,7 +283,7 @@ private fun SearchField(
         Icon(
             imageVector = Icons.Outlined.Search,
             contentDescription = null,
-            tint = FreeWhenColors.Ink.copy(alpha = 0.55f),
+            tint = FreeWhenColors.Ink.copy(alpha = if (enabled) 0.55f else 0.35f),
             modifier = Modifier.size(Size.dp16),
         )
         Box(modifier = Modifier.weight(1f)) {
@@ -267,8 +297,11 @@ private fun SearchField(
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
+                enabled = enabled,
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = FreeWhenColors.Ink),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    color = FreeWhenColors.Ink.copy(alpha = if (enabled) 1f else 0.55f),
+                ),
                 cursorBrush = SolidColor(FreeWhenColors.Olive),
                 modifier = Modifier.fillMaxWidth(),
             )

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,6 +26,7 @@ import com.freewhen.feature.calendar.R
 import com.freewhen.feature.calendar.presentation.model.NotificationUiModel
 import com.freewhen.ui.components.FreeWhenScaffold
 import com.freewhen.ui.designsystem.FreeWhenColors
+import com.freewhen.ui.designsystem.NotificationsScreenShimmer
 import com.freewhen.ui.mvi.StatusState
 
 @Composable
@@ -74,22 +74,19 @@ fun NotificationsScreen(
             )
 
             if (state.status is StatusState.Loading && state.items.isEmpty()) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    color = FreeWhenColors.Olive,
-                )
-            }
+                NotificationsScreenShimmer()
+            } else {
+                if (state.items.isEmpty() && state.status is StatusState.Success) {
+                    Text(
+                        text = stringResource(R.string.notifications_empty),
+                        color = FreeWhenColors.Ink.copy(alpha = 0.55f),
+                    )
+                }
 
-            if (state.items.isEmpty() && state.status is StatusState.Success) {
-                Text(
-                    text = stringResource(R.string.notifications_empty),
-                    color = FreeWhenColors.Ink.copy(alpha = 0.55f),
-                )
-            }
-
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(Size.dp8)) {
-                items(state.items, key = { it.id }) { item ->
-                    NotificationRow(item)
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(Size.dp8)) {
+                    items(state.items, key = { it.id }) { item ->
+                        NotificationRow(item)
+                    }
                 }
             }
 

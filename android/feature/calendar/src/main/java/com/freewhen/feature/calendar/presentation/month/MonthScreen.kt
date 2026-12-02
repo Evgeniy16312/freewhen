@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,6 +41,7 @@ import com.freewhen.ui.components.FreeWhenScaffold
 import com.freewhen.ui.components.FreeWhenTopBar
 import com.freewhen.ui.designsystem.FreeWhenBackIconButton
 import com.freewhen.ui.designsystem.FreeWhenColors
+import com.freewhen.ui.designsystem.MonthScreenShimmer
 import com.freewhen.ui.mvi.ObserveAsEvents
 import com.freewhen.ui.mvi.StatusState
 import java.time.format.DateTimeFormatter
@@ -159,21 +159,18 @@ fun MonthScreen(
             }
 
             if (state.status is StatusState.Loading && state.model == null) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    color = FreeWhenColors.Olive,
-                )
-            }
-
-            state.model?.let { model ->
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(7),
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Size.dp4),
-                    verticalArrangement = Arrangement.spacedBy(Size.dp4),
-                ) {
-                    items(model.days) { day ->
-                        DayCell(day = day, onClick = handlers.onDay)
+                MonthScreenShimmer()
+            } else {
+                state.model?.let { model ->
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(7),
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Size.dp4),
+                        verticalArrangement = Arrangement.spacedBy(Size.dp4),
+                    ) {
+                        items(model.days) { day ->
+                            DayCell(day = day, onClick = handlers.onDay)
+                        }
                     }
                 }
             }

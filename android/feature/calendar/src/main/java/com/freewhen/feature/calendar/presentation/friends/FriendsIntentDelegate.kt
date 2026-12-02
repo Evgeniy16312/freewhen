@@ -1,6 +1,7 @@
 package com.freewhen.feature.calendar.presentation.friends
 
 import android.content.Context
+import android.os.SystemClock
 import com.freewhen.core.either.BaseError
 import com.freewhen.core.either.MessageError
 import com.freewhen.core.either.ThrowableError
@@ -13,7 +14,9 @@ import com.freewhen.feature.calendar.R
 import com.freewhen.ui.mvi.IntentDelegate
 import com.freewhen.ui.mvi.RequestStrategy
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.delay
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 class FriendsIntentDelegate @Inject constructor(
     private val observeFriendsUseCase: ObserveFriendsUseCase,
@@ -44,13 +47,14 @@ class FriendsIntentDelegate @Inject constructor(
             )
         }
         if (deviceContactsRepository.hasReadPermission()) {
-            syncDeviceContacts()
+            // Quiet background sync on open — no forced shimmer.
+            syncDeviceContacts(minVisibleMs = 0L)
         }
     }
 
     fun onSyncClick() {
         if (deviceContactsRepository.hasReadPermission()) {
-            syncDeviceContacts()
+            syncDeviceContacts(minVisibleMs = MIN_SYNC_SHIMMER_MS)
         } else {
             onAction(FriendsAction.SetContactsRationale(visible = true))
         }
@@ -66,7 +70,7 @@ class FriendsIntentDelegate @Inject constructor(
     }
 
     fun onContactsPermissionGranted() {
-        syncDeviceContacts()
+        syncDeviceContacts(minVisibleMs = MIN_SYNC_SHIMMER_MS)
     }
 
     fun onContactsPermissionDenied(permanentlyDenied: Boolean) {
@@ -96,26 +100,55 @@ class FriendsIntentDelegate @Inject constructor(
         onAction(FriendsAction.SetQuery(query))
     }
 
-    private fun syncDeviceContacts() {
+    private fun syncDeviceContacts(minVisibleMs: Long) {
         launchRequest(REQUEST_SYNC, RequestStrategy.IGNORE_IF_RUNNING) {
-            syncContactsUseCase().collectEither(
-                onStart = { onAction(FriendsAction.SetLoading) },
-                onLeft = { onAction(FriendsAction.SetError(mapError(it))) },
-                onRight = { friends ->
-                    onAction(
-                        FriendsAction.SetFriends(
-                            friends.map { friend ->
-                                FriendUiModel(
-                                    id = friend.id,
-                                    name = friend.displayName,
-                                    todayHint = friend.todayHint,
-                                    grant = friend.grant,
-                                )
-                            },
-                        ),
-                    )
-                },
-            )
+            val showShimmer = minVisibleMs > 0L
+            if (showShimmer) {
+                onAction(FriendsAction.SetSyncing(true))
+            }
+            val startedAt = SystemClock.elapsedRealtime()
+            try {
+                syncContactsUseCase().collectEither(
+                    onLeft = { error ->
+                        awaitMinVisible(startedAt, minVisibleMs)
+                        onAction(FriendsAction.SetError(mapError(error)))
+                        if (showShimmer) {
+                            onAction(FriendsAction.SetSyncing(false))
+                        }
+                    },
+                    onRight = { friends ->
+                        awaitMinVisible(startedAt, minVisibleMs)
+                        onAction(
+                            FriendsAction.SetFriends(
+                                friends.map { friend ->
+                                    FriendUiModel(
+                                        id = friend.id,
+                                        name = friend.displayName,
+                                        todayHint = friend.todayHint,
+                                        grant = friend.grant,
+                                    )
+                                },
+                            ),
+                        )
+                        if (showShimmer) {
+                            onAction(FriendsAction.SetSyncing(false))
+                        }
+                    },
+                )
+            } catch (cancelled: CancellationException) {
+                if (showShimmer) {
+                    onAction(FriendsAction.SetSyncing(false))
+                }
+                throw cancelled
+            }
+        }
+    }
+
+    private suspend fun awaitMinVisible(startedAt: Long, minVisibleMs: Long) {
+        if (minVisibleMs <= 0L) return
+        val remaining = minVisibleMs - (SystemClock.elapsedRealtime() - startedAt)
+        if (remaining > 0L) {
+            delay(remaining)
         }
     }
 
@@ -134,5 +167,6 @@ class FriendsIntentDelegate @Inject constructor(
     private companion object {
         const val REQUEST_OBSERVE = "friends_observe"
         const val REQUEST_SYNC = "friends_sync"
+        const val MIN_SYNC_SHIMMER_MS = 1_000L
     }
 }

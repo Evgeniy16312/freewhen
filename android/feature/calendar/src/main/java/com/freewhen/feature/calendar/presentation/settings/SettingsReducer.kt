@@ -18,7 +18,6 @@ class SettingsReducer @Inject constructor() : Reducer<SettingsAction, SettingsSt
             SettingsAction.HideDeleteConfirm -> state.copy(showDeleteConfirm = false)
             SettingsAction.SetDeleting -> state.copy(
                 status = StatusState.Loading,
-                showDeleteConfirm = false,
                 errorMessage = "",
             )
             is SettingsAction.SetError -> state.copy(

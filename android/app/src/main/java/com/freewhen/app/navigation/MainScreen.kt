@@ -38,6 +38,7 @@ import com.freewhen.feature.calendar.presentation.notifications.NotificationsScr
 import com.freewhen.feature.calendar.presentation.settings.SettingsScreen
 import com.freewhen.ui.components.FreeWhenScaffold
 import com.freewhen.ui.components.FreeWhenTopBar
+import com.freewhen.ui.designsystem.ButtonContentLoader
 import com.freewhen.ui.designsystem.FreeWhenColors
 import com.freewhen.ui.designsystem.ThemeToggleButton
 import com.freewhen.feature.calendar.R as CalendarR
@@ -75,24 +76,38 @@ fun MainScreen(
         containerColor = Color.Transparent,
         topBar = {
             when (selected) {
-                MainTab.Friends ->
+                MainTab.Friends -> {
+                    val syncing = friendsViewModel.viewState.isSyncing
                     FreeWhenTopBar(
                         title = stringResource(selected.labelRes),
                         actions = {
                             IconButton(
                                 onClick = {
-                                    friendsViewModel.onIntent(FriendsIntent.OnSyncClick)
+                                    if (!syncing) {
+                                        friendsViewModel.onIntent(FriendsIntent.OnSyncClick)
+                                    }
                                 },
+                                enabled = !syncing,
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Sync,
-                                    contentDescription = stringResource(CalendarR.string.friends_sync_cd),
-                                    tint = FreeWhenColors.Ink,
-                                    modifier = Modifier.size(22.dp),
-                                )
+                                if (syncing) {
+                                    ButtonContentLoader(
+                                        size = 20.dp,
+                                        color = FreeWhenColors.Olive,
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Sync,
+                                        contentDescription = stringResource(
+                                            CalendarR.string.friends_sync_cd,
+                                        ),
+                                        tint = FreeWhenColors.Ink,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
                             }
                         },
                     )
+                }
                 else ->
                     FreeWhenTopBar(
                         title = stringResource(selected.labelRes),

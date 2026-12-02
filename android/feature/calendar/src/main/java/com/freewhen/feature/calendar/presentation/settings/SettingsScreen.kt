@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.freewhen.core.navigationapi.LocalNavigator
 import com.freewhen.core.uikit.Size
@@ -31,6 +31,7 @@ import com.freewhen.feature.calendar.R
 import com.freewhen.navigation.AuthRoutes
 import com.freewhen.navigation.MainRoutes
 import com.freewhen.ui.components.FreeWhenScaffold
+import com.freewhen.ui.designsystem.ButtonContentLoader
 import com.freewhen.ui.designsystem.FreeWhenColors
 import com.freewhen.ui.mvi.ObserveAsEvents
 import com.freewhen.ui.mvi.StatusState
@@ -112,13 +113,6 @@ fun SettingsScreen(
                 onClick = handlers.onDelete,
                 danger = true,
             )
-
-            if (state.status is StatusState.Loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    color = FreeWhenColors.Olive,
-                )
-            }
             if (state.errorMessage.isNotBlank()) {
                 Text(text = state.errorMessage, color = FreeWhenColors.Danger)
             }
@@ -133,8 +127,11 @@ fun SettingsScreen(
     }
 
     if (state.showDeleteConfirm) {
+        val deleting = state.status is StatusState.Loading
         AlertDialog(
-            onDismissRequest = handlers.onDismissDelete,
+            onDismissRequest = {
+                if (!deleting) handlers.onDismissDelete()
+            },
             containerColor = FreeWhenColors.Surface,
             title = {
                 Text(stringResource(R.string.settings_delete_title), color = FreeWhenColors.Ink)
@@ -143,8 +140,21 @@ fun SettingsScreen(
                 Text(stringResource(R.string.settings_delete_body), color = FreeWhenColors.Ink)
             },
             confirmButton = {
-                TextButton(onClick = handlers.onConfirmDelete) {
-                    Text(stringResource(R.string.settings_delete_confirm), color = FreeWhenColors.Danger)
+                TextButton(
+                    onClick = handlers.onConfirmDelete,
+                    enabled = !deleting,
+                ) {
+                    if (deleting) {
+                        ButtonContentLoader(
+                            size = 18.dp,
+                            color = FreeWhenColors.Danger,
+                        )
+                    } else {
+                        Text(
+                            stringResource(R.string.settings_delete_confirm),
+                            color = FreeWhenColors.Danger,
+                        )
+                    }
                 }
             },
             dismissButton = {

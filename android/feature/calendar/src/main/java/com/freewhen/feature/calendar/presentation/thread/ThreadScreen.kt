@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -37,6 +36,7 @@ import com.freewhen.ui.components.FreeWhenScaffold
 import com.freewhen.ui.components.FreeWhenTopBar
 import com.freewhen.ui.designsystem.FreeWhenBackIconButton
 import com.freewhen.ui.designsystem.FreeWhenColors
+import com.freewhen.ui.designsystem.ThreadScreenShimmer
 import com.freewhen.ui.mvi.ObserveAsEvents
 import com.freewhen.ui.mvi.StatusState
 
@@ -91,51 +91,52 @@ fun ThreadScreen(
             )
 
             if (state.status is StatusState.Loading && state.comments.isEmpty()) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    color = FreeWhenColors.Olive,
+                ThreadScreenShimmer(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
                 )
-            }
-
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(Size.dp8),
-            ) {
-                if (state.proposals.isNotEmpty()) {
-                    item {
-                        Text(
-                            text = stringResource(R.string.calendar_proposals),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = FreeWhenColors.Ink,
-                        )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Size.dp8),
+                ) {
+                    if (state.proposals.isNotEmpty()) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.calendar_proposals),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = FreeWhenColors.Ink,
+                            )
+                        }
+                        items(state.proposals, key = { it.id }) { proposal ->
+                            ProposalCard(
+                                proposal = proposal,
+                                onConfirm = { handlers.onConfirm(proposal.id) },
+                                onDecline = { handlers.onDecline(proposal.id) },
+                            )
+                        }
                     }
-                    items(state.proposals, key = { it.id }) { proposal ->
-                        ProposalCard(
-                            proposal = proposal,
-                            onConfirm = { handlers.onConfirm(proposal.id) },
-                            onDecline = { handlers.onDecline(proposal.id) },
-                        )
+                    if (state.participants.isNotEmpty()) {
+                        item {
+                            Text(
+                                text = stringResource(R.string.calendar_participants),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = FreeWhenColors.Ink,
+                                modifier = Modifier.padding(top = Size.dp8),
+                            )
+                        }
+                        items(state.participants, key = { it.id }) { participant ->
+                            ParticipantRow(participant)
+                        }
                     }
-                }
-                if (state.participants.isNotEmpty()) {
-                    item {
-                        Text(
-                            text = stringResource(R.string.calendar_participants),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = FreeWhenColors.Ink,
-                            modifier = Modifier.padding(top = Size.dp8),
-                        )
+                    items(state.comments, key = { it.id }) { comment ->
+                        CommentBubble(comment)
                     }
-                    items(state.participants, key = { it.id }) { participant ->
-                        ParticipantRow(participant)
-                    }
-                }
-                items(state.comments, key = { it.id }) { comment ->
-                    CommentBubble(comment)
                 }
             }
 

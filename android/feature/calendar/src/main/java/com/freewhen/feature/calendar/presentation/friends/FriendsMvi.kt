@@ -24,9 +24,13 @@ data class FriendsState(
     val friends: List<FriendUiModel> = emptyList(),
     val query: String = "",
     val status: StatusState<Unit> = StatusState.Idle,
+    val isSyncing: Boolean = false,
     val errorMessage: String = "",
     val showContactsRationale: Boolean = false,
 ) : MviState {
+    val showListShimmer: Boolean
+        get() = isSyncing || (status is StatusState.Loading && friends.isEmpty())
+
     val filteredFriends: List<FriendUiModel>
         get() {
             val q = query.trim()
@@ -58,6 +62,7 @@ sealed interface FriendsIntent : MviIntent {
 @Stable
 sealed interface FriendsAction : MviAction {
     data object SetLoading : FriendsAction
+    data class SetSyncing(val syncing: Boolean) : FriendsAction
     data class SetFriends(val friends: List<FriendUiModel>) : FriendsAction
     data class SetError(val message: String) : FriendsAction
     data class SetContactsRationale(val visible: Boolean) : FriendsAction

@@ -13,6 +13,10 @@ class FriendsReducer @Inject constructor() : Reducer<FriendsAction, FriendsState
     ): FriendsState =
         when (action) {
             FriendsAction.SetLoading -> state.copy(status = StatusState.Loading)
+            is FriendsAction.SetSyncing -> state.copy(
+                isSyncing = action.syncing,
+                errorMessage = if (action.syncing) "" else state.errorMessage,
+            )
             is FriendsAction.SetFriends -> state.copy(
                 friends = action.friends,
                 status = StatusState.Success(Unit),
@@ -22,6 +26,7 @@ class FriendsReducer @Inject constructor() : Reducer<FriendsAction, FriendsState
             is FriendsAction.SetError -> state.copy(
                 status = StatusState.Error(action.message),
                 errorMessage = action.message,
+                isSyncing = false,
                 showContactsRationale = false,
             )
             is FriendsAction.SetContactsRationale -> state.copy(

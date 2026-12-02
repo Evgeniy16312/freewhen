@@ -14,7 +14,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -43,6 +42,7 @@ import com.freewhen.feature.calendar.presentation.model.SlotUiModel
 import com.freewhen.navigation.NavRoutes
 import com.freewhen.ui.components.FreeWhenScaffold
 import com.freewhen.ui.components.FreeWhenTopBar
+import com.freewhen.ui.designsystem.DayScreenShimmer
 import com.freewhen.ui.designsystem.FreeWhenBackIconButton
 import com.freewhen.ui.designsystem.FreeWhenColors
 import com.freewhen.ui.mvi.ObserveAsEvents
@@ -181,27 +181,24 @@ private fun DayContent(
             }
 
             if (state.status is StatusState.Loading && state.slots.isEmpty()) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                    color = FreeWhenColors.Olive,
-                )
-            }
+                DayScreenShimmer()
+            } else {
+                if (state.slots.isEmpty() && state.status is StatusState.Success) {
+                    Text(
+                        text = stringResource(R.string.calendar_empty_day),
+                        color = FreeWhenColors.Ink.copy(alpha = 0.6f),
+                    )
+                }
 
-            if (state.slots.isEmpty() && state.status is StatusState.Success) {
-                Text(
-                    text = stringResource(R.string.calendar_empty_day),
-                    color = FreeWhenColors.Ink.copy(alpha = 0.6f),
-                )
-            }
-
-            state.slots.forEach { slot ->
-                SlotCard(
-                    slot = slot,
-                    isViewer = state.isViewer,
-                    onComment = { handlers.onOpenSlotThread(slot.id, slot.canComment) },
-                    onDelete = { handlers.onDelete(slot.id) },
-                    onOpenThread = { handlers.onOpenSlotThread(slot.id, true) },
-                )
+                state.slots.forEach { slot ->
+                    SlotCard(
+                        slot = slot,
+                        isViewer = state.isViewer,
+                        onComment = { handlers.onOpenSlotThread(slot.id, slot.canComment) },
+                        onDelete = { handlers.onDelete(slot.id) },
+                        onOpenThread = { handlers.onOpenSlotThread(slot.id, true) },
+                    )
+                }
             }
 
             if (!state.isViewer || state.grant == FriendGrant.FULL) {
