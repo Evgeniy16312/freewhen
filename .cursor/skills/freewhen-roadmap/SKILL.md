@@ -96,5 +96,6 @@ description: >-
 | 2026-12-03 | Android auth → VPS. Events + day notes CRUD на бэке задеплоены. |
 | 2026-12-03 | Contacts/friends/grants на бэке. Android calendar create/delete/note + pull sync events. |
 | 2026-12-03 | Social API (comments/proposals/join/notifications) на VPS. Android без моков: Room cache + реальные ручки, friend viewer по ownerId. |
+| 2026-12-03 | Dev-кнопка «Войти тестовым аккаунтом» → tester@freewhen.app (реальные JWT). Legacy guest-access сессии сбрасываются. |
 
 Updated: 2026-12-03

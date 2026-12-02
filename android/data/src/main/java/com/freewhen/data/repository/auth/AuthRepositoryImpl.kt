@@ -15,6 +15,7 @@ import com.freewhen.data.remote.api.GoogleAuthRequestDto
 import com.freewhen.data.remote.api.LogoutRequestDto
 import com.freewhen.data.remote.api.PatchMeRequestDto
 import com.freewhen.domain.auth.model.AuthSession
+import com.freewhen.domain.auth.model.DevTestAccount
 import com.freewhen.domain.auth.repository.AuthRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flow
@@ -69,15 +70,15 @@ class AuthRepositoryImpl @Inject constructor(
             val result = safeApiCall {
                 authApi.authDev(
                     DevAuthRequestDto(
-                        email = "guest@freewhen.local",
-                        displayName = "Гость (dev)",
+                        email = DevTestAccount.EMAIL,
+                        displayName = DevTestAccount.DISPLAY_NAME,
                     ),
                 )
             }
         ) {
-            is Either.Left -> emit(Either.Left(mapNetworkError(result.value, "Не удалось создать гостевую сессию")))
+            is Either.Left -> emit(Either.Left(mapNetworkError(result.value, "Не удалось войти тестовым аккаунтом")))
             is Either.Right -> {
-                val session = result.value.toSession(isGuest = true, keepAvatar = null)
+                val session = result.value.toSession(isGuest = false, keepAvatar = null)
                 sessionStore.save(session)
                 emit(Either.Right(session))
             }

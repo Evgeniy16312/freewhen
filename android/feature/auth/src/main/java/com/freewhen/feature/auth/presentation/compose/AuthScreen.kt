@@ -179,6 +179,11 @@ private fun AuthContent(
                 ) {
                     Text(stringResource(R.string.auth_skip))
                 }
+                Text(
+                    text = stringResource(R.string.auth_dev_account_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FreeWhenColors.Ink.copy(alpha = 0.55f),
+                )
             }
 
             if (state.isErrorAlertVisible) {

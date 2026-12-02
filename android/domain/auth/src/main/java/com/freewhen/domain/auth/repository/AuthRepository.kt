@@ -12,7 +12,7 @@ interface AuthRepository {
         displayName: String,
     ): FlowBaseErrorWrapper<AuthSession>
 
-    /** Dev-only guest session (flavor `dev`). */
+    /** Dev-only: вход стабильным тестовым аккаунтом через `/v1/auth/dev`. */
     fun skipAuth(): FlowBaseErrorWrapper<AuthSession>
 
     /** Удаляет аккаунт на сервере (stub) и очищает локальные данные. */

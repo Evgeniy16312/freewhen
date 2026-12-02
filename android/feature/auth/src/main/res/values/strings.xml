@@ -3,7 +3,8 @@
     <string name="auth_title">Вход</string>
     <string name="auth_subtitle">Вход только по почте — сейчас через Google (Gmail). Позже добавим VK.</string>
     <string name="auth_google">Войти через Google</string>
-    <string name="auth_skip">Пропустить (только dev)</string>
+    <string name="auth_skip">Войти тестовым аккаунтом</string>
+    <string name="auth_dev_account_hint">tester@freewhen.app · только в dev-сборке</string>
     <string name="auth_load_error">Не удалось выполнить вход</string>
     <string name="auth_google_activity_error">Нет Activity для Google Sign-In</string>
     <string name="auth_error_dismiss">OK</string>

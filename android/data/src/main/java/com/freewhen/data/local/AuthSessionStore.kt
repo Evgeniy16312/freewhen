@@ -28,25 +28,26 @@ class AuthSessionStore @Inject constructor(
     private val dataStore = context.authSessionDataStore
 
     val sessionFlow: Flow<AuthSession?> = dataStore.data.map { prefs ->
-        val access = prefs[Keys.ACCESS] ?: return@map null
-        val refresh = prefs[Keys.REFRESH] ?: return@map null
-        val email = prefs[Keys.EMAIL] ?: return@map null
-        val session = AuthSession(
-            accessToken = access,
-            refreshToken = refresh,
-            email = email,
-            displayName = prefs[Keys.DISPLAY_NAME].orEmpty(),
-            isGuest = prefs[Keys.IS_GUEST] ?: false,
-            userId = prefs[Keys.USER_ID].orEmpty(),
-            avatarPath = prefs[Keys.AVATAR_PATH].orEmpty(),
-        )
-        tokenHolder.set(session.accessToken)
+        val session = parseSession(prefs)
+        tokenHolder.set(session?.accessToken)
         session
     }
 
-    suspend fun getSession(): AuthSession? = sessionFlow.first()
+    suspend fun getSession(): AuthSession? {
+        val prefs = dataStore.data.first()
+        val session = parseSession(prefs)
+        if (session == null && prefs.contains(Keys.ACCESS)) {
+            // Drop pre-API local guest tokens (guest-access) that always 401 on VPS.
+            clear()
+            return null
+        }
+        tokenHolder.set(session?.accessToken)
+        return session
+    }
 
     suspend fun save(session: AuthSession) {
+        require(session.accessToken.isNotBlank()) { "accessToken required" }
+        require(session.userId.isNotBlank()) { "userId required" }
         tokenHolder.set(session.accessToken)
         dataStore.edit { prefs ->
             prefs[Keys.ACCESS] = session.accessToken
@@ -54,11 +55,7 @@ class AuthSessionStore @Inject constructor(
             prefs[Keys.EMAIL] = session.email
             prefs[Keys.DISPLAY_NAME] = session.displayName
             prefs[Keys.IS_GUEST] = session.isGuest
-            if (session.userId.isBlank()) {
-                prefs.remove(Keys.USER_ID)
-            } else {
-                prefs[Keys.USER_ID] = session.userId
-            }
+            prefs[Keys.USER_ID] = session.userId
             if (session.avatarPath.isBlank()) {
                 prefs.remove(Keys.AVATAR_PATH)
             } else {
@@ -72,6 +69,27 @@ class AuthSessionStore @Inject constructor(
         dataStore.edit { it.clear() }
     }
 
+    private fun parseSession(prefs: Preferences): AuthSession? {
+        val access = prefs[Keys.ACCESS] ?: return null
+        val refresh = prefs[Keys.REFRESH] ?: return null
+        val email = prefs[Keys.EMAIL] ?: return null
+        val userId = prefs[Keys.USER_ID].orEmpty()
+        if (access.isBlank() || refresh.isBlank()) return null
+        // Legacy offline guest from before VPS auth.
+        if (access == LEGACY_GUEST_ACCESS || refresh == LEGACY_GUEST_REFRESH || userId.isBlank()) {
+            return null
+        }
+        return AuthSession(
+            accessToken = access,
+            refreshToken = refresh,
+            email = email,
+            displayName = prefs[Keys.DISPLAY_NAME].orEmpty(),
+            isGuest = prefs[Keys.IS_GUEST] ?: false,
+            userId = userId,
+            avatarPath = prefs[Keys.AVATAR_PATH].orEmpty(),
+        )
+    }
+
     private object Keys {
         val ACCESS = stringPreferencesKey("access_token")
         val REFRESH = stringPreferencesKey("refresh_token")
@@ -80,5 +98,10 @@ class AuthSessionStore @Inject constructor(
         val IS_GUEST = booleanPreferencesKey("is_guest")
         val USER_ID = stringPreferencesKey("user_id")
         val AVATAR_PATH = stringPreferencesKey("avatar_path")
+    }
+
+    private companion object {
+        const val LEGACY_GUEST_ACCESS = "guest-access"
+        const val LEGACY_GUEST_REFRESH = "guest-refresh"
     }
 }
