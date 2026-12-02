@@ -5,6 +5,7 @@ import com.freewhen.core.either.BaseError
 import com.freewhen.core.either.MessageError
 import com.freewhen.core.either.ThrowableError
 import com.freewhen.core.either.collectEither
+import com.freewhen.domain.calendar.model.FriendGrant
 import com.freewhen.domain.friends.repository.DeviceContactsRepository
 import com.freewhen.domain.friends.usecase.ObserveFriendsUseCase
 import com.freewhen.domain.friends.usecase.SyncContactsUseCase
@@ -42,6 +43,9 @@ class FriendsIntentDelegate @Inject constructor(
                 },
             )
         }
+        if (deviceContactsRepository.hasReadPermission()) {
+            syncDeviceContacts()
+        }
     }
 
     fun onSyncClick() {
@@ -75,6 +79,10 @@ class FriendsIntentDelegate @Inject constructor(
     }
 
     fun openFriend(friend: FriendUiModel) {
+        if (friend.grant == FriendGrant.NONE) {
+            onAction(FriendsAction.SetError(context.getString(R.string.friends_not_on_app)))
+            return
+        }
         onEffect(
             FriendsEffect.OpenFriendCalendar(
                 friendId = friend.id,

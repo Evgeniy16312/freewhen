@@ -32,7 +32,7 @@
 При первом запуске и в настройках явно:
 
 - обработка email Google-аккаунта для входа;
-- чтение контактов **только для поиска друзей в FreeWhen**;
+- чтение контактов **только для поиска друзей в MyTime**;
 - push-уведомления;
 - ссылка на политику конфиденциальности.
 
@@ -49,5 +49,5 @@
 ## Политика для карточки RuStore
 
 - Текст: [`docs/privacy.html`](privacy.html)
-- Публичный URL (после включения GitHub Pages): `https://evgeniy16312.github.io/freewhen/privacy.html`
+- Публичный URL (после включения GitHub Pages): `https://evgeniy16312.github.io/MyTime/privacy.html`
 - В приложении: вкладка «Ещё»

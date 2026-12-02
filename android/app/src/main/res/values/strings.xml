@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">FreeWhen</string>
-    <string name="home_title">FreeWhen</string>
+    <string name="app_name">MyTime</string>
+    <string name="home_title">MyTime</string>
     <string name="home_subtitle">Каркас готов. Дальше — календарь и друзья.</string>
     <string name="tab_friends">Друзья</string>
     <string name="tab_calendar">Календарь</string>

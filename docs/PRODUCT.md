@@ -1,4 +1,4 @@
-# FreeWhen — продуктовое видение
+# MyTime — продуктовое видение
 
 ## Одна фраза
 
@@ -34,9 +34,9 @@
 
 | Поле | Значение |
 | --- | --- |
-| Рабочее имя | FreeWhen |
-| RU-название (карточка RuStore) | FreeWhen — занятость друзей |
-| applicationId | `com.freewhen.app` |
+| Бренд | MyTime |
+| RU-название (карточка RuStore) | MyTime: когда свободен |
+| applicationId | `com.freewhen.app` (техн. id; бренд — MyTime) |
 | Платформа | Android |
 | Стор | RuStore |
 | Дизайн | **E — Ink & Olive** ([design/SELECTED.md](design/SELECTED.md)) |

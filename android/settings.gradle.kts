@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "FreeWhen"
+rootProject.name = "MyTime"
 
 include(":app")
 

@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -41,6 +42,8 @@ import com.freewhen.feature.calendar.R
 import com.freewhen.feature.calendar.presentation.model.SlotUiModel
 import com.freewhen.navigation.NavRoutes
 import com.freewhen.ui.components.FreeWhenScaffold
+import com.freewhen.ui.components.FreeWhenTopBar
+import com.freewhen.ui.designsystem.FreeWhenBackIconButton
 import com.freewhen.ui.designsystem.FreeWhenColors
 import com.freewhen.ui.mvi.ObserveAsEvents
 import com.freewhen.ui.mvi.StatusState
@@ -98,20 +101,26 @@ private fun DayContent(
     state: DayState,
     handlers: DayHandlers,
 ) {
-    FreeWhenScaffold {
+    FreeWhenScaffold(
+        containerColor = Color.Transparent,
+        topBar = {
+            FreeWhenTopBar(
+                navigationIcon = {
+                    FreeWhenBackIconButton(onClick = handlers.onBack)
+                },
+                actions = null,
+            )
+        },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(FreeWhenColors.Background)
+                .background(Color.Transparent)
                 .padding(it)
                 .padding(Size.dp16)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(Size.dp12),
         ) {
-            TextButton(onClick = handlers.onBack) {
-                Text(stringResource(R.string.calendar_back), color = FreeWhenColors.Olive)
-            }
-
             if (state.isViewer && !state.friendName.isNullOrBlank()) {
                 Text(
                     text = stringResource(R.string.calendar_friend_day_subtitle, state.friendName),

@@ -3,7 +3,6 @@ package com.freewhen.domain.friends.usecase
 import com.freewhen.core.either.Either
 import com.freewhen.core.either.FlowBaseErrorWrapper
 import com.freewhen.core.either.MessageError
-import com.freewhen.domain.friends.hash.ContactHasher
 import com.freewhen.domain.friends.model.Friend
 import com.freewhen.domain.friends.repository.DeviceContactsRepository
 import com.freewhen.domain.friends.repository.FriendsRepository
@@ -27,9 +26,7 @@ class SyncContactsUseCaseImpl @Inject constructor(
             emit(Either.Left(MessageError(SyncContactsUseCase.CONTACTS_PERMISSION_REQUIRED)))
             return@flow
         }
-        val hashes = deviceContactsRepository.readPhoneNumbers()
-            .map { ContactHasher.hashPhone(it) }
-            .distinct()
-        repository.syncContactHashes(hashes).collect { emit(it) }
+        val contacts = deviceContactsRepository.readContacts()
+        repository.syncFromDeviceContacts(contacts).collect { emit(it) }
     }
 }

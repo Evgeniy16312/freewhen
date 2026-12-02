@@ -18,12 +18,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -34,6 +34,8 @@ import com.freewhen.feature.calendar.presentation.model.CommentUiModel
 import com.freewhen.feature.calendar.presentation.model.ParticipantUiModel
 import com.freewhen.feature.calendar.presentation.model.ProposalUiModel
 import com.freewhen.ui.components.FreeWhenScaffold
+import com.freewhen.ui.components.FreeWhenTopBar
+import com.freewhen.ui.designsystem.FreeWhenBackIconButton
 import com.freewhen.ui.designsystem.FreeWhenColors
 import com.freewhen.ui.mvi.ObserveAsEvents
 import com.freewhen.ui.mvi.StatusState
@@ -62,18 +64,25 @@ fun ThreadScreen(
         )
     }
 
-    FreeWhenScaffold {
+    FreeWhenScaffold(
+        containerColor = Color.Transparent,
+        topBar = {
+            FreeWhenTopBar(
+                navigationIcon = {
+                    FreeWhenBackIconButton(onClick = handlers.onBack)
+                },
+                actions = null,
+            )
+        },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(FreeWhenColors.Background)
+                .background(Color.Transparent)
                 .padding(it)
                 .padding(Size.dp16),
             verticalArrangement = Arrangement.spacedBy(Size.dp12),
         ) {
-            TextButton(onClick = handlers.onBack) {
-                Text(stringResource(R.string.calendar_back), color = FreeWhenColors.Olive)
-            }
             Text(
                 text = state.title,
                 style = MaterialTheme.typography.headlineSmall,

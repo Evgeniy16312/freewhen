@@ -1,6 +1,8 @@
 package com.freewhen.ui.components
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -17,6 +19,8 @@ fun FreeWhenScaffold(
         topBar = topBar,
         bottomBar = bottomBar,
         containerColor = containerColor,
+        // Status bar insets handled by FreeWhenTopBar (glass bar).
+        contentWindowInsets = WindowInsets.navigationBars,
         content = content,
     )
 }

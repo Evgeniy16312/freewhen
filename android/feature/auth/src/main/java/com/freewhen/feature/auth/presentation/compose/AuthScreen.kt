@@ -2,7 +2,6 @@ package com.freewhen.feature.auth.presentation.compose
 
 import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,7 +36,6 @@ import com.freewhen.navigation.AuthRoutes
 import com.freewhen.navigation.MainRoutes
 import com.freewhen.ui.components.FreeWhenScaffold
 import com.freewhen.ui.components.FreeWhenTopBar
-import com.freewhen.ui.designsystem.AtmosphereBackground
 import com.freewhen.ui.designsystem.FreeWhenColors
 import com.freewhen.ui.mvi.ObserveAsEvents
 import com.freewhen.ui.mvi.StatusState
@@ -129,12 +127,10 @@ private fun AuthContent(
     onSkipClick: () -> Unit,
     onHideErrorAlert: () -> Unit,
 ) {
-    Box(modifier = Modifier.fillMaxSize()) {
-        AtmosphereBackground()
-        FreeWhenScaffold(
-            containerColor = Color.Transparent,
-            topBar = { FreeWhenTopBar() },
-        ) { padding ->
+    FreeWhenScaffold(
+        containerColor = Color.Transparent,
+            topBar = { FreeWhenTopBar(title = stringResource(R.string.auth_title)) },
+    ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -193,7 +189,6 @@ private fun AuthContent(
                     Text(stringResource(R.string.auth_error_dismiss))
                 }
             }
-        }
         }
     }
 }

@@ -31,20 +31,19 @@ import com.freewhen.feature.calendar.presentation.notifications.NotificationsScr
 import com.freewhen.feature.calendar.presentation.settings.SettingsScreen
 import com.freewhen.ui.components.FreeWhenScaffold
 import com.freewhen.ui.components.FreeWhenTopBar
-import com.freewhen.ui.designsystem.AtmosphereBackground
 import com.freewhen.ui.designsystem.FreeWhenColors
 
 private enum class MainTab(
     val labelRes: Int,
     val icon: ImageVector,
 ) {
-    Friends(
-        labelRes = R.string.tab_friends,
-        icon = Icons.Outlined.PeopleOutline,
-    ),
     Calendar(
         labelRes = R.string.tab_calendar,
         icon = Icons.Outlined.CalendarMonth,
+    ),
+    Friends(
+        labelRes = R.string.tab_friends,
+        icon = Icons.Outlined.PeopleOutline,
     ),
     Notifications(
         labelRes = R.string.tab_feed,
@@ -61,14 +60,14 @@ fun MainScreen() {
     var tab by rememberSaveable { mutableStateOf(MainTab.Calendar.name) }
     val selected = MainTab.valueOf(tab)
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        AtmosphereBackground()
-        FreeWhenScaffold(
+    FreeWhenScaffold(
             containerColor = Color.Transparent,
-            topBar = { FreeWhenTopBar() },
+            topBar = {
+                FreeWhenTopBar(title = stringResource(selected.labelRes))
+            },
             bottomBar = {
                 NavigationBar(
-                    containerColor = FreeWhenColors.Glass,
+                    containerColor = FreeWhenColors.Surface.copy(alpha = 0.92f),
                     contentColor = FreeWhenColors.Ink,
                 ) {
                     MainTab.entries.forEach { item ->
@@ -109,7 +108,6 @@ fun MainScreen() {
                 }
             }
         }
-    }
 }
 
 @Composable
@@ -118,6 +116,6 @@ private fun navColors() =
         selectedIconColor = FreeWhenColors.Olive,
         selectedTextColor = FreeWhenColors.Olive,
         indicatorColor = FreeWhenColors.OliveMuted,
-        unselectedIconColor = FreeWhenColors.Ink.copy(alpha = 0.55f),
-        unselectedTextColor = FreeWhenColors.Ink.copy(alpha = 0.55f),
+        unselectedIconColor = FreeWhenColors.Ink.copy(alpha = 0.72f),
+        unselectedTextColor = FreeWhenColors.Ink.copy(alpha = 0.72f),
     )

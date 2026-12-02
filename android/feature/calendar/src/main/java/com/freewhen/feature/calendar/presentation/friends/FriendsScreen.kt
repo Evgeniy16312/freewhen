@@ -132,8 +132,16 @@ fun FriendsScreen(
             )
         }
 
+        if (state.status !is StatusState.Loading && state.friends.isEmpty() && state.errorMessage.isBlank()) {
+            Text(
+                text = stringResource(R.string.friends_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = FreeWhenColors.Ink.copy(alpha = 0.65f),
+            )
+        }
+
         LazyColumn(verticalArrangement = Arrangement.spacedBy(Size.dp12)) {
-            itemsIndexed(state.friends, key = { _, friend -> friend.id }) { index, friend ->
+            itemsIndexed(state.friends, key = { _, friend -> friend.id }) { _, friend ->
                 FriendRow(
                     friend = friend,
                     onClick = { handlers.onFriend(friend) },
@@ -268,11 +276,13 @@ private fun FriendRow(
                 )
             }
         }
-        Text(
-            text = stringResource(R.string.friends_open_calendar),
-            color = FreeWhenColors.Olive,
-            style = MaterialTheme.typography.labelLarge,
-        )
+        if (friend.grant != FriendGrant.NONE) {
+            Text(
+                text = stringResource(R.string.friends_open_calendar),
+                color = FreeWhenColors.Olive,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
     }
 }
 

@@ -18,6 +18,7 @@ import com.freewhen.core.navigationapi.LocalNavigator
 import com.freewhen.feature.auth.navigation.buildAuthGraph
 import com.freewhen.feature.calendar.navigation.buildCalendarGraph
 import com.freewhen.navigation.MainRoutes
+import com.freewhen.ui.designsystem.AtmosphereBackground
 import com.freewhen.ui.designsystem.FreeWhenColors
 
 @Composable
@@ -26,29 +27,32 @@ fun FreeWhenRoot(
 ) {
     val startDestination by viewModel.startDestination.collectAsStateWithLifecycle()
 
-    if (startDestination == null) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            CircularProgressIndicator(color = FreeWhenColors.Olive)
-        }
-        return
-    }
+    Box(modifier = Modifier.fillMaxSize()) {
+        AtmosphereBackground()
 
-    val navController = rememberNavController()
-    val navigator = remember(navController) { ComposeNavigator(navController) }
-
-    CompositionLocalProvider(LocalNavigator provides navigator) {
-        NavHost(
-            navController = navController,
-            startDestination = startDestination!!,
-        ) {
-            buildAuthGraph()
-            composable(route = MainRoutes.Root.route) {
-                MainScreen()
+        if (startDestination == null) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator(color = FreeWhenColors.Olive)
             }
-            buildCalendarGraph()
+        } else {
+            val navController = rememberNavController()
+            val navigator = remember(navController) { ComposeNavigator(navController) }
+
+            CompositionLocalProvider(LocalNavigator provides navigator) {
+                NavHost(
+                    navController = navController,
+                    startDestination = startDestination!!,
+                ) {
+                    buildAuthGraph()
+                    composable(route = MainRoutes.Root.route) {
+                        MainScreen()
+                    }
+                    buildCalendarGraph()
+                }
+            }
         }
     }
 }

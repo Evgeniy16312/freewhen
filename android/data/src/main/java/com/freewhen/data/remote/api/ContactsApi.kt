@@ -6,7 +6,8 @@ import retrofit2.http.Body
 import retrofit2.http.POST
 
 /**
- * Синк хешей контактов. Пока сервер не подключён — репозиторий использует локальный stub.
+ * Синк хешей контактов с бэкендом.
+ * Локальный список строится из телефонной книги; matches обогащают найденных пользователей FreeWhen.
  */
 interface ContactsApi {
 
@@ -30,6 +31,7 @@ data class ContactsSyncResponseDto(
 data class ContactMatchDto(
     @Json(name = "user_id") val userId: String,
     @Json(name = "display_name") val displayName: String,
+    @Json(name = "phone_hash") val phoneHash: String? = null,
     @Json(name = "mutual") val mutual: Boolean = true,
     @Json(name = "today_hint") val todayHint: String? = null,
     @Json(name = "grant") val grant: String? = null,

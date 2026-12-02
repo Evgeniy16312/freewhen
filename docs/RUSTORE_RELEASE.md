@@ -2,7 +2,7 @@
 
 ## Цель
 
-Опубликовать FreeWhen как **бесплатное** Android-приложение в RuStore без встроенных покупок.
+Опубликовать MyTime как **бесплатное** Android-приложение в RuStore без встроенных покупок.
 
 ## Чеклист до загрузки
 
@@ -23,7 +23,7 @@
 
 ### Карточка приложения
 
-- [ ] Название: FreeWhen — занятость друзей
+- [ ] Название: MyTime: когда свободен
 - [ ] Короткое и полное описание (RU)
 - [ ] Иконка 512×512
 - [ ] Скриншоты основных экранов (мин. по требованиям RuStore)
@@ -34,7 +34,7 @@
 ### Правовые
 
 - [x] Текст политики: `docs/privacy.html` (+ [STORE_LISTING.md](STORE_LISTING.md))
-- [x] GitHub Pages: `https://evgeniy16312.github.io/freewhen/privacy.html`
+- [x] GitHub Pages: `https://evgeniy16312.github.io/MyTime/privacy.html`
 - [x] В приложении: вкладка «Ещё» → ссылка на политику
 - [x] Удаление аккаунта (локальный wipe + stub API)
 - [ ] Обоснование `READ_CONTACTS` и других permissions в консоли

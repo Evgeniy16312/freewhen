@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -38,6 +39,8 @@ import com.freewhen.feature.calendar.R
 import com.freewhen.feature.calendar.presentation.model.MonthDayUiModel
 import com.freewhen.navigation.NavRoutes
 import com.freewhen.ui.components.FreeWhenScaffold
+import com.freewhen.ui.components.FreeWhenTopBar
+import com.freewhen.ui.designsystem.FreeWhenBackIconButton
 import com.freewhen.ui.designsystem.FreeWhenColors
 import com.freewhen.ui.mvi.ObserveAsEvents
 import com.freewhen.ui.mvi.StatusState
@@ -84,21 +87,27 @@ fun MonthScreen(
         )
     }
 
-    FreeWhenScaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent) {
+    FreeWhenScaffold(
+        containerColor = Color.Transparent,
+        topBar = {
+            if (state.isViewer) {
+                FreeWhenTopBar(
+                    navigationIcon = {
+                        FreeWhenBackIconButton(onClick = handlers.onBack)
+                    },
+                    actions = null,
+                )
+            }
+        },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(androidx.compose.ui.graphics.Color.Transparent)
+                .background(Color.Transparent)
                 .padding(it)
                 .padding(Size.dp16),
             verticalArrangement = Arrangement.spacedBy(Size.dp12),
         ) {
-            if (state.isViewer) {
-                TextButton(onClick = handlers.onBack) {
-                    Text(stringResource(R.string.calendar_back), color = FreeWhenColors.Olive)
-                }
-            }
-
             Text(
                 text = state.screenTitle.ifBlank { stringResource(R.string.calendar_month_title) },
                 style = MaterialTheme.typography.headlineMedium,

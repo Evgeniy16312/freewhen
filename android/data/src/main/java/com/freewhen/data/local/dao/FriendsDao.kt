@@ -24,4 +24,7 @@ interface FriendsDao {
 
     @Query("DELETE FROM friends")
     suspend fun clear()
+
+    @Query("DELETE FROM friends WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<String>)
 }
