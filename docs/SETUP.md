@@ -59,4 +59,13 @@ gh repo view Evgeniy16312/freewhen
 
 ## Backend
 
-Появится в `backend/` на фазе 1. Пока клиент может работать на fake/local repository.
+Код: `backend/` (FastAPI + Postgres, Docker Compose).
+
+Прод-VPS (FirstByte, Москва):
+
+- API: `http://157.228.191.207/`
+- Health: `http://157.228.191.207/health`
+- Swagger: `http://157.228.191.207/docs`
+- На сервере: `/opt/freewhen/backend` → `docker compose up -d --build`
+
+Пока без HTTPS/домена. Клиент пока может работать на локальном repository; сеть подключим следующим шагом.

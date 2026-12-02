@@ -13,9 +13,10 @@ data class SettingsState(
     val displayName: String = "",
     val email: String = "",
     val isGuest: Boolean = false,
+    val avatarPath: String = "",
     val friendsCount: Int = 0,
     val freeTodayCount: Int = 0,
-    val requestsCount: Int = 0,
+    val busyTodayCount: Int = 0,
     val showDeleteConfirm: Boolean = false,
     val showEditProfile: Boolean = false,
     val editNameDraft: String = "",
@@ -39,6 +40,8 @@ sealed interface SettingsIntent : MviIntent {
     data object OnEditDismiss : SettingsIntent
     data object OnEditSave : SettingsIntent
     data class OnEditNameChanged(val value: String) : SettingsIntent
+    data class OnAvatarPicked(val uri: String) : SettingsIntent
+    data object OnAvatarClear : SettingsIntent
 }
 
 @Stable
@@ -48,11 +51,12 @@ sealed interface SettingsAction : MviAction {
         val displayName: String,
         val email: String,
         val isGuest: Boolean,
+        val avatarPath: String,
     ) : SettingsAction
     data class SetStats(
         val friendsCount: Int,
         val freeTodayCount: Int,
-        val requestsCount: Int,
+        val busyTodayCount: Int,
     ) : SettingsAction
     data object ShowDeleteConfirm : SettingsAction
     data object HideDeleteConfirm : SettingsAction
@@ -61,6 +65,7 @@ sealed interface SettingsAction : MviAction {
     data class SetEditNameDraft(val value: String) : SettingsAction
     data object SetDeleting : SettingsAction
     data object SetSavingProfile : SettingsAction
+    data object ClearStatus : SettingsAction
     data class SetError(val message: String) : SettingsAction
 }
 

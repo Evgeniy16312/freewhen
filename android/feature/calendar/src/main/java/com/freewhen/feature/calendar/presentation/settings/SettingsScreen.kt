@@ -1,7 +1,12 @@
 package com.freewhen.feature.calendar.presentation.settings
 
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,14 +17,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -31,11 +40,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.freewhen.core.navigationapi.LocalNavigator
@@ -47,6 +59,7 @@ import com.freewhen.ui.designsystem.ButtonContentLoader
 import com.freewhen.ui.designsystem.FreeWhenColors
 import com.freewhen.ui.mvi.ObserveAsEvents
 import com.freewhen.ui.mvi.StatusState
+import java.io.File
 
 @Composable
 fun ProfileScreen(
@@ -76,6 +89,14 @@ fun ProfileScreen(
         }
     }
 
+    val pickAvatar = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) {
+            viewModel.onIntent(SettingsIntent.OnAvatarPicked(uri.toString()))
+        }
+    }
+
     val handlers = remember(viewModel) {
         ProfileHandlers(
             onPrivacy = { viewModel.onIntent(SettingsIntent.OnOpenPrivacy) },
@@ -85,6 +106,12 @@ fun ProfileScreen(
             onDismissEdit = { viewModel.onIntent(SettingsIntent.OnEditDismiss) },
             onSaveEdit = { viewModel.onIntent(SettingsIntent.OnEditSave) },
             onEditName = { viewModel.onIntent(SettingsIntent.OnEditNameChanged(it)) },
+            onPickAvatar = {
+                pickAvatar.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
+                )
+            },
+            onClearAvatar = { viewModel.onIntent(SettingsIntent.OnAvatarClear) },
         )
     }
 
@@ -98,20 +125,11 @@ fun ProfileScreen(
         verticalArrangement = Arrangement.spacedBy(Size.dp12),
     ) {
         Spacer(modifier = Modifier.height(Size.dp8))
-        Box(
-            modifier = Modifier
-                .size(88.dp)
-                .clip(CircleShape)
-                .background(FreeWhenColors.OliveMuted),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = state.avatarLetter,
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = FreeWhenColors.Olive,
-            )
-        }
+        ProfileAvatar(
+            avatarPath = state.avatarPath,
+            letter = state.avatarLetter,
+            onClick = handlers.onPickAvatar,
+        )
         Text(
             text = state.displayName.ifBlank { stringResource(R.string.profile_name_placeholder) },
             style = MaterialTheme.typography.headlineSmall,
@@ -147,8 +165,8 @@ fun ProfileScreen(
                 modifier = Modifier.weight(1f),
             )
             StatCard(
-                value = state.requestsCount.toString(),
-                label = stringResource(R.string.profile_stat_requests),
+                value = state.busyTodayCount.toString(),
+                label = stringResource(R.string.profile_stat_busy),
                 modifier = Modifier.weight(1f),
             )
         }
@@ -204,7 +222,36 @@ fun ProfileScreen(
                 Text(stringResource(R.string.profile_edit_title), color = FreeWhenColors.Ink)
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(Size.dp8)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(Size.dp8),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    ProfileAvatar(
+                        avatarPath = state.avatarPath,
+                        letter = state.avatarLetter,
+                        onClick = handlers.onPickAvatar,
+                        size = 72.dp,
+                    )
+                    TextButton(
+                        onClick = handlers.onPickAvatar,
+                        enabled = !saving,
+                    ) {
+                        Text(
+                            stringResource(R.string.profile_avatar_change),
+                            color = FreeWhenColors.Olive,
+                        )
+                    }
+                    if (state.avatarPath.isNotBlank()) {
+                        TextButton(
+                            onClick = handlers.onClearAvatar,
+                            enabled = !saving,
+                        ) {
+                            Text(
+                                stringResource(R.string.profile_avatar_remove),
+                                color = FreeWhenColors.Danger,
+                            )
+                        }
+                    }
                     OutlinedTextField(
                         value = state.editNameDraft,
                         onValueChange = handlers.onEditName,
@@ -295,6 +342,69 @@ fun ProfileScreen(
 }
 
 @Composable
+private fun ProfileAvatar(
+    avatarPath: String,
+    letter: String,
+    onClick: () -> Unit,
+    size: Dp = 88.dp,
+) {
+    val bitmap = remember(avatarPath) {
+        if (avatarPath.isBlank()) {
+            null
+        } else {
+            runCatching {
+                val file = File(avatarPath)
+                if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
+            }.getOrNull()
+        }
+    }
+    Box(
+        contentAlignment = Alignment.BottomEnd,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(size)
+                .clip(CircleShape)
+                .background(FreeWhenColors.OliveMuted)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap.asImageBitmap(),
+                    contentDescription = stringResource(R.string.profile_avatar_cd),
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Text(
+                    text = letter,
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = FreeWhenColors.Olive,
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .offset(x = (-2).dp, y = (-2).dp)
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(FreeWhenColors.Olive)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.PhotoCamera,
+                contentDescription = stringResource(R.string.profile_avatar_cd),
+                tint = FreeWhenColors.Surface,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun StatCard(
     value: String,
     label: String,
@@ -318,7 +428,7 @@ private fun StatCard(
             style = MaterialTheme.typography.labelSmall,
             color = FreeWhenColors.Ink.copy(alpha = 0.55f),
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }
@@ -359,4 +469,6 @@ private data class ProfileHandlers(
     val onDismissEdit: () -> Unit,
     val onSaveEdit: () -> Unit,
     val onEditName: (String) -> Unit,
+    val onPickAvatar: () -> Unit,
+    val onClearAvatar: () -> Unit,
 )

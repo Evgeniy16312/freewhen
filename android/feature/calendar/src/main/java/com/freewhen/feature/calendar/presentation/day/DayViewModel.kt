@@ -34,6 +34,7 @@ class DayViewModel @Inject constructor(
         delegate.load(
             date = LocalDate.parse(dateIso),
             isViewer = friendId != null,
+            friendId = friendId,
             friendName = friendName,
             grant = grant,
         )

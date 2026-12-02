@@ -15,8 +15,6 @@ import com.freewhen.domain.friends.model.Friend
 import com.freewhen.domain.friends.repository.FriendsRepository
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -26,11 +24,8 @@ class FriendsRepositoryImpl @Inject constructor(
     private val contactsApi: ContactsApi,
 ) : FriendsRepository {
 
-    private val purgeMutex = Mutex()
-    private var mockPurged = false
-
     override fun observeFriends(): FlowBaseErrorWrapper<List<Friend>> = flow {
-        purgeLegacyMockFriends()
+        refreshServerFriends()
         friendsDao.observeFriends()
             .map { list -> Either.Right(list.map(::toDomain)) }
             .collect { emit(it) }
@@ -39,7 +34,6 @@ class FriendsRepositoryImpl @Inject constructor(
     override fun syncFromDeviceContacts(
         contacts: List<DeviceContact>,
     ): FlowBaseErrorWrapper<List<Friend>> = flow {
-        purgeLegacyMockFriends()
         val uniqueContacts = contacts.distinctBy {
             ContactHasher.normalizePhone(it.phoneNumber)
         }
@@ -62,7 +56,7 @@ class FriendsRepositoryImpl @Inject constructor(
                     todayHint = match.todayHint?.takeIf { it.isNotBlank() }
                         ?: sourceHint(contact),
                     grant = match.grant
-                        ?.let { runCatching { FriendGrant.valueOf(it) }.getOrNull() }
+                        ?.let { runCatching { FriendGrant.valueOf(it.uppercase()) }.getOrNull() }
                         ?.name
                         ?: FriendGrant.FULL.name,
                     mutual = match.mutual,
@@ -87,8 +81,31 @@ class FriendsRepositoryImpl @Inject constructor(
     }
 
     override fun getFriend(friendId: String): FlowBaseErrorWrapper<Friend?> = flow {
-        purgeLegacyMockFriends()
         emit(Either.Right(friendsDao.getFriend(friendId)?.let(::toDomain)))
+    }
+
+    private suspend fun refreshServerFriends() {
+        val remote = runCatching { contactsApi.listFriends().friends }.getOrNull() ?: return
+        if (remote.isEmpty()) {
+            friendsDao.deleteByIds(LEGACY_MOCK_IDS)
+            return
+        }
+        val entities = remote.map { match ->
+            FriendEntity(
+                id = match.userId,
+                displayName = match.displayName,
+                phoneHash = match.phoneHash.orEmpty(),
+                todayHint = match.todayHint.orEmpty(),
+                grant = match.grant
+                    ?.let { runCatching { FriendGrant.valueOf(it.uppercase()) }.getOrNull() }
+                    ?.name
+                    ?: FriendGrant.NONE.name,
+                mutual = match.mutual,
+            )
+        }
+        // Keep local-only contacts; replace server friends by id upsert.
+        friendsDao.upsertAll(entities)
+        friendsDao.deleteByIds(LEGACY_MOCK_IDS)
     }
 
     private suspend fun fetchServerMatches(hashes: List<String>): List<ContactMatchDto> {
@@ -96,15 +113,6 @@ class FriendsRepositoryImpl @Inject constructor(
         return runCatching {
             contactsApi.syncContacts(ContactsSyncRequestDto(hashes = hashes)).matches
         }.getOrDefault(emptyList())
-    }
-
-    private suspend fun purgeLegacyMockFriends() {
-        if (mockPurged) return
-        purgeMutex.withLock {
-            if (mockPurged) return
-            friendsDao.deleteByIds(LEGACY_MOCK_IDS)
-            mockPurged = true
-        }
     }
 
     private fun sourceHint(contact: DeviceContact): String =

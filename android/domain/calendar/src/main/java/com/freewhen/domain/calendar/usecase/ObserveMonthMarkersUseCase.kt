@@ -15,6 +15,7 @@ data class ObserveMonthMarkersParams(
     val month: YearMonth,
     val asViewer: Boolean = false,
     val grant: FriendGrant = FriendGrant.FULL,
+    val ownerUserId: String? = null,
 )
 
 class ObserveMonthMarkersUseCaseImpl @Inject constructor(
@@ -25,5 +26,6 @@ class ObserveMonthMarkersUseCaseImpl @Inject constructor(
             month = params.month,
             asViewer = params.asViewer,
             grant = params.grant,
+            ownerUserId = params.ownerUserId,
         )
 }

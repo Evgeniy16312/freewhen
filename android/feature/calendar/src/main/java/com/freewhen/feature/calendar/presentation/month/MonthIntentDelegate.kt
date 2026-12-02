@@ -65,6 +65,7 @@ class MonthIntentDelegate @Inject constructor(
                     month = month,
                     asViewer = asViewer,
                     grant = grant,
+                    ownerUserId = friendId,
                 ),
             ).collectEither(
                 onStart = { onAction(MonthAction.SetLoading) },

@@ -23,7 +23,7 @@ import com.freewhen.data.local.entity.SlotEntity
         MeetingParticipantEntity::class,
         NotificationEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class FreeWhenDatabase : RoomDatabase() {

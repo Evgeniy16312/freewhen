@@ -1,86 +1,320 @@
-# API draft (черновик)
+# FreeWhen API v1 (контракт для МП)
 
-Base URL: `https://api.freewhen.app/v1` (позже)
+Base URL (сейчас): `http://157.228.191.207/v1`  
+Позже: `https://api.freewhen.app/v1`
 
-Auth: `Authorization: Bearer <access_token>`
+- Auth: `Authorization: Bearer <access_token>`
+- JSON: **snake_case**
+- Время: ISO-8601 UTC (`2026-12-02T15:00:00Z`)
+- День: `YYYY-MM-DD`
+- Ошибки: `{ "detail": "..." }` или `{ "detail": [ { "loc", "msg", "type" } ] }`
 
-## Auth
+Источник истины для ресурсов — **event** (бывший «слот»).  
+Месяц/день МП собирает из `GET .../events?from&to` (+ day notes).
 
-### `POST /auth/google`
+---
 
+## Enums
+
+| Поле | Значения |
+|------|----------|
+| `occupancy` | `free` \| `busy` \| `meeting` |
+| `visibility` (события) | `friends` \| `free_busy` \| `private` |
+| `grant` (друга) | `full` \| `free_busy` \| `none` |
+| `proposal.status` | `proposed` \| `confirmed` \| `declined` |
+| `comment.target_type` | `event` \| `day` |
+
+Правило приватности: чужой календарь только при **mutual** + `grant != none`.  
+При `grant=free_busy` или `visibility=free_busy` — без `title`/`note`, без тредов private.  
+`private` → для друга как busy без деталей (или скрыто — сервер отдаёт busy без текста).
+
+---
+
+## 1. Auth
+
+### `POST /v1/auth/google`
 ```json
-{ "idToken": "<Google ID token>" }
+{ "id_token": "<Google ID token>" }
 ```
-
-Ответ: `{ "accessToken", "refreshToken", "user": { "email", "displayName" } }`
-
-Клиент сейчас сохраняет сессию локально после Credential Manager; обмен `idToken` на серверные токены — когда появится backend.
-
-Вход только по почте/соц.аккаунту (Google сейчас, VK позже). OTP по телефону не используем.
-
-## Contacts
-
-### `POST /contacts/sync`
-
-```json
-{ "hashes": ["abc...", "def..."] }
-```
-
-Ответ: список матчей `{ "userId", "displayName", "avatarUrl?", "mutual": true }`
-
-## Visibility
-
-### `PUT /visibility/default`
-
-```json
-{ "level": "free_busy" }
-```
-
-### `PUT /visibility/grants/{viewerId}`
-
-```json
-{ "level": "full" | "free_busy" | "none" }
-```
-
-## Events
-
-### `GET /me/events?from=&to=`
-
-### `POST /me/events`
-
+Ответ:
 ```json
 {
-  "startAt": "2026-11-27T16:00:00Z",
-  "endAt": "2026-11-27T18:00:00Z",
-  "status": "free",
-  "visibility": "public_to_friends",
-  "title": "Свободен",
-  "note": "можно центр"
+  "access_token": "...",
+  "refresh_token": "...",
+  "user": {
+    "id": "uuid",
+    "email": "a@b.c",
+    "display_name": "Женя",
+    "avatar_url": "",
+    "is_guest": false
+  }
 }
 ```
 
-### `GET /users/{userId}/events?from=&to=`
-
-Только при наличии grant; поля зависят от уровня видимости.
-
-## Comments
-
-### `GET /events/{eventId}/comments`
-
-### `POST /events/{eventId}/comments`
-
+### `POST /v1/auth/refresh`
 ```json
-{ "body": "давай в 19:30", "privateThread": false }
+{ "refresh_token": "..." }
+```
+→ тот же shape, что у google (новая пара токенов).
+
+### `POST /v1/auth/logout`
+Bearer + опционально `{ "refresh_token": "..." }` → `204`.
+
+### `POST /v1/auth/dev` (временно, для стенда)
+```json
+{ "email": "dev@example.com", "display_name": "Dev" }
 ```
 
-### `POST /events/{eventId}/confirm` / `decline`
+---
 
-Владелец подтверждает предложение (из комментария или отдельной сущности proposal — уточним в реализации).
+## 2. Profile
 
-## Notifications
+### `GET /v1/me` → user
 
-### `GET /notifications`
+### `PATCH /v1/me`
+```json
+{ "display_name": "Женя", "avatar_url": "https://..." }
+```
 
-### `POST /notifications/read`
+### `DELETE /v1/me` → полное удаление аккаунта и данных → `204`
 
-Черновик будет уточняться в фазе 1–3.
+---
+
+## 3. Contacts & friends
+
+### `POST /v1/contacts/sync`
+На сервер **только хеши** (SHA-256 + pepper на клиенте/сервере — см. PRIVACY_MODEL).
+```json
+{ "hashes": ["abc...", "def..."] }
+```
+Ответ:
+```json
+{
+  "matches": [
+    {
+      "user_id": "uuid",
+      "display_name": "Анна",
+      "avatar_url": "",
+      "phone_hash": "abc...",
+      "mutual": true,
+      "grant": "full",
+      "today_hint": "free"
+    }
+  ]
+}
+```
+`today_hint`: `free` \| `busy` \| `unknown` \| `null`.
+
+### `GET /v1/friends`
+Список mutual-контактов (тот же item, что match, без обязательного `phone_hash`).
+
+### `PUT /v1/visibility/default`
+```json
+{ "level": "free_busy" }
+```
+`level`: `full` \| `free_busy` \| `none` — дефолт для новых друзей.
+
+### `PUT /v1/visibility/grants/{user_id}`
+```json
+{ "level": "full" }
+```
+
+---
+
+## 4. Events (ядро календаря)
+
+### `GET /v1/me/events?from=&to=`
+Интервал обязателен (`from`/`to` — UTC datetime или date).  
+Ответ: `{ "events": [ Event ] }`
+
+**Event**
+```json
+{
+  "id": "uuid",
+  "owner_id": "uuid",
+  "start_at": "2026-12-02T15:00:00Z",
+  "end_at": "2026-12-02T16:30:00Z",
+  "occupancy": "free",
+  "visibility": "friends",
+  "title": "Свободен",
+  "note": "можно центр",
+  "created_at": "...",
+  "updated_at": "..."
+}
+```
+
+### `POST /v1/me/events`
+Тело без `id` / `owner_id` — как поля Event выше (обязательны `start_at`, `end_at`, `occupancy`).
+
+### `PATCH /v1/me/events/{event_id}`
+Частичное обновление тех же полей.
+
+### `DELETE /v1/me/events/{event_id}` → `204`
+
+### `GET /v1/users/{user_id}/events?from=&to=`
+Чужие события с учётом grant + visibility (поля могут быть урезаны).
+
+---
+
+## 5. Day notes
+
+Заметка на день — не event.
+
+### `GET /v1/me/days?from=&to=`
+```json
+{
+  "days": [
+    { "date": "2026-12-02", "note": "вечером свободен" }
+  ]
+}
+```
+Пустые заметки можно не отдавать.
+
+### `PUT /v1/me/days/{date}/note`
+```json
+{ "note": "вечером свободен" }
+```
+→ `{ "date", "note" }`  
+Пустая строка = очистить.
+
+### `GET /v1/users/{user_id}/days?from=&to=`
+Только при `grant=full` (иначе `note` пустой / дни без note).
+
+---
+
+## 6. Comments & proposals
+
+### `GET /v1/comments?target_type=&target_key=`
+- `target_type=event`, `target_key=<event_id>`
+- `target_type=day`, `target_key=<YYYY-MM-DD>` (+ опционально `owner_id` для чужого дня)
+
+```json
+{
+  "comments": [
+    {
+      "id": "uuid",
+      "target_type": "event",
+      "target_key": "uuid",
+      "author_id": "uuid",
+      "author_name": "Анна",
+      "body": "давай в 19:30",
+      "created_at": "...",
+      "is_mine": false
+    }
+  ]
+}
+```
+
+### `POST /v1/comments`
+```json
+{
+  "target_type": "event",
+  "target_key": "uuid",
+  "body": "давай в 19:30",
+  "as_proposal": true
+}
+```
+- На `occupancy=free` + `as_proposal=true` → создаётся **proposal** (`proposed`).
+- Иначе обычный комментарий.
+
+### Proposals
+
+### `GET /v1/me/proposals?status=proposed`
+(лента входящих предложений по своим FREE-событиям)
+
+### `POST /v1/proposals/{proposal_id}/confirm`
+Владелец FREE-события → событие становится `meeting`, proposal `confirmed`.
+
+### `POST /v1/proposals/{proposal_id}/decline`
+→ `declined`.
+
+**Proposal**
+```json
+{
+  "id": "uuid",
+  "event_id": "uuid",
+  "comment_id": "uuid",
+  "author_id": "uuid",
+  "author_name": "Анна",
+  "body": "давай в 19:30",
+  "status": "proposed",
+  "created_at": "..."
+}
+```
+
+### `POST /v1/events/{event_id}/join`
+Только для `occupancy=meeting` → участник.
+```json
+{
+  "id": "uuid",
+  "event_id": "uuid",
+  "display_name": "Женя",
+  "joined_at": "...",
+  "is_me": true
+}
+```
+
+### `GET /v1/events/{event_id}/participants`
+Список участников meeting.
+
+---
+
+## 7. Notifications
+
+### `GET /v1/notifications?unread_only=false`
+```json
+{
+  "notifications": [
+    {
+      "id": "uuid",
+      "type": "proposal_created",
+      "payload": { "proposal_id": "...", "event_id": "..." },
+      "is_read": false,
+      "created_at": "..."
+    }
+  ]
+}
+```
+
+Типы (минимум): `proposal_created`, `proposal_confirmed`, `proposal_declined`, `comment_created`, `meeting_joined`.
+
+### `POST /v1/notifications/read`
+```json
+{ "ids": ["uuid"] }
+```
+Пустой `ids` = прочитать все → `{ "updated": 3 }`.
+
+---
+
+## 8. Health (без auth)
+
+### `GET /health` → `{ "status", "env", "db" }`
+
+---
+
+## Маппинг со старого клиентского `CalendarApi`
+
+| Было | Стало |
+|------|--------|
+| `GET /v1/calendar/month` | `GET /v1/me/events?from&to` + `GET /v1/me/days?from&to` (клиент группирует) |
+| `GET /v1/calendar/days/{date}` | events за день + day note + comments |
+| `POST /v1/calendar/slots` | `POST /v1/me/events` |
+| `DELETE /v1/calendar/slots/{id}` | `DELETE /v1/me/events/{id}` |
+| `PUT /v1/calendar/days/{date}/note` | `PUT /v1/me/days/{date}/note` |
+| `GET/POST .../comments` (calendar) | `GET/POST /v1/comments` |
+| `.../proposals/{id}/confirm\|decline` | то же под `/v1/proposals/...` |
+| `POST .../meetings/join` | `POST /v1/events/{id}/join` |
+| чужой месяц/день | `GET /v1/users/{id}/events` (+ days) |
+
+---
+
+## Порядок реализации на бэке
+
+1. Auth (google stub + refresh + me + delete)  
+2. Events CRUD + days notes  
+3. Contacts sync + friends + grants  
+4. Comments + proposals + join  
+5. Notifications  
+6. Подключить Android Retrofit под этот контракт  
+
+Dev-стенд уже живёт на VPS; ручки ниже `/v1` будем наращивать по этому файлу.

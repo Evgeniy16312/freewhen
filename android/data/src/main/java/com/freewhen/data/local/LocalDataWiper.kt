@@ -6,12 +6,12 @@ import javax.inject.Singleton
 @Singleton
 class LocalDataWiper @Inject constructor(
     private val database: FreeWhenDatabase,
-    private val calendarLocalDataSource: CalendarLocalDataSource,
     private val authSessionStore: AuthSessionStore,
+    private val avatarFileStore: AvatarFileStore,
 ) {
     suspend fun wipeAll() {
         database.clearAllTables()
-        calendarLocalDataSource.resetSeedFlag()
+        avatarFileStore.deleteAll()
         authSessionStore.clear()
     }
 }

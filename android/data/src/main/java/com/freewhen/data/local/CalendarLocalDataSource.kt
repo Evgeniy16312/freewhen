@@ -8,7 +8,6 @@ import com.freewhen.data.local.entity.MeetingParticipantEntity
 import com.freewhen.data.local.entity.NotificationEntity
 import com.freewhen.data.local.entity.ProposalEntity
 import com.freewhen.data.local.mapper.CalendarLocalMapper
-import com.freewhen.data.notify.LocalNotificationPoster
 import com.freewhen.domain.calendar.model.AppNotification
 import com.freewhen.domain.calendar.model.CalendarEvent
 import com.freewhen.domain.calendar.model.Comment
@@ -26,14 +25,10 @@ import com.freewhen.domain.calendar.repository.SlotThreadSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
-import java.util.UUID
-import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -41,43 +36,19 @@ import javax.inject.Singleton
 class CalendarLocalDataSource @Inject constructor(
     private val dao: CalendarDao,
     private val proposalDao: ProposalDao,
-    private val notifications: LocalNotificationPoster,
 ) {
     private val zone = ZoneId.systemDefault()
-    private val seedMutex = Mutex()
-    private var seeded = false
-    private val notifyId = AtomicInteger(1000)
-
-    suspend fun ensureSeeded() {
-        if (seeded) return
-        seedMutex.withLock {
-            if (seeded) return
-            if (dao.slotCount() == 0) {
-                dao.upsertSlots(CalendarSeedData.slots())
-                dao.upsertComments(CalendarSeedData.comments())
-                CalendarSeedData.notes().forEach { dao.upsertNote(it) }
-            }
-            if (proposalDao.proposalCount() == 0) {
-                proposalDao.upsertProposals(CalendarSeedData.proposals())
-                proposalDao.upsertNotifications(CalendarSeedData.notifications())
-            }
-            seeded = true
-        }
-    }
-
-    suspend fun resetSeedFlag() {
-        seedMutex.withLock { seeded = false }
-    }
 
     fun observeSlotsBetween(
+        ownerId: String,
         from: Instant,
         to: Instant,
     ): Flow<List<CalendarEvent>> =
-        dao.observeSlotsBetween(from.toEpochMilli(), to.toEpochMilli())
+        dao.observeSlotsBetween(ownerId, from.toEpochMilli(), to.toEpochMilli())
             .map { list -> list.map(CalendarLocalMapper::toDomain) }
 
-    fun observeNote(day: LocalDate): Flow<String> =
-        dao.observeNote(CalendarLocalMapper.dateIso(day)).map { it?.note.orEmpty() }
+    fun observeNote(ownerId: String, day: LocalDate): Flow<String> =
+        dao.observeNote(ownerId, CalendarLocalMapper.dateIso(day)).map { it?.note.orEmpty() }
 
     fun observeAllComments(): Flow<List<Comment>> =
         dao.observeAllComments().map { list -> list.map(CalendarLocalMapper::toDomain) }
@@ -88,6 +59,7 @@ class CalendarLocalDataSource @Inject constructor(
     }
 
     fun observeMonthMarkers(
+        ownerId: String,
         month: YearMonth,
         asViewer: Boolean,
         grant: FriendGrant,
@@ -95,7 +67,7 @@ class CalendarLocalDataSource @Inject constructor(
         val from = month.atDay(1).atStartOfDay(zone).toInstant()
         val to = month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant()
         return combine(
-            observeSlotsBetween(from, to),
+            observeSlotsBetween(ownerId, from, to),
             observeAllComments(),
         ) { events, comments ->
             val projected = events.mapNotNull { event ->
@@ -106,6 +78,7 @@ class CalendarLocalDataSource @Inject constructor(
     }
 
     fun observeDaySnapshot(
+        ownerId: String,
         day: LocalDate,
         asViewer: Boolean,
         grant: FriendGrant,
@@ -113,8 +86,8 @@ class CalendarLocalDataSource @Inject constructor(
         val dayStart = day.atStartOfDay(zone).toInstant()
         val dayEnd = day.plusDays(1).atStartOfDay(zone).toInstant()
         return combine(
-            observeSlotsBetween(dayStart, dayEnd),
-            observeNote(day),
+            observeSlotsBetween(ownerId, dayStart, dayEnd),
+            observeNote(ownerId, day),
             observeAllComments(),
             proposalDao.observeAllProposals(),
             proposalDao.observeAllParticipants(),
@@ -177,13 +150,13 @@ class CalendarLocalDataSource @Inject constructor(
             observeComments(CommentTarget.Slot(slotId)),
             proposalDao.observeProposalsForSlot(slotId),
             proposalDao.observeParticipants(slotId),
-            dao.observeAllSlots(),
-        ) { comments, proposals, participants, slots ->
+            dao.observeSlot(slotId),
+        ) { comments, proposals, participants, slot ->
             SlotThreadSnapshot(
                 comments = comments,
                 proposals = proposals.map(::toProposalDomain),
                 participants = participants.map(::toParticipantDomain),
-                slot = slots.find { it.id == slotId }?.let(CalendarLocalMapper::toDomain),
+                slot = slot?.let(CalendarLocalMapper::toDomain),
             )
         }
 
@@ -201,179 +174,103 @@ class CalendarLocalDataSource @Inject constructor(
         }
 
     suspend fun setNote(
+        ownerId: String,
         day: LocalDate,
         note: String,
     ) {
         val dateIso = CalendarLocalMapper.dateIso(day)
         if (note.isBlank()) {
-            dao.deleteNote(dateIso)
+            dao.deleteNote(ownerId, dateIso)
         } else {
-            dao.upsertNote(DayNoteEntity(dateIso = dateIso, note = note.trim()))
+            dao.upsertNote(
+                DayNoteEntity(
+                    ownerId = ownerId,
+                    dateIso = dateIso,
+                    note = note.trim(),
+                ),
+            )
         }
     }
 
-    suspend fun addEvent(
-        startAt: Instant,
-        endAt: Instant,
-        occupancy: EventOccupancy,
-        title: String?,
-        note: String?,
-        visibility: SlotVisibility,
-    ): CalendarEvent {
-        val event = CalendarEvent(
-            id = UUID.randomUUID().toString(),
-            startAt = startAt,
-            endAt = endAt,
-            occupancy = occupancy,
-            title = title,
-            note = note,
-            visibility = visibility,
-        )
-        dao.upsertSlot(CalendarLocalMapper.toEntity(event))
-        return event
+    suspend fun replaceOwnerEvents(ownerId: String, events: List<CalendarEvent>) {
+        dao.deleteSlotsForOwner(ownerId)
+        if (events.isNotEmpty()) {
+            dao.upsertSlots(events.map { CalendarLocalMapper.toEntity(it, ownerId) })
+        }
+    }
+
+    suspend fun replaceOwnerNotes(ownerId: String, notes: Map<LocalDate, String>) {
+        dao.deleteNotesForOwner(ownerId)
+        notes.forEach { (day, note) ->
+            if (note.isNotBlank()) {
+                setNote(ownerId, day, note)
+            }
+        }
+    }
+
+    suspend fun upsertEvent(ownerId: String, event: CalendarEvent) {
+        dao.upsertSlot(CalendarLocalMapper.toEntity(event, ownerId))
     }
 
     suspend fun removeEvent(eventId: String): Boolean {
         val deleted = dao.deleteSlot(eventId)
         if (deleted > 0) {
             dao.deleteCommentsForTarget(CommentEntity.TARGET_SLOT, eventId)
+            proposalDao.deleteProposalsForSlot(eventId)
+            proposalDao.deleteParticipantsForSlot(eventId)
         }
         return deleted > 0
     }
 
-    suspend fun addComment(
-        target: CommentTarget,
-        body: String,
-    ): Comment {
-        val comment = Comment(
-            id = UUID.randomUUID().toString(),
-            target = target,
-            authorName = "Вы",
-            body = body.trim(),
-            createdAt = Instant.now(),
-            isMine = true,
-        )
+    suspend fun replaceComments(target: CommentTarget, comments: List<Comment>) {
+        val (type, key) = CalendarLocalMapper.targetParts(target)
+        dao.deleteCommentsForTarget(type, key)
+        if (comments.isNotEmpty()) {
+            dao.upsertComments(comments.map(CalendarLocalMapper::toEntity))
+        }
+    }
+
+    suspend fun upsertComment(comment: Comment) {
         dao.upsertComment(CalendarLocalMapper.toEntity(comment))
-        if (target is CommentTarget.Slot) {
-            val slot = dao.getSlot(target.slotId)?.let(CalendarLocalMapper::toDomain)
-            if (slot?.occupancy == EventOccupancy.FREE) {
-                val proposal = ProposalEntity(
-                    id = UUID.randomUUID().toString(),
-                    slotId = target.slotId,
-                    commentId = comment.id,
-                    authorName = comment.authorName,
-                    body = comment.body,
-                    status = ProposalStatus.PROPOSED.name,
-                    createdAtEpochMs = comment.createdAt.toEpochMilli(),
-                )
-                proposalDao.upsertProposal(proposal)
-                pushInApp(
-                    title = "Новое предложение",
-                    body = "${comment.authorName}: ${comment.body}",
-                )
-            }
-        }
-        return comment
     }
 
-    suspend fun confirmProposal(proposalId: String): SlotProposal {
-        val entity = proposalDao.getProposal(proposalId)
-            ?: error("Proposal not found")
-        val confirmed = entity.copy(status = ProposalStatus.CONFIRMED.name)
-        proposalDao.upsertProposal(confirmed)
-        val slot = dao.getSlot(entity.slotId) ?: error("Slot not found")
-        dao.upsertSlot(
-            slot.copy(
-                occupancy = EventOccupancy.MEETING.name,
-                title = "Встреча",
-                note = entity.body,
-            ),
-        )
-        proposalDao.upsertParticipant(
-            MeetingParticipantEntity(
-                id = UUID.randomUUID().toString(),
-                slotId = entity.slotId,
-                displayName = "Вы",
-                joinedAtEpochMs = Instant.now().toEpochMilli(),
-                isMe = true,
-            ),
-        )
-        proposalDao.upsertParticipant(
-            MeetingParticipantEntity(
-                id = UUID.randomUUID().toString(),
-                slotId = entity.slotId,
-                displayName = entity.authorName,
-                joinedAtEpochMs = Instant.now().toEpochMilli(),
-                isMe = false,
-            ),
-        )
-        pushInApp(
-            title = "Встреча подтверждена",
-            body = "${entity.authorName}: ${entity.body}",
-        )
-        return toProposalDomain(confirmed)
+    suspend fun replaceProposalsForSlot(slotId: String, proposals: List<ProposalEntity>) {
+        proposalDao.deleteProposalsForSlot(slotId)
+        if (proposals.isNotEmpty()) {
+            proposalDao.upsertProposals(proposals)
+        }
     }
 
-    suspend fun declineProposal(proposalId: String): SlotProposal {
-        val entity = proposalDao.getProposal(proposalId)
-            ?: error("Proposal not found")
-        val declined = entity.copy(status = ProposalStatus.DECLINED.name)
-        proposalDao.upsertProposal(declined)
-        pushInApp(
-            title = "Предложение отклонено",
-            body = entity.body,
-        )
-        return toProposalDomain(declined)
+    suspend fun upsertProposal(entity: ProposalEntity) {
+        proposalDao.upsertProposal(entity)
     }
 
-    suspend fun joinMeeting(slotId: String): MeetingParticipant {
-        val slot = dao.getSlot(slotId)?.let(CalendarLocalMapper::toDomain)
-            ?: error("Slot not found")
-        if (slot.occupancy != EventOccupancy.MEETING) {
-            error("Join only for confirmed meetings")
+    suspend fun replaceParticipantsForSlot(slotId: String, participants: List<MeetingParticipantEntity>) {
+        proposalDao.deleteParticipantsForSlot(slotId)
+        if (participants.isNotEmpty()) {
+            proposalDao.upsertParticipants(participants)
         }
-        proposalDao.getMyParticipation(slotId)?.let { existing ->
-            return toParticipantDomain(existing)
+    }
+
+    suspend fun upsertParticipant(entity: MeetingParticipantEntity) {
+        proposalDao.upsertParticipant(entity)
+    }
+
+    suspend fun replaceNotifications(notifications: List<NotificationEntity>) {
+        proposalDao.deleteAllNotifications()
+        if (notifications.isNotEmpty()) {
+            proposalDao.upsertNotifications(notifications)
         }
-        val participant = MeetingParticipantEntity(
-            id = UUID.randomUUID().toString(),
-            slotId = slotId,
-            displayName = "Вы",
-            joinedAtEpochMs = Instant.now().toEpochMilli(),
-            isMe = true,
-        )
-        proposalDao.upsertParticipant(participant)
-        pushInApp(
-            title = "Вы присоединились",
-            body = slot.title ?: "Встреча",
-        )
-        return toParticipantDomain(participant)
     }
 
     suspend fun markNotificationsRead() {
         proposalDao.markAllRead()
     }
 
-    private suspend fun pushInApp(
-        title: String,
-        body: String,
-    ) {
-        val entity = NotificationEntity(
-            id = UUID.randomUUID().toString(),
-            title = title,
-            body = body,
-            createdAtEpochMs = Instant.now().toEpochMilli(),
-            isRead = false,
-        )
-        proposalDao.upsertNotification(entity)
-        notifications.post(
-            id = notifyId.incrementAndGet(),
-            title = title,
-            body = body,
-        )
-    }
+    suspend fun getSlot(slotId: String): CalendarEvent? =
+        dao.getSlot(slotId)?.let(CalendarLocalMapper::toDomain)
 
-    private fun toProposalDomain(entity: ProposalEntity): SlotProposal =
+    fun toProposalDomain(entity: ProposalEntity): SlotProposal =
         SlotProposal(
             id = entity.id,
             slotId = entity.slotId,
@@ -385,7 +282,7 @@ class CalendarLocalDataSource @Inject constructor(
             createdAt = Instant.ofEpochMilli(entity.createdAtEpochMs),
         )
 
-    private fun toParticipantDomain(entity: MeetingParticipantEntity): MeetingParticipant =
+    fun toParticipantDomain(entity: MeetingParticipantEntity): MeetingParticipant =
         MeetingParticipant(
             id = entity.id,
             slotId = entity.slotId,

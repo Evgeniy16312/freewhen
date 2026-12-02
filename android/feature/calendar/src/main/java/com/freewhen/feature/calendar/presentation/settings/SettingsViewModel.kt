@@ -33,6 +33,8 @@ class SettingsViewModel @Inject constructor(
             SettingsIntent.OnEditDismiss -> delegate.dismissEdit()
             SettingsIntent.OnEditSave -> delegate.saveEdit(viewState.editNameDraft)
             is SettingsIntent.OnEditNameChanged -> delegate.setEditName(intent.value)
+            is SettingsIntent.OnAvatarPicked -> delegate.saveAvatar(intent.uri)
+            SettingsIntent.OnAvatarClear -> delegate.clearAvatar()
         }
     }
 }

@@ -16,9 +16,10 @@ object CalendarLocalMapper {
 
     private val dateFormatter = DateTimeFormatter.ISO_LOCAL_DATE
 
-    fun toEntity(event: CalendarEvent): SlotEntity =
+    fun toEntity(event: CalendarEvent, ownerId: String): SlotEntity =
         SlotEntity(
             id = event.id,
+            ownerId = ownerId,
             startAtEpochMs = event.startAt.toEpochMilli(),
             endAtEpochMs = event.endAt.toEpochMilli(),
             occupancy = event.occupancy.name,
@@ -40,10 +41,12 @@ object CalendarLocalMapper {
         )
 
     fun toEntity(
+        ownerId: String,
         date: LocalDate,
         note: String,
     ): DayNoteEntity =
         DayNoteEntity(
+            ownerId = ownerId,
             dateIso = date.format(dateFormatter),
             note = note,
         )

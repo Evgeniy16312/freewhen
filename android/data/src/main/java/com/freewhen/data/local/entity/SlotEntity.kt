@@ -6,6 +6,7 @@ import androidx.room.PrimaryKey
 @Entity(tableName = "slots")
 data class SlotEntity(
     @PrimaryKey val id: String,
+    val ownerId: String,
     val startAtEpochMs: Long,
     val endAtEpochMs: Long,
     val occupancy: String,

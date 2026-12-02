@@ -12,6 +12,7 @@ interface ObserveDaySnapshotUseCase {
         day: LocalDate,
         asViewer: Boolean = false,
         grant: FriendGrant = FriendGrant.FULL,
+        ownerUserId: String? = null,
     ): FlowBaseErrorWrapper<DaySnapshot>
 }
 
@@ -22,6 +23,12 @@ class ObserveDaySnapshotUseCaseImpl @Inject constructor(
         day: LocalDate,
         asViewer: Boolean,
         grant: FriendGrant,
+        ownerUserId: String?,
     ): FlowBaseErrorWrapper<DaySnapshot> =
-        repository.observeDaySnapshot(day = day, asViewer = asViewer, grant = grant)
+        repository.observeDaySnapshot(
+            day = day,
+            asViewer = asViewer,
+            grant = grant,
+            ownerUserId = ownerUserId,
+        )
 }

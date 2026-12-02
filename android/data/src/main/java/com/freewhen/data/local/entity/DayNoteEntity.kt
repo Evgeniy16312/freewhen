@@ -1,10 +1,13 @@
 package com.freewhen.data.local.entity
 
 import androidx.room.Entity
-import androidx.room.PrimaryKey
 
-@Entity(tableName = "day_notes")
+@Entity(
+    tableName = "day_notes",
+    primaryKeys = ["ownerId", "dateIso"],
+)
 data class DayNoteEntity(
-    @PrimaryKey val dateIso: String,
+    val ownerId: String,
+    val dateIso: String,
     val note: String,
 )

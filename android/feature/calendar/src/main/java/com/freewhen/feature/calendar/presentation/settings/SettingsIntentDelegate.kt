@@ -5,14 +5,15 @@ import com.freewhen.core.either.BaseError
 import com.freewhen.core.either.MessageError
 import com.freewhen.core.either.ThrowableError
 import com.freewhen.core.either.collectEither
+import com.freewhen.domain.auth.usecase.ClearAvatarUseCase
 import com.freewhen.domain.auth.usecase.DeleteAccountUseCase
 import com.freewhen.domain.auth.usecase.GetSessionUseCase
+import com.freewhen.domain.auth.usecase.UpdateAvatarUseCase
 import com.freewhen.domain.auth.usecase.UpdateDisplayNameUseCase
 import com.freewhen.domain.calendar.model.EventOccupancy
 import com.freewhen.domain.calendar.model.FriendGrant
 import com.freewhen.domain.calendar.usecase.ObserveDayEventsParams
 import com.freewhen.domain.calendar.usecase.ObserveDayEventsUseCase
-import com.freewhen.domain.calendar.usecase.ObserveNotificationsUseCase
 import com.freewhen.domain.friends.usecase.ObserveFriendsUseCase
 import com.freewhen.feature.calendar.R
 import com.freewhen.ui.mvi.IntentDelegate
@@ -27,9 +28,10 @@ class SettingsIntentDelegate @Inject constructor(
     private val deleteAccountUseCase: DeleteAccountUseCase,
     private val getSessionUseCase: GetSessionUseCase,
     private val updateDisplayNameUseCase: UpdateDisplayNameUseCase,
+    private val updateAvatarUseCase: UpdateAvatarUseCase,
+    private val clearAvatarUseCase: ClearAvatarUseCase,
     private val observeFriendsUseCase: ObserveFriendsUseCase,
     private val observeDayEventsUseCase: ObserveDayEventsUseCase,
-    private val observeNotificationsUseCase: ObserveNotificationsUseCase,
     @ApplicationContext private val context: Context,
 ) : IntentDelegate<SettingsAction, SettingsEffect>() {
 
@@ -50,6 +52,7 @@ class SettingsIntentDelegate @Inject constructor(
                             displayName = name,
                             email = session.email,
                             isGuest = session.isGuest,
+                            avatarPath = session.avatarPath,
                         ),
                     )
                 },
@@ -59,20 +62,22 @@ class SettingsIntentDelegate @Inject constructor(
             val friendsFlow = observeFriendsUseCase().map { either ->
                 either.rightOrNull()?.count { it.grant != FriendGrant.NONE } ?: 0
             }
-            val freeFlow = observeDayEventsUseCase(ObserveDayEventsParams(LocalDate.now())).map { either ->
-                either.rightOrNull()?.count { it.occupancy == EventOccupancy.FREE } ?: 0
+            val dayStatsFlow = observeDayEventsUseCase(ObserveDayEventsParams(LocalDate.now())).map { either ->
+                val events = either.rightOrNull().orEmpty()
+                val free = events.count { it.occupancy == EventOccupancy.FREE }
+                val busy = events.count {
+                    it.occupancy == EventOccupancy.BUSY || it.occupancy == EventOccupancy.MEETING
+                }
+                free to busy
             }
-            val requestsFlow = observeNotificationsUseCase().map { either ->
-                either.rightOrNull()?.count { !it.isRead } ?: 0
-            }
-            combine(friendsFlow, freeFlow, requestsFlow) { friends, free, requests ->
-                Triple(friends, free, requests)
-            }.collect { (friends, free, requests) ->
+            combine(friendsFlow, dayStatsFlow) { friends, dayStats ->
+                Triple(friends, dayStats.first, dayStats.second)
+            }.collect { (friends, free, busy) ->
                 onAction(
                     SettingsAction.SetStats(
                         friendsCount = friends,
                         freeTodayCount = free,
-                        requestsCount = requests,
+                        busyTodayCount = busy,
                     ),
                 )
             }
@@ -115,6 +120,25 @@ class SettingsIntentDelegate @Inject constructor(
         }
     }
 
+    fun saveAvatar(sourceUri: String) {
+        launchRequest(REQUEST_AVATAR, RequestStrategy.IGNORE_IF_RUNNING) {
+            onAction(SettingsAction.SetSavingProfile)
+            updateAvatarUseCase(sourceUri).collectEither(
+                onLeft = { onAction(SettingsAction.SetError(mapAvatarError(it))) },
+                onRight = { onAction(SettingsAction.ClearStatus) },
+            )
+        }
+    }
+
+    fun clearAvatar() {
+        launchRequest(REQUEST_AVATAR, RequestStrategy.IGNORE_IF_RUNNING) {
+            clearAvatarUseCase().collectEither(
+                onLeft = { onAction(SettingsAction.SetError(mapAvatarError(it))) },
+                onRight = { onAction(SettingsAction.ClearStatus) },
+            )
+        }
+    }
+
     private fun mapDeleteError(error: BaseError): String =
         when (error) {
             is MessageError -> error.message
@@ -131,10 +155,19 @@ class SettingsIntentDelegate @Inject constructor(
             else -> context.getString(R.string.profile_edit_error)
         }
 
+    private fun mapAvatarError(error: BaseError): String =
+        when (error) {
+            is MessageError -> error.message
+            is ThrowableError -> error.throwable.message
+                ?: context.getString(R.string.profile_avatar_error)
+            else -> context.getString(R.string.profile_avatar_error)
+        }
+
     private companion object {
         const val REQUEST_DELETE = "settings_delete"
         const val REQUEST_SESSION = "settings_session"
         const val REQUEST_STATS = "settings_stats"
         const val REQUEST_EDIT = "settings_edit"
+        const val REQUEST_AVATAR = "settings_avatar"
     }
 }

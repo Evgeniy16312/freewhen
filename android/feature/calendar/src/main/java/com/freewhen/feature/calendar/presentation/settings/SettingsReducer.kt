@@ -17,12 +17,13 @@ class SettingsReducer @Inject constructor() : Reducer<SettingsAction, SettingsSt
                 displayName = action.displayName,
                 email = action.email,
                 isGuest = action.isGuest,
+                avatarPath = action.avatarPath,
                 errorMessage = "",
             )
             is SettingsAction.SetStats -> state.copy(
                 friendsCount = action.friendsCount,
                 freeTodayCount = action.freeTodayCount,
-                requestsCount = action.requestsCount,
+                busyTodayCount = action.busyTodayCount,
             )
             SettingsAction.ShowDeleteConfirm -> state.copy(showDeleteConfirm = true)
             SettingsAction.HideDeleteConfirm -> state.copy(showDeleteConfirm = false)
@@ -43,6 +44,10 @@ class SettingsReducer @Inject constructor() : Reducer<SettingsAction, SettingsSt
             )
             SettingsAction.SetSavingProfile -> state.copy(
                 status = StatusState.Loading,
+                errorMessage = "",
+            )
+            SettingsAction.ClearStatus -> state.copy(
+                status = StatusState.Success(Unit),
                 errorMessage = "",
             )
             is SettingsAction.SetError -> state.copy(

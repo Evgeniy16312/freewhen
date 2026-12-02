@@ -1,5 +1,7 @@
 package com.freewhen.domain.auth.di
 
+import com.freewhen.domain.auth.usecase.ClearAvatarUseCase
+import com.freewhen.domain.auth.usecase.ClearAvatarUseCaseImpl
 import com.freewhen.domain.auth.usecase.DeleteAccountUseCase
 import com.freewhen.domain.auth.usecase.DeleteAccountUseCaseImpl
 import com.freewhen.domain.auth.usecase.GetSessionUseCase
@@ -8,6 +10,8 @@ import com.freewhen.domain.auth.usecase.SignInWithGoogleUseCase
 import com.freewhen.domain.auth.usecase.SignInWithGoogleUseCaseImpl
 import com.freewhen.domain.auth.usecase.SkipAuthUseCase
 import com.freewhen.domain.auth.usecase.SkipAuthUseCaseImpl
+import com.freewhen.domain.auth.usecase.UpdateAvatarUseCase
+import com.freewhen.domain.auth.usecase.UpdateAvatarUseCaseImpl
 import com.freewhen.domain.auth.usecase.UpdateDisplayNameUseCase
 import com.freewhen.domain.auth.usecase.UpdateDisplayNameUseCaseImpl
 import dagger.Binds
@@ -49,4 +53,16 @@ abstract class AuthDomainModule {
     abstract fun bindUpdateDisplayNameUseCase(
         impl: UpdateDisplayNameUseCaseImpl,
     ): UpdateDisplayNameUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindUpdateAvatarUseCase(
+        impl: UpdateAvatarUseCaseImpl,
+    ): UpdateAvatarUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindClearAvatarUseCase(
+        impl: ClearAvatarUseCaseImpl,
+    ): ClearAvatarUseCase
 }

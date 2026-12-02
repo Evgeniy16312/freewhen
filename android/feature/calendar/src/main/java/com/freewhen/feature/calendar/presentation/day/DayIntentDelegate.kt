@@ -37,15 +37,18 @@ class DayIntentDelegate @Inject constructor(
     private var currentDate: LocalDate = LocalDate.now()
     private var isViewer: Boolean = false
     private var grant: FriendGrant = FriendGrant.FULL
+    private var friendId: String? = null
 
     fun load(
         date: LocalDate,
         isViewer: Boolean = false,
+        friendId: String? = null,
         friendName: String? = null,
         grant: FriendGrant = FriendGrant.FULL,
     ) {
         currentDate = date
         this.isViewer = isViewer
+        this.friendId = friendId
         this.grant = grant
         onAction(
             DayAction.SetHeader(
@@ -64,6 +67,7 @@ class DayIntentDelegate @Inject constructor(
                 day = date,
                 asViewer = isViewer,
                 grant = grant,
+                ownerUserId = friendId,
             ).collectEither(
                 onStart = { onAction(DayAction.SetLoading) },
                 onLeft = { onAction(DayAction.SetError(mapError(it))) },

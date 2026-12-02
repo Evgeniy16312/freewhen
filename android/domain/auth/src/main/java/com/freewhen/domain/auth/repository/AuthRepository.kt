@@ -20,4 +20,13 @@ interface AuthRepository {
 
     /** Локально обновляет отображаемое имя в сессии. */
     fun updateDisplayName(displayName: String): FlowBaseErrorWrapper<AuthSession>
+
+    /**
+     * Копирует выбранное фото во внутреннее хранилище и сохраняет путь в сессии.
+     * @param sourceUri content:// или file:// URI выбранного изображения
+     */
+    fun updateAvatar(sourceUri: String): FlowBaseErrorWrapper<AuthSession>
+
+    /** Удаляет локальную аватарку. */
+    fun clearAvatar(): FlowBaseErrorWrapper<AuthSession>
 }

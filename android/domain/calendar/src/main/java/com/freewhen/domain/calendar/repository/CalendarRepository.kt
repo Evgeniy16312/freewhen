@@ -38,12 +38,14 @@ interface CalendarRepository {
         month: YearMonth,
         asViewer: Boolean = false,
         grant: FriendGrant = FriendGrant.FULL,
+        ownerUserId: String? = null,
     ): FlowBaseErrorWrapper<List<DayMarker>>
 
     fun observeDaySnapshot(
         day: LocalDate,
         asViewer: Boolean = false,
         grant: FriendGrant = FriendGrant.FULL,
+        ownerUserId: String? = null,
     ): FlowBaseErrorWrapper<DaySnapshot>
 
     fun observeEventsForDay(day: LocalDate): FlowBaseErrorWrapper<List<CalendarEvent>>

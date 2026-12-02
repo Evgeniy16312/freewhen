@@ -3,6 +3,7 @@ package com.freewhen.data.remote.api
 import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 import retrofit2.http.Body
+import retrofit2.http.GET
 import retrofit2.http.POST
 
 /**
@@ -15,7 +16,15 @@ interface ContactsApi {
     suspend fun syncContacts(
         @Body body: ContactsSyncRequestDto,
     ): ContactsSyncResponseDto
+
+    @GET("v1/friends")
+    suspend fun listFriends(): FriendsResponseDto
 }
+
+@JsonClass(generateAdapter = true)
+data class FriendsResponseDto(
+    @Json(name = "friends") val friends: List<ContactMatchDto> = emptyList(),
+)
 
 @JsonClass(generateAdapter = true)
 data class ContactsSyncRequestDto(

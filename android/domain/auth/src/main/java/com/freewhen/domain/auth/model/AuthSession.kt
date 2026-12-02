@@ -6,4 +6,8 @@ data class AuthSession(
     val email: String,
     val displayName: String,
     val isGuest: Boolean = false,
+    /** Server user id (UUID string), empty for legacy local-only sessions. */
+    val userId: String = "",
+    /** Absolute path to a locally cached avatar image, if any. */
+    val avatarPath: String = "",
 )

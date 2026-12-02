@@ -3,7 +3,18 @@ package com.freewhen.data.repository.calendar
 import com.freewhen.core.either.Either
 import com.freewhen.core.either.FlowBaseErrorWrapper
 import com.freewhen.core.either.MessageError
+import com.freewhen.core.either.ThrowableError
+import com.freewhen.core.network.safeApiCall
+import com.freewhen.data.local.AuthSessionStore
 import com.freewhen.data.local.CalendarLocalDataSource
+import com.freewhen.data.remote.api.CreateCommentRequestDto
+import com.freewhen.data.remote.api.CreateEventRequestDto
+import com.freewhen.data.remote.api.EventsApi
+import com.freewhen.data.remote.api.ReadNotificationsRequestDto
+import com.freewhen.data.remote.api.SetDayNoteRequestDto
+import com.freewhen.data.remote.api.SocialApi
+import com.freewhen.data.remote.mapper.EventDtoMapper
+import com.freewhen.data.remote.mapper.SocialDtoMapper
 import com.freewhen.domain.calendar.model.AppNotification
 import com.freewhen.domain.calendar.model.CalendarEvent
 import com.freewhen.domain.calendar.model.Comment
@@ -19,62 +30,93 @@ import com.freewhen.domain.calendar.repository.DaySnapshot
 import com.freewhen.domain.calendar.repository.SlotThreadSnapshot
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import java.time.Instant
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class CalendarRepositoryImpl @Inject constructor(
     private val local: CalendarLocalDataSource,
+    private val eventsApi: EventsApi,
+    private val socialApi: SocialApi,
+    private val sessionStore: AuthSessionStore,
 ) : CalendarRepository {
 
     private val zone = ZoneId.systemDefault()
+    private val syncMutex = Mutex()
+    private val syncedOwners = mutableSetOf<String>()
+    private var notificationsSynced = false
 
     override fun observeMonthMarkers(
         month: YearMonth,
         asViewer: Boolean,
         grant: FriendGrant,
+        ownerUserId: String?,
     ): FlowBaseErrorWrapper<List<DayMarker>> =
-        seededFlow {
-            local.observeMonthMarkers(month, asViewer, grant).map { Either.Right(it) }
+        readyFlow {
+            val ownerId = resolveOwnerId(ownerUserId)
+            syncOwnerCalendar(ownerId, month)
+            local.observeMonthMarkers(ownerId, month, asViewer, grant).map { Either.Right(it) }
         }
 
     override fun observeDaySnapshot(
         day: LocalDate,
         asViewer: Boolean,
         grant: FriendGrant,
+        ownerUserId: String?,
     ): FlowBaseErrorWrapper<DaySnapshot> =
-        seededFlow {
-            local.observeDaySnapshot(day, asViewer, grant).map { Either.Right(it) }
+        readyFlow {
+            val ownerId = resolveOwnerId(ownerUserId)
+            syncOwnerCalendar(ownerId, YearMonth.from(day))
+            local.observeDaySnapshot(ownerId, day, asViewer, grant).map { Either.Right(it) }
         }
 
     override fun observeEventsForDay(day: LocalDate): FlowBaseErrorWrapper<List<CalendarEvent>> =
-        seededFlow {
+        readyFlow {
+            val ownerId = resolveOwnerId(null)
+            syncOwnerCalendar(ownerId, YearMonth.from(day))
             val dayStart = day.atStartOfDay(zone).toInstant()
             val dayEnd = day.plusDays(1).atStartOfDay(zone).toInstant()
-            local.observeSlotsBetween(dayStart, dayEnd).map { Either.Right(it) }
+            local.observeSlotsBetween(ownerId, dayStart, dayEnd).map { Either.Right(it) }
         }
 
     override fun observeDayNote(day: LocalDate): FlowBaseErrorWrapper<String> =
-        seededFlow {
-            local.observeNote(day).map { Either.Right(it) }
+        readyFlow {
+            val ownerId = resolveOwnerId(null)
+            local.observeNote(ownerId, day).map { Either.Right(it) }
         }
 
     override fun setDayNote(
         day: LocalDate,
         note: String,
     ): FlowBaseErrorWrapper<Unit> = flow {
-        local.ensureSeeded()
-        local.setNote(day, note)
-        emit(Either.Right(Unit))
+        val ownerId = myOwnerIdOrNull()
+        if (ownerId == null) {
+            emit(Either.Left(MessageError("Нужна авторизация")))
+            return@flow
+        }
+        val date = day.format(DateTimeFormatter.ISO_LOCAL_DATE)
+        when (
+            val remote = safeApiCall {
+                eventsApi.putMyDayNote(date, SetDayNoteRequestDto(note = note))
+            }
+        ) {
+            is Either.Left -> emit(Either.Left(mapError(remote.value, "Не удалось сохранить заметку")))
+            is Either.Right -> {
+                local.setNote(ownerId, day, remote.value.note)
+                emit(Either.Right(Unit))
+            }
+        }
     }
 
     override fun createEvent(
-        startAt: Instant,
-        endAt: Instant,
+        startAt: java.time.Instant,
+        endAt: java.time.Instant,
         occupancy: EventOccupancy,
         title: String?,
         note: String?,
@@ -88,37 +130,56 @@ class CalendarRepositoryImpl @Inject constructor(
             emit(Either.Left(MessageError("Встречу создают подтверждением предложения")))
             return@flow
         }
-        local.ensureSeeded()
-        emit(
-            Either.Right(
-                local.addEvent(
-                    startAt = startAt,
-                    endAt = endAt,
-                    occupancy = occupancy,
-                    title = title,
-                    note = note,
-                    visibility = visibility,
-                ),
-            ),
-        )
+        val ownerId = myOwnerIdOrNull()
+        if (ownerId == null) {
+            emit(Either.Left(MessageError("Нужна авторизация")))
+            return@flow
+        }
+        when (
+            val remote = safeApiCall {
+                eventsApi.createMyEvent(
+                    CreateEventRequestDto(
+                        startAt = startAt.toString(),
+                        endAt = endAt.toString(),
+                        occupancy = EventDtoMapper.occupancyToApi(occupancy),
+                        visibility = EventDtoMapper.visibilityToApi(visibility),
+                        title = title.orEmpty(),
+                        note = note.orEmpty(),
+                    ),
+                )
+            }
+        ) {
+            is Either.Left -> emit(Either.Left(mapError(remote.value, "Не удалось создать событие")))
+            is Either.Right -> {
+                val event = EventDtoMapper.toDomain(remote.value)
+                local.upsertEvent(ownerId, event)
+                emit(Either.Right(event))
+            }
+        }
     }
 
     override fun deleteEvent(eventId: String): FlowBaseErrorWrapper<Unit> = flow {
-        local.ensureSeeded()
-        if (!local.removeEvent(eventId)) {
-            emit(Either.Left(MessageError("Событие не найдено")))
-        } else {
-            emit(Either.Right(Unit))
+        when (val remote = safeApiCall { eventsApi.deleteMyEvent(eventId) }) {
+            is Either.Left -> {
+                local.removeEvent(eventId)
+                emit(Either.Left(mapError(remote.value, "Не удалось удалить событие")))
+            }
+            is Either.Right -> {
+                local.removeEvent(eventId)
+                emit(Either.Right(Unit))
+            }
         }
     }
 
     override fun observeComments(target: CommentTarget): FlowBaseErrorWrapper<List<Comment>> =
-        seededFlow {
+        readyFlow {
+            syncComments(target)
             local.observeComments(target).map { Either.Right(it) }
         }
 
     override fun observeSlotThread(slotId: String): FlowBaseErrorWrapper<SlotThreadSnapshot> =
-        seededFlow {
+        readyFlow {
+            syncSlotThread(slotId)
             local.observeSlotThread(slotId).map { Either.Right(it) }
         }
 
@@ -130,46 +191,213 @@ class CalendarRepositoryImpl @Inject constructor(
             emit(Either.Left(MessageError("Введите текст комментария")))
             return@flow
         }
-        local.ensureSeeded()
-        emit(Either.Right(local.addComment(target, body)))
+        when (
+            val remote = safeApiCall {
+                socialApi.createComment(
+                    CreateCommentRequestDto(
+                        targetType = SocialDtoMapper.apiTargetType(target),
+                        targetKey = SocialDtoMapper.apiTargetKey(target),
+                        body = body.trim(),
+                        asProposal = target is CommentTarget.Slot,
+                    ),
+                )
+            }
+        ) {
+            is Either.Left -> emit(Either.Left(mapError(remote.value, "Не удалось отправить комментарий")))
+            is Either.Right -> {
+                val comment = SocialDtoMapper.commentToDomain(remote.value)
+                local.upsertComment(comment)
+                if (target is CommentTarget.Slot) {
+                    syncSlotThread(target.slotId)
+                }
+                emit(Either.Right(comment))
+            }
+        }
     }
 
     override fun confirmProposal(proposalId: String): FlowBaseErrorWrapper<SlotProposal> = flow {
-        local.ensureSeeded()
-        runCatching { local.confirmProposal(proposalId) }
-            .onSuccess { emit(Either.Right(it)) }
-            .onFailure { emit(Either.Left(MessageError(it.message ?: "Не удалось подтвердить"))) }
+        when (val remote = safeApiCall { socialApi.confirmProposal(proposalId) }) {
+            is Either.Left -> emit(Either.Left(mapError(remote.value, "Не удалось подтвердить")))
+            is Either.Right -> {
+                val proposal = SocialDtoMapper.proposalToDomain(remote.value)
+                local.upsertProposal(SocialDtoMapper.proposalToEntity(remote.value))
+                myOwnerIdOrNull()?.let { syncOwnerCalendar(it, YearMonth.now(), force = true) }
+                syncSlotThread(proposal.slotId)
+                emit(Either.Right(proposal))
+            }
+        }
     }
 
     override fun declineProposal(proposalId: String): FlowBaseErrorWrapper<SlotProposal> = flow {
-        local.ensureSeeded()
-        runCatching { local.declineProposal(proposalId) }
-            .onSuccess { emit(Either.Right(it)) }
-            .onFailure { emit(Either.Left(MessageError(it.message ?: "Не удалось отклонить"))) }
+        when (val remote = safeApiCall { socialApi.declineProposal(proposalId) }) {
+            is Either.Left -> emit(Either.Left(mapError(remote.value, "Не удалось отклонить")))
+            is Either.Right -> {
+                val proposal = SocialDtoMapper.proposalToDomain(remote.value)
+                local.upsertProposal(SocialDtoMapper.proposalToEntity(remote.value))
+                emit(Either.Right(proposal))
+            }
+        }
     }
 
     override fun joinMeeting(slotId: String): FlowBaseErrorWrapper<MeetingParticipant> = flow {
-        local.ensureSeeded()
-        runCatching { local.joinMeeting(slotId) }
-            .onSuccess { emit(Either.Right(it)) }
-            .onFailure { emit(Either.Left(MessageError(it.message ?: "Не удалось присоединиться"))) }
+        when (val remote = safeApiCall { socialApi.joinMeeting(slotId) }) {
+            is Either.Left -> emit(Either.Left(mapError(remote.value, "Не удалось присоединиться")))
+            is Either.Right -> {
+                val participant = SocialDtoMapper.participantToDomain(remote.value)
+                local.upsertParticipant(SocialDtoMapper.participantToEntity(remote.value))
+                emit(Either.Right(participant))
+            }
+        }
     }
 
     override fun observeNotifications(): FlowBaseErrorWrapper<List<AppNotification>> =
-        seededFlow {
+        readyFlow {
+            syncNotifications()
             local.observeNotifications().map { Either.Right(it) }
         }
 
     override fun markNotificationsRead(): FlowBaseErrorWrapper<Unit> = flow {
-        local.ensureSeeded()
-        local.markNotificationsRead()
-        emit(Either.Right(Unit))
+        when (
+            val remote = safeApiCall {
+                socialApi.markNotificationsRead(ReadNotificationsRequestDto(ids = emptyList()))
+            }
+        ) {
+            is Either.Left -> emit(Either.Left(mapError(remote.value, "Не удалось отметить прочитанным")))
+            is Either.Right -> {
+                local.markNotificationsRead()
+                emit(Either.Right(Unit))
+            }
+        }
     }
 
-    private fun <T> seededFlow(
-        block: () -> FlowBaseErrorWrapper<T>,
+    private fun <T> readyFlow(
+        block: suspend () -> FlowBaseErrorWrapper<T>,
     ): FlowBaseErrorWrapper<T> = flow {
-        local.ensureSeeded()
         block().collect { emit(it) }
     }
+
+    private suspend fun resolveOwnerId(ownerUserId: String?): String {
+        if (!ownerUserId.isNullOrBlank()) return ownerUserId
+        return sessionStore.getSession()?.userId?.takeIf { it.isNotBlank() } ?: "me"
+    }
+
+    private suspend fun myOwnerIdOrNull(): String? =
+        sessionStore.getSession()?.userId?.takeIf { it.isNotBlank() }
+
+    private suspend fun syncOwnerCalendar(
+        ownerId: String,
+        month: YearMonth,
+        force: Boolean = false,
+    ) {
+        val session = sessionStore.getSession()
+        if (session == null || session.accessToken.isBlank()) return
+        val cacheKey = "$ownerId:${month.year}-${month.monthValue}"
+        if (!force && cacheKey in syncedOwners) return
+        syncMutex.withLock {
+            if (!force && cacheKey in syncedOwners) return
+            val from = month.minusMonths(1).atDay(1)
+            val to = month.plusMonths(1).atEndOfMonth()
+            val fromIso = from.format(DateTimeFormatter.ISO_LOCAL_DATE)
+            val toIso = to.format(DateTimeFormatter.ISO_LOCAL_DATE)
+            val myId = session.userId
+            val eventsResult = if (ownerId == myId || ownerId == "me") {
+                safeApiCall { eventsApi.listMyEvents(fromIso, toIso) }
+            } else {
+                safeApiCall { eventsApi.listUserEvents(ownerId, fromIso, toIso) }
+            }
+            when (eventsResult) {
+                is Either.Right -> {
+                    val events = eventsResult.value.events.map(EventDtoMapper::toDomain)
+                    local.replaceOwnerEvents(ownerId, events)
+                }
+                is Either.Left -> Unit
+            }
+            val daysResult = if (ownerId == myId || ownerId == "me") {
+                safeApiCall { eventsApi.listMyDays(fromIso, toIso) }
+            } else {
+                safeApiCall { eventsApi.listUserDays(ownerId, fromIso, toIso) }
+            }
+            when (daysResult) {
+                is Either.Right -> {
+                    val notes = daysResult.value.days.mapNotNull { dayNote ->
+                        runCatching { LocalDate.parse(dayNote.date) to dayNote.note }.getOrNull()
+                    }.toMap()
+                    local.replaceOwnerNotes(ownerId, notes)
+                }
+                is Either.Left -> Unit
+            }
+            syncedOwners.add(cacheKey)
+        }
+    }
+
+    private suspend fun syncComments(target: CommentTarget) {
+        val session = sessionStore.getSession() ?: return
+        if (session.accessToken.isBlank()) return
+        when (
+            val remote = safeApiCall {
+                socialApi.listComments(
+                    targetType = SocialDtoMapper.apiTargetType(target),
+                    targetKey = SocialDtoMapper.apiTargetKey(target),
+                )
+            }
+        ) {
+            is Either.Right -> {
+                local.replaceComments(
+                    target,
+                    remote.value.comments.map(SocialDtoMapper::commentToDomain),
+                )
+            }
+            is Either.Left -> Unit
+        }
+    }
+
+    private suspend fun syncSlotThread(slotId: String) {
+        syncComments(CommentTarget.Slot(slotId))
+        when (val proposals = safeApiCall { socialApi.listEventProposals(slotId) }) {
+            is Either.Right -> {
+                local.replaceProposalsForSlot(
+                    slotId,
+                    proposals.value.proposals.map(SocialDtoMapper::proposalToEntity),
+                )
+            }
+            is Either.Left -> Unit
+        }
+        when (val participants = safeApiCall { socialApi.listParticipants(slotId) }) {
+            is Either.Right -> {
+                local.replaceParticipantsForSlot(
+                    slotId,
+                    participants.value.participants.map(SocialDtoMapper::participantToEntity),
+                )
+            }
+            is Either.Left -> Unit
+        }
+    }
+
+    private suspend fun syncNotifications() {
+        if (notificationsSynced) return
+        syncMutex.withLock {
+            if (notificationsSynced) return
+            val session = sessionStore.getSession() ?: return
+            if (session.accessToken.isBlank()) return
+            when (val remote = safeApiCall { socialApi.listNotifications(unreadOnly = false) }) {
+                is Either.Right -> {
+                    local.replaceNotifications(
+                        remote.value.notifications.map(SocialDtoMapper::notificationToEntity),
+                    )
+                    notificationsSynced = true
+                }
+                is Either.Left -> Unit
+            }
+        }
+    }
+
+    private fun mapError(
+        error: com.freewhen.core.either.BaseError,
+        fallback: String,
+    ): com.freewhen.core.either.BaseError =
+        when (error) {
+            is MessageError -> error
+            is ThrowableError -> MessageError(error.throwable.message ?: fallback)
+            else -> MessageError(fallback)
+        }
 }

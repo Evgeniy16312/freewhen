@@ -98,11 +98,15 @@
     <string name="settings_version">Версия %1$s</string>
     <string name="profile_name_placeholder">Без имени</string>
     <string name="profile_stat_friends">Друзья</string>
-    <string name="profile_stat_free">Свободно</string>
-    <string name="profile_stat_requests">Заявки</string>
+    <string name="profile_stat_free">Свободно сегодня</string>
+    <string name="profile_stat_busy">Занято сегодня</string>
     <string name="profile_edit_cd">Редактировать профиль</string>
     <string name="profile_edit_title">Редактировать профиль</string>
     <string name="profile_edit_name_label">Имя</string>
     <string name="profile_edit_save">Сохранить</string>
     <string name="profile_edit_error">Не удалось сохранить профиль</string>
+    <string name="profile_avatar_cd">Сменить аватар</string>
+    <string name="profile_avatar_change">Сменить фото</string>
+    <string name="profile_avatar_remove">Убрать фото</string>
+    <string name="profile_avatar_error">Не удалось сохранить аватарку</string>
 </resources>

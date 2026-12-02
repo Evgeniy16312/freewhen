@@ -56,4 +56,19 @@ interface ProposalDao {
 
     @Query("SELECT COUNT(*) FROM proposals")
     suspend fun proposalCount(): Int
+
+    @Query("DELETE FROM proposals WHERE slotId = :slotId")
+    suspend fun deleteProposalsForSlot(slotId: String)
+
+    @Query("DELETE FROM meeting_participants WHERE slotId = :slotId")
+    suspend fun deleteParticipantsForSlot(slotId: String)
+
+    @Query("DELETE FROM notifications")
+    suspend fun deleteAllNotifications()
+
+    @Query("DELETE FROM proposals")
+    suspend fun deleteAllProposals()
+
+    @Query("DELETE FROM meeting_participants")
+    suspend fun deleteAllParticipants()
 }

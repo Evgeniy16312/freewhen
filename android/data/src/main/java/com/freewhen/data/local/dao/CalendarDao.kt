@@ -15,23 +15,28 @@ interface CalendarDao {
     @Query("SELECT COUNT(*) FROM slots")
     suspend fun slotCount(): Int
 
-    @Query("SELECT * FROM slots ORDER BY startAtEpochMs ASC")
-    fun observeAllSlots(): Flow<List<SlotEntity>>
+    @Query("SELECT * FROM slots WHERE ownerId = :ownerId ORDER BY startAtEpochMs ASC")
+    fun observeSlotsForOwner(ownerId: String): Flow<List<SlotEntity>>
 
     @Query(
         """
         SELECT * FROM slots
-        WHERE startAtEpochMs >= :fromEpochMs AND startAtEpochMs < :toEpochMs
+        WHERE ownerId = :ownerId
+          AND startAtEpochMs >= :fromEpochMs AND startAtEpochMs < :toEpochMs
         ORDER BY startAtEpochMs ASC
         """,
     )
     fun observeSlotsBetween(
+        ownerId: String,
         fromEpochMs: Long,
         toEpochMs: Long,
     ): Flow<List<SlotEntity>>
 
     @Query("SELECT * FROM slots WHERE id = :id LIMIT 1")
     suspend fun getSlot(id: String): SlotEntity?
+
+    @Query("SELECT * FROM slots WHERE id = :id LIMIT 1")
+    fun observeSlot(id: String): Flow<SlotEntity?>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertSlots(slots: List<SlotEntity>)
@@ -42,17 +47,23 @@ interface CalendarDao {
     @Query("DELETE FROM slots WHERE id = :id")
     suspend fun deleteSlot(id: String): Int
 
-    @Query("SELECT * FROM day_notes")
-    fun observeAllNotes(): Flow<List<DayNoteEntity>>
+    @Query("DELETE FROM slots WHERE ownerId = :ownerId")
+    suspend fun deleteSlotsForOwner(ownerId: String)
 
-    @Query("SELECT * FROM day_notes WHERE dateIso = :dateIso LIMIT 1")
-    fun observeNote(dateIso: String): Flow<DayNoteEntity?>
+    @Query("SELECT * FROM day_notes WHERE ownerId = :ownerId")
+    fun observeNotesForOwner(ownerId: String): Flow<List<DayNoteEntity>>
+
+    @Query("SELECT * FROM day_notes WHERE ownerId = :ownerId AND dateIso = :dateIso LIMIT 1")
+    fun observeNote(ownerId: String, dateIso: String): Flow<DayNoteEntity?>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertNote(note: DayNoteEntity)
 
-    @Query("DELETE FROM day_notes WHERE dateIso = :dateIso")
-    suspend fun deleteNote(dateIso: String)
+    @Query("DELETE FROM day_notes WHERE ownerId = :ownerId AND dateIso = :dateIso")
+    suspend fun deleteNote(ownerId: String, dateIso: String)
+
+    @Query("DELETE FROM day_notes WHERE ownerId = :ownerId")
+    suspend fun deleteNotesForOwner(ownerId: String)
 
     @Query("SELECT * FROM comments ORDER BY createdAtEpochMs ASC")
     fun observeAllComments(): Flow<List<CommentEntity>>
@@ -80,4 +91,7 @@ interface CalendarDao {
         targetType: String,
         targetKey: String,
     )
+
+    @Query("DELETE FROM comments")
+    suspend fun deleteAllComments()
 }
