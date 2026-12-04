@@ -32,10 +32,24 @@ Base URL (сейчас): `http://157.228.191.207/v1`
 
 ## 1. Auth
 
+### `POST /v1/auth/register`
+```json
+{ "email": "a@b.c", "password": "Secret12", "display_name": "Женя" }
+```
+Пароль: 8–72 символа, без пробелов, ≥1 буква и ≥1 цифра. → JWT-пара.
+
+### `POST /v1/auth/login`
+```json
+{ "email": "a@b.c", "password": "Secret12" }
+```
+
 ### `POST /v1/auth/google`
 ```json
 { "id_token": "<Google ID token>" }
 ```
+Сервер **верифицирует** `id_token` через Google (`GOOGLE_CLIENT_ID` = Web OAuth client).  
+Email/имя берутся из claims токена, не из произвольного body.
+
 Ответ:
 ```json
 {
@@ -60,10 +74,8 @@ Base URL (сейчас): `http://157.228.191.207/v1`
 ### `POST /v1/auth/logout`
 Bearer + опционально `{ "refresh_token": "..." }` → `204`.
 
-### `POST /v1/auth/dev` (временно, для стенда)
-```json
-{ "email": "dev@example.com", "display_name": "Dev" }
-```
+### `POST /v1/auth/dev`
+Только если `ALLOW_DEV_AUTH=true` и `APP_ENV!=production`. На проде → `404`.
 
 ---
 
@@ -73,8 +85,10 @@ Bearer + опционально `{ "refresh_token": "..." }` → `204`.
 
 ### `PATCH /v1/me`
 ```json
-{ "display_name": "Женя", "avatar_url": "https://..." }
+{ "display_name": "Женя", "avatar_url": "https://...", "phone_hash": "sha256hex..." }
 ```
+`phone_hash` — SHA-256 (`pepper:normalizedPhone`), нужен для `contacts/sync` / mutual friends.  
+`email_hash` — SHA-256 (`pepper:normalizedEmail`) от email аккаунта; выставляется при логине, для матча по книге email-контактов.
 
 ### `DELETE /v1/me` → полное удаление аккаунта и данных → `204`
 
@@ -83,7 +97,7 @@ Bearer + опционально `{ "refresh_token": "..." }` → `204`.
 ## 3. Contacts & friends
 
 ### `POST /v1/contacts/sync`
-На сервер **только хеши** (SHA-256 + pepper на клиенте/сервере — см. PRIVACY_MODEL).
+На сервер **только хеши** телефонов и email из книги (SHA-256 + pepper — см. PRIVACY_MODEL).
 ```json
 { "hashes": ["abc...", "def..."] }
 ```
@@ -96,6 +110,7 @@ Bearer + опционально `{ "refresh_token": "..." }` → `204`.
       "display_name": "Анна",
       "avatar_url": "",
       "phone_hash": "abc...",
+      "email_hash": "def...",
       "mutual": true,
       "grant": "full",
       "today_hint": "free"
@@ -103,10 +118,11 @@ Bearer + опционально `{ "refresh_token": "..." }` → `204`.
   ]
 }
 ```
+Матч: `User.phone_hash` **или** `User.email_hash` ∈ hashes. Mutual — взаимно есть phone/email идентификатор в `contact_hashes`.  
 `today_hint`: `free` \| `busy` \| `unknown` \| `null`.
 
 ### `GET /v1/friends`
-Список mutual-контактов (тот же item, что match, без обязательного `phone_hash`).
+Список mutual-контактов (тот же item, что match).
 
 ### `PUT /v1/visibility/default`
 ```json
@@ -286,7 +302,20 @@ Bearer + опционально `{ "refresh_token": "..." }` → `204`.
 
 ---
 
-## 8. Health (без auth)
+## 8. Admin (служебное)
+
+Веб-панель: `http://157.228.191.207/admin`  
+Вход: `ADMIN_TOKEN` из `backend/.env` (не коммитить).
+
+JSON:
+- `GET /v1/admin/users` — список пользователей (+ счётчики событий/контактов)
+- `GET /v1/admin/users/{id}` — карточка пользователя  
+
+Auth: заголовок `X-Admin-Token: …` или cookie после формы логина.
+
+---
+
+## 9. Health (без auth)
 
 ### `GET /health` → `{ "status", "env", "db" }`
 

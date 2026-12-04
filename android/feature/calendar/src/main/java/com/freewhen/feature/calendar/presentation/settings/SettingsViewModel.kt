@@ -26,13 +26,21 @@ class SettingsViewModel @Inject constructor(
     override fun handleIntent(intent: SettingsIntent) {
         when (intent) {
             SettingsIntent.OnOpenPrivacy -> delegate.openPrivacy()
+            SettingsIntent.OnLogoutClick -> delegate.askLogout()
+            SettingsIntent.OnLogoutDismiss -> delegate.dismissLogout()
+            SettingsIntent.OnLogoutConfirm -> delegate.confirmLogout()
             SettingsIntent.OnDeleteClick -> delegate.askDelete()
             SettingsIntent.OnDeleteDismiss -> delegate.dismissDelete()
             SettingsIntent.OnDeleteConfirm -> delegate.confirmDelete()
             SettingsIntent.OnEditClick -> delegate.openEdit()
             SettingsIntent.OnEditDismiss -> delegate.dismissEdit()
-            SettingsIntent.OnEditSave -> delegate.saveEdit(viewState.editNameDraft)
+            SettingsIntent.OnEditSave ->
+                delegate.saveEdit(
+                    nameDraft = viewState.editNameDraft,
+                    phoneDraft = viewState.editPhoneDraft,
+                )
             is SettingsIntent.OnEditNameChanged -> delegate.setEditName(intent.value)
+            is SettingsIntent.OnEditPhoneChanged -> delegate.setEditPhone(intent.value)
             is SettingsIntent.OnAvatarPicked -> delegate.saveAvatar(intent.uri)
             SettingsIntent.OnAvatarClear -> delegate.clearAvatar()
         }

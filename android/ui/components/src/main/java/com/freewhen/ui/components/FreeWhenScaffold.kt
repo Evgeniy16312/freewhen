@@ -19,7 +19,8 @@ fun FreeWhenScaffold(
         topBar = topBar,
         bottomBar = bottomBar,
         containerColor = containerColor,
-        // Status bar insets handled by FreeWhenTopBar (glass bar).
+        // Top safe area: FreeWhenTopBar / FreeWhenNavHeader (status + cutout).
+        // Content only needs nav-bar inset (bottom).
         contentWindowInsets = WindowInsets.navigationBars,
         content = content,
     )

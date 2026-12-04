@@ -18,6 +18,7 @@ class SettingsReducer @Inject constructor() : Reducer<SettingsAction, SettingsSt
                 email = action.email,
                 isGuest = action.isGuest,
                 avatarPath = action.avatarPath,
+                hasPhoneHash = action.hasPhoneHash,
                 errorMessage = "",
             )
             is SettingsAction.SetStats -> state.copy(
@@ -25,11 +26,14 @@ class SettingsReducer @Inject constructor() : Reducer<SettingsAction, SettingsSt
                 freeTodayCount = action.freeTodayCount,
                 busyTodayCount = action.busyTodayCount,
             )
+            SettingsAction.ShowLogoutConfirm -> state.copy(showLogoutConfirm = true)
+            SettingsAction.HideLogoutConfirm -> state.copy(showLogoutConfirm = false)
             SettingsAction.ShowDeleteConfirm -> state.copy(showDeleteConfirm = true)
             SettingsAction.HideDeleteConfirm -> state.copy(showDeleteConfirm = false)
             SettingsAction.ShowEditProfile -> state.copy(
                 showEditProfile = true,
                 editNameDraft = state.displayName,
+                editPhoneDraft = "",
                 errorMessage = "",
             )
             SettingsAction.HideEditProfile -> state.copy(
@@ -38,6 +42,11 @@ class SettingsReducer @Inject constructor() : Reducer<SettingsAction, SettingsSt
                 errorMessage = "",
             )
             is SettingsAction.SetEditNameDraft -> state.copy(editNameDraft = action.value)
+            is SettingsAction.SetEditPhoneDraft -> state.copy(editPhoneDraft = action.value)
+            SettingsAction.SetLoggingOut -> state.copy(
+                status = StatusState.Loading,
+                errorMessage = "",
+            )
             SettingsAction.SetDeleting -> state.copy(
                 status = StatusState.Loading,
                 errorMessage = "",
@@ -53,6 +62,7 @@ class SettingsReducer @Inject constructor() : Reducer<SettingsAction, SettingsSt
             is SettingsAction.SetError -> state.copy(
                 status = StatusState.Error(action.message),
                 errorMessage = action.message,
+                showLogoutConfirm = false,
                 showDeleteConfirm = false,
             )
         }

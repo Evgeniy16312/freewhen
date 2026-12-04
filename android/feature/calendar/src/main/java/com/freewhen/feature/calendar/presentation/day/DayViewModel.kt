@@ -59,6 +59,8 @@ class DayViewModel @Inject constructor(
             is DayIntent.OnOpenSlotThread ->
                 delegate.openSlotThread(intent.slotId, intent.canComment)
             DayIntent.OnOpenDayThread -> delegate.openDayThread()
+            DayIntent.OnRefresh -> delegate.refresh()
+            DayIntent.OnResumeRefresh -> delegate.resumeRefresh()
             DayIntent.OnBack -> delegate.back()
         }
     }

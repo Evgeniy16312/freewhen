@@ -17,26 +17,30 @@
 
 ### Flavors: `dev` и `prod`
 
-| Variant | applicationId | Пропуск входа | Google |
-| --- | --- | --- | --- |
-| `devDebug` | `com.freewhen.app.dev.debug` | да | stub, если нет client id; иначе реальный Sign-In |
-| `prodDebug` | `com.freewhen.app.debug` | нет | только реальный Google Sign-In |
-| `prodRelease` | `com.freewhen.app` | нет | только реальный Google Sign-In |
+| Variant | applicationId | Вход |
+| --- | --- | --- |
+| `devDebug` | `com.freewhen.app.dev.debug` | Google / email+пароль / кнопка «Тестовый аккаунт (dev)» |
+| `prodDebug` | `com.freewhen.app.debug` | Google / email+пароль |
+| `prodRelease` | `com.freewhen.app` | Google / email+пароль |
+
+В **DevDebug** есть one-tap вход на `tester@freewhen.app` через `POST /v1/auth/dev` (нужен `ALLOW_DEV_AUTH=true` на API). Stub Google **отключён**.
 
 В Android Studio: Build Variants → `devDebug` для ежедневной разработки, `prodRelease` для RuStore.
 
 ### Google Sign-In (Gmail)
 
-1. Google Cloud Console → OAuth 2.0 Client ID типа **Web application** (это `serverClientId` для Credential Manager).
-2. Добавь в `android/local.properties` (файл в git не попадает):
-
+1. [Google Cloud Console](https://console.cloud.google.com/apis/credentials) → OAuth 2.0 Client ID типа **Web application** (это `serverClientId` для Credential Manager).
+2. Тот же Client ID добавь:
+   - в `android/local.properties` (не в git):
 ```properties
 GOOGLE_WEB_CLIENT_ID=123456789-xxxx.apps.googleusercontent.com
 ```
+   - на VPS в `/opt/freewhen/backend/.env` как `GOOGLE_CLIENT_ID=...` (и `docker compose up -d --build api`).
+3. В том же проекте создай OAuth Client **Android** для каждого package + SHA-1:
+   - `com.freewhen.app.dev.debug` — debug SHA-1 (обычно `~/.android/debug.keystore`, пароль `android`)
+   - `com.freewhen.app` — upload/release SHA-1
 
-3. В том же проекте создай OAuth Client **Android** с package name `com.freewhen.app` / `com.freewhen.app.dev` / `*.debug` и SHA-1 debug/upload keystore.
-
-Без `GOOGLE_WEB_CLIENT_ID` на **dev** кнопка «Войти через Google» создаёт локальный stub-аккаунт `dev.user@gmail.com`. На **prod** без client id вход покажет ошибку настройки.
+Без `GOOGLE_WEB_CLIENT_ID` кнопка входа покажет ошибку настройки (stub больше нет).
 
 ## Подпись релиза
 

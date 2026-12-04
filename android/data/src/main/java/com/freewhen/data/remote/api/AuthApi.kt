@@ -17,6 +17,16 @@ interface AuthApi {
         @Body body: GoogleAuthRequestDto,
     ): AuthResponseDto
 
+    @POST("v1/auth/register")
+    suspend fun authRegister(
+        @Body body: RegisterRequestDto,
+    ): AuthResponseDto
+
+    @POST("v1/auth/login")
+    suspend fun authLogin(
+        @Body body: LoginRequestDto,
+    ): AuthResponseDto
+
     @POST("v1/auth/dev")
     suspend fun authDev(
         @Body body: DevAuthRequestDto,
@@ -50,6 +60,19 @@ data class GoogleAuthRequestDto(
     @Json(name = "id_token") val idToken: String,
     @Json(name = "email") val email: String? = null,
     @Json(name = "display_name") val displayName: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class RegisterRequestDto(
+    @Json(name = "email") val email: String,
+    @Json(name = "password") val password: String,
+    @Json(name = "display_name") val displayName: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class LoginRequestDto(
+    @Json(name = "email") val email: String,
+    @Json(name = "password") val password: String,
 )
 
 @JsonClass(generateAdapter = true)

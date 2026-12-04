@@ -42,6 +42,11 @@ freewhen/
 - [Политика конфиденциальности](docs/privacy.html)
 - [API draft](docs/API.md)
 
+## Admin (кто зарегистрировался)
+
+Веб-панель на VPS: [http://157.228.191.207/admin](http://157.228.191.207/admin)  
+Токен: `ADMIN_TOKEN` в `backend/.env` (не в git). JSON: `GET /v1/admin/users` с заголовком `X-Admin-Token`.
+
 ## Быстрый старт (Android)
 
 1. Установи [Android Studio](https://developer.android.com/studio) (JDK входит в поставку).

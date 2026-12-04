@@ -19,7 +19,13 @@ class DayReducer @Inject constructor() : Reducer<DayAction, DayState> {
                 friendName = action.friendName,
                 grant = action.grant,
             )
-            is DayAction.SetLoading -> state.copy(status = StatusState.Loading)
+            is DayAction.SetLoading ->
+                if (state.slots.isNotEmpty() || state.dayNote.isNotBlank()) {
+                    state
+                } else {
+                    state.copy(status = StatusState.Loading)
+                }
+            is DayAction.SetRefreshing -> state.copy(isRefreshing = action.refreshing)
             is DayAction.SetNote -> state.copy(dayNote = action.note)
             is DayAction.SetSlots -> state.copy(
                 slots = action.slots,
@@ -29,6 +35,7 @@ class DayReducer @Inject constructor() : Reducer<DayAction, DayState> {
             )
             is DayAction.SetError -> state.copy(
                 status = StatusState.Error(action.message),
+                isRefreshing = false,
                 errorMessage = action.message,
             )
             DayAction.ShowSheet -> state.copy(showCreateSheet = true)

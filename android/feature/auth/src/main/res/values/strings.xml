@@ -1,11 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="auth_title">Вход</string>
-    <string name="auth_subtitle">Вход только по почте — сейчас через Google (Gmail). Позже добавим VK.</string>
+    <string name="auth_brand">MyTime</string>
+    <string name="auth_subtitle">Когда вы свободны — видно друзьям</string>
     <string name="auth_google">Войти через Google</string>
-    <string name="auth_skip">Войти тестовым аккаунтом</string>
-    <string name="auth_dev_account_hint">tester@freewhen.app · только в dev-сборке</string>
+    <string name="auth_google_hint">Или email и пароль ниже. Пароль: от 8 символов, буква и цифра.</string>
+    <string name="auth_email_label">Email</string>
+    <string name="auth_password_label">Пароль</string>
+    <string name="auth_password_hint">Минимум 8 символов, буква и цифра, без пробелов</string>
+    <string name="auth_name_optional_label">Имя (необязательно)</string>
+    <string name="auth_login">Войти</string>
+    <string name="auth_register">Зарегистрироваться</string>
+    <string name="auth_switch_to_register">Нет аккаунта? Зарегистрироваться</string>
+    <string name="auth_switch_to_login">Уже есть аккаунт? Войти</string>
     <string name="auth_load_error">Не удалось выполнить вход</string>
     <string name="auth_google_activity_error">Нет Activity для Google Sign-In</string>
-    <string name="auth_error_dismiss">OK</string>
+    <string name="auth_error_dismiss">Понятно</string>
+    <string name="auth_dev_test">Тестовый аккаунт (dev)</string>
 </resources>

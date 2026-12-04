@@ -24,6 +24,9 @@ class ThreadReducer @Inject constructor() : Reducer<ThreadAction, ThreadState> {
                 errorMessage = "",
             )
             is ThreadAction.SetSlotThread -> state.copy(
+                title = action.headerTitle.ifBlank { state.title },
+                slotContextMeta = action.contextMeta,
+                slotContextTitle = action.contextTitle,
                 comments = action.comments,
                 proposals = action.proposals,
                 participants = action.participants,

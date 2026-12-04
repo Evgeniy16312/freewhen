@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ds_back">Назад</string>
+    <string name="ds_close">Закрыть</string>
+    <string name="ds_send">Отправить</string>
+    <string name="ds_search">Поиск</string>
+    <string name="ds_today_chip">сегодня · %1$s</string>
+    <string name="ds_prev">Назад</string>
+    <string name="ds_next">Вперёд</string>
+    <string name="ds_month_prev_cd">Предыдущий месяц</string>
+    <string name="ds_month_next_cd">Следующий месяц</string>
+</resources>

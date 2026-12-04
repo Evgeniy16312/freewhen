@@ -10,12 +10,41 @@ interface AuthRepository {
         idToken: String,
         email: String,
         displayName: String,
+        phoneNumber: String? = null,
+        profilePictureUrl: String? = null,
     ): FlowBaseErrorWrapper<AuthSession>
+
+    fun registerWithPassword(
+        email: String,
+        password: String,
+        displayName: String,
+    ): FlowBaseErrorWrapper<AuthSession>
+
+    fun loginWithPassword(
+        email: String,
+        password: String,
+    ): FlowBaseErrorWrapper<AuthSession>
+
+    /** Сохраняет phone_hash для contacts sync (номер на сервер не уходит). */
+    fun updatePhoneNumber(phoneNumber: String): FlowBaseErrorWrapper<AuthSession>
 
     /** Dev-only: вход стабильным тестовым аккаунтом через `/v1/auth/dev`. */
     fun skipAuth(): FlowBaseErrorWrapper<AuthSession>
 
-    /** Удаляет аккаунт на сервере (stub) и очищает локальные данные. */
+    /**
+     * Dev-only: регистрация / вход любым email через `/v1/auth/dev`.
+     * Опциональный [phoneNumber] хешируется и пишется в `PATCH /v1/me` (для contacts sync).
+     */
+    fun signInWithDev(
+        email: String,
+        displayName: String,
+        phoneNumber: String?,
+    ): FlowBaseErrorWrapper<AuthSession>
+
+    /** Выход: revoke refresh на сервере (best-effort) и полный локальный wipe. */
+    fun logout(): FlowBaseErrorWrapper<Unit>
+
+    /** Удаляет аккаунт на сервере и очищает локальные данные. */
     fun deleteAccount(): FlowBaseErrorWrapper<Unit>
 
     /** Локально обновляет отображаемое имя в сессии. */

@@ -19,8 +19,10 @@ data class MonthState(
     val isViewer: Boolean = false,
     val friendId: String? = null,
     val friendName: String? = null,
+    val grant: FriendGrant = FriendGrant.FULL,
     val screenTitle: String = "",
     val status: StatusState<Unit> = StatusState.Idle,
+    val isRefreshing: Boolean = false,
     val errorMessage: String = "",
 ) : MviState
 
@@ -30,6 +32,8 @@ sealed interface MonthIntent : MviIntent {
     data object OnNextMonth : MonthIntent
     data object OnTodayClick : MonthIntent
     data class OnDayClick(val date: LocalDate) : MonthIntent
+    data object OnRefresh : MonthIntent
+    data object OnResumeRefresh : MonthIntent
     data object OnBack : MonthIntent
 }
 
@@ -39,11 +43,13 @@ sealed interface MonthAction : MviAction {
         val friendId: String,
         val friendName: String,
         val screenTitle: String,
+        val grant: FriendGrant,
     ) : MonthAction
 
     data class SetOwnerTitle(val screenTitle: String) : MonthAction
     data class SetMonth(val month: YearMonth) : MonthAction
     data object SetLoading : MonthAction
+    data class SetRefreshing(val refreshing: Boolean) : MonthAction
     data class SetModel(val model: MonthUiModel) : MonthAction
     data class SetError(val message: String) : MonthAction
 }

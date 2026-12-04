@@ -34,3 +34,11 @@ Thumbs.db
 
 # Kotlin
 .kotlin/
+
+# Telegram upload secrets
+**/.freewhen/
+telegram.env
+
+# Local mocks / build junk
+tmp/
+**/bin/

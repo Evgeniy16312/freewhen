@@ -14,6 +14,8 @@ import com.freewhen.ui.mvi.StatusState
 @Immutable
 data class ThreadState(
     val title: String = "",
+    val slotContextMeta: String = "",
+    val slotContextTitle: String = "",
     val comments: List<CommentUiModel> = emptyList(),
     val proposals: List<ProposalUiModel> = emptyList(),
     val participants: List<ParticipantUiModel> = emptyList(),
@@ -46,6 +48,9 @@ sealed interface ThreadAction : MviAction {
         val participants: List<ParticipantUiModel>,
         val canJoin: Boolean,
         val joinedByMe: Boolean,
+        val contextMeta: String = "",
+        val contextTitle: String = "",
+        val headerTitle: String = "",
     ) : ThreadAction
     data class SetDraft(val value: String) : ThreadAction
     data class SetError(val message: String) : ThreadAction

@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.freewhen.data.local.entity.CommentEntity
 import com.freewhen.data.local.entity.DayNoteEntity
 import com.freewhen.data.local.entity.SlotEntity
@@ -50,6 +51,18 @@ interface CalendarDao {
     @Query("DELETE FROM slots WHERE ownerId = :ownerId")
     suspend fun deleteSlotsForOwner(ownerId: String)
 
+    /** Атомарно: иначе Flow успевает отдать пустой список между delete и insert → прыжок шиммера. */
+    @Transaction
+    suspend fun replaceSlotsForOwner(
+        ownerId: String,
+        slots: List<SlotEntity>,
+    ) {
+        deleteSlotsForOwner(ownerId)
+        if (slots.isNotEmpty()) {
+            upsertSlots(slots)
+        }
+    }
+
     @Query("SELECT * FROM day_notes WHERE ownerId = :ownerId")
     fun observeNotesForOwner(ownerId: String): Flow<List<DayNoteEntity>>
 
@@ -64,6 +77,15 @@ interface CalendarDao {
 
     @Query("DELETE FROM day_notes WHERE ownerId = :ownerId")
     suspend fun deleteNotesForOwner(ownerId: String)
+
+    @Transaction
+    suspend fun replaceNotesForOwner(
+        ownerId: String,
+        notes: List<DayNoteEntity>,
+    ) {
+        deleteNotesForOwner(ownerId)
+        notes.forEach { upsertNote(it) }
+    }
 
     @Query("SELECT * FROM comments ORDER BY createdAtEpochMs ASC")
     fun observeAllComments(): Flow<List<CommentEntity>>

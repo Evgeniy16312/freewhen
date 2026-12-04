@@ -20,13 +20,28 @@ class AvatarFileStore @Inject constructor(
     fun copyFromUri(sourceUri: String): String {
         val uri = Uri.parse(sourceUri)
         val target = profileFile()
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            target.outputStream().use { output -> input.copyTo(output) }
-        } ?: throw IOException("Не удалось открыть выбранное фото")
+        when (uri.scheme?.lowercase()) {
+            "http", "https" -> downloadHttp(uri.toString(), target)
+            else -> {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
+                } ?: throw IOException("Не удалось открыть выбранное фото")
+            }
+        }
         if (!target.exists() || target.length() == 0L) {
             throw IOException("Файл аватарки пуст")
         }
         return target.absolutePath
+    }
+
+    private fun downloadHttp(url: String, target: File) {
+        val connection = java.net.URI.create(url).toURL().openConnection().apply {
+            connectTimeout = 8_000
+            readTimeout = 8_000
+        }
+        connection.getInputStream().use { input ->
+            target.outputStream().use { output -> input.copyTo(output) }
+        }
     }
 
     fun deleteAll() {

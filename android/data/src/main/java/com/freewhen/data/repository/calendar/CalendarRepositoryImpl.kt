@@ -28,8 +28,10 @@ import com.freewhen.domain.calendar.model.SlotVisibility
 import com.freewhen.domain.calendar.repository.CalendarRepository
 import com.freewhen.domain.calendar.repository.DaySnapshot
 import com.freewhen.domain.calendar.repository.SlotThreadSnapshot
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
@@ -49,7 +51,8 @@ class CalendarRepositoryImpl @Inject constructor(
 
     private val zone = ZoneId.systemDefault()
     private val syncMutex = Mutex()
-    private val syncedOwners = mutableSetOf<String>()
+    /** cacheKey → epoch millis последней успешной синхронизации */
+    private val syncedAtMs = mutableMapOf<String, Long>()
     private var notificationsSynced = false
 
     override fun observeMonthMarkers(
@@ -58,10 +61,15 @@ class CalendarRepositoryImpl @Inject constructor(
         grant: FriendGrant,
         ownerUserId: String?,
     ): FlowBaseErrorWrapper<List<DayMarker>> =
-        readyFlow {
+        flow {
             val ownerId = resolveOwnerId(ownerUserId)
-            syncOwnerCalendar(ownerId, month)
-            local.observeMonthMarkers(ownerId, month, asViewer, grant).map { Either.Right(it) }
+            // Кэш сразу на экран; сеть обновляет Room в фоне (без пустого шиммера).
+            coroutineScope {
+                launch { syncOwnerCalendar(ownerId, month, force = asViewer) }
+                local.observeMonthMarkers(ownerId, month, asViewer, grant)
+                    .map { Either.Right(it) }
+                    .collect { emit(it) }
+            }
         }
 
     override fun observeDaySnapshot(
@@ -70,19 +78,52 @@ class CalendarRepositoryImpl @Inject constructor(
         grant: FriendGrant,
         ownerUserId: String?,
     ): FlowBaseErrorWrapper<DaySnapshot> =
-        readyFlow {
+        flow {
             val ownerId = resolveOwnerId(ownerUserId)
-            syncOwnerCalendar(ownerId, YearMonth.from(day))
-            local.observeDaySnapshot(ownerId, day, asViewer, grant).map { Either.Right(it) }
+            coroutineScope {
+                launch { syncOwnerCalendar(ownerId, YearMonth.from(day), force = asViewer) }
+                local.observeDaySnapshot(ownerId, day, asViewer, grant)
+                    .map { Either.Right(it) }
+                    .collect { emit(it) }
+            }
         }
 
+    override fun refreshOwnerCalendar(
+        month: YearMonth,
+        ownerUserId: String?,
+        force: Boolean,
+    ): FlowBaseErrorWrapper<Unit> = flow {
+        val ownerId = resolveOwnerId(ownerUserId)
+        syncOwnerCalendar(ownerId, month, force = force)
+        emit(Either.Right(Unit))
+    }
+
     override fun observeEventsForDay(day: LocalDate): FlowBaseErrorWrapper<List<CalendarEvent>> =
-        readyFlow {
+        observeEventsBetween(day, day)
+
+    override fun observeEventsBetween(
+        fromInclusive: LocalDate,
+        toInclusive: LocalDate,
+    ): FlowBaseErrorWrapper<List<CalendarEvent>> =
+        flow {
             val ownerId = resolveOwnerId(null)
-            syncOwnerCalendar(ownerId, YearMonth.from(day))
-            val dayStart = day.atStartOfDay(zone).toInstant()
-            val dayEnd = day.plusDays(1).atStartOfDay(zone).toInstant()
-            local.observeSlotsBetween(ownerId, dayStart, dayEnd).map { Either.Right(it) }
+            val from = minOf(fromInclusive, toInclusive)
+            val to = maxOf(fromInclusive, toInclusive)
+            val rangeStart = from.atStartOfDay(zone).toInstant()
+            val rangeEnd = to.plusDays(1).atStartOfDay(zone).toInstant()
+            coroutineScope {
+                launch {
+                    var month = YearMonth.from(from)
+                    val lastMonth = YearMonth.from(to)
+                    while (!month.isAfter(lastMonth)) {
+                        syncOwnerCalendar(ownerId, month)
+                        month = month.plusMonths(1)
+                    }
+                }
+                local.observeSlotsBetween(ownerId, rangeStart, rangeEnd)
+                    .map { Either.Right(it) }
+                    .collect { emit(it) }
+            }
         }
 
     override fun observeDayNote(day: LocalDate): FlowBaseErrorWrapper<String> =
@@ -152,7 +193,11 @@ class CalendarRepositoryImpl @Inject constructor(
             is Either.Left -> emit(Either.Left(mapError(remote.value, "Не удалось создать событие")))
             is Either.Right -> {
                 val event = EventDtoMapper.toDomain(remote.value)
-                local.upsertEvent(ownerId, event)
+                // Mutex: параллельный sync не должен replace'ом стереть только что созданное.
+                syncMutex.withLock {
+                    local.upsertEvent(ownerId, event)
+                    invalidateSyncCache(ownerId)
+                }
                 emit(Either.Right(event))
             }
         }
@@ -161,11 +206,17 @@ class CalendarRepositoryImpl @Inject constructor(
     override fun deleteEvent(eventId: String): FlowBaseErrorWrapper<Unit> = flow {
         when (val remote = safeApiCall { eventsApi.deleteMyEvent(eventId) }) {
             is Either.Left -> {
-                local.removeEvent(eventId)
+                syncMutex.withLock {
+                    local.removeEvent(eventId)
+                    invalidateSyncCache(myOwnerIdOrNull())
+                }
                 emit(Either.Left(mapError(remote.value, "Не удалось удалить событие")))
             }
             is Either.Right -> {
-                local.removeEvent(eventId)
+                syncMutex.withLock {
+                    local.removeEvent(eventId)
+                    invalidateSyncCache(myOwnerIdOrNull())
+                }
                 emit(Either.Right(Unit))
             }
         }
@@ -284,6 +335,19 @@ class CalendarRepositoryImpl @Inject constructor(
     private suspend fun myOwnerIdOrNull(): String? =
         sessionStore.getSession()?.userId?.takeIf { it.isNotBlank() }
 
+    private fun invalidateSyncCache(ownerId: String?) {
+        if (ownerId.isNullOrBlank()) {
+            syncedAtMs.clear()
+            return
+        }
+        syncedAtMs.keys.removeAll { it.startsWith("$ownerId:") || it.startsWith("me:") }
+    }
+
+    private fun isSyncFresh(cacheKey: String): Boolean {
+        val at = syncedAtMs[cacheKey] ?: return false
+        return (System.currentTimeMillis() - at) < SYNC_TTL_MS
+    }
+
     private suspend fun syncOwnerCalendar(
         ownerId: String,
         month: YearMonth,
@@ -292,9 +356,9 @@ class CalendarRepositoryImpl @Inject constructor(
         val session = sessionStore.getSession()
         if (session == null || session.accessToken.isBlank()) return
         val cacheKey = "$ownerId:${month.year}-${month.monthValue}"
-        if (!force && cacheKey in syncedOwners) return
+        if (!force && isSyncFresh(cacheKey)) return
         syncMutex.withLock {
-            if (!force && cacheKey in syncedOwners) return
+            if (!force && isSyncFresh(cacheKey)) return
             val from = month.minusMonths(1).atDay(1)
             val to = month.plusMonths(1).atEndOfMonth()
             val fromIso = from.format(DateTimeFormatter.ISO_LOCAL_DATE)
@@ -326,8 +390,13 @@ class CalendarRepositoryImpl @Inject constructor(
                 }
                 is Either.Left -> Unit
             }
-            syncedOwners.add(cacheKey)
+            syncedAtMs[cacheKey] = System.currentTimeMillis()
         }
+    }
+
+    private companion object {
+        /** Свой календарь можно не дёргать чаще; чужой / pull-to-refresh — force. */
+        const val SYNC_TTL_MS = 20_000L
     }
 
     private suspend fun syncComments(target: CommentTarget) {

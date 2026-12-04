@@ -6,7 +6,12 @@ import com.freewhen.ui.mvi.StatusState
 
 @Immutable
 internal data class AuthState(
-    val allowSkipAuth: Boolean = false,
+    val email: String = "",
+    val password: String = "",
+    val displayName: String = "",
+    val isRegisterMode: Boolean = false,
+    /** Только DevDebug: кнопка входа тестовым аккаунтом. */
+    val allowDevTestLogin: Boolean = false,
     val status: StatusState<Unit> = StatusState.Idle,
     val isErrorAlertVisible: Boolean = false,
     val errorMessage: String = "",

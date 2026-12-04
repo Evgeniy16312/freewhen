@@ -1,5 +1,6 @@
 package com.freewhen.feature.auth.presentation
 
+import com.freewhen.domain.auth.model.AuthEnvironment
 import com.freewhen.feature.auth.presentation.delegates.AuthIntentDelegate
 import com.freewhen.feature.auth.presentation.mvi.action.AuthAction
 import com.freewhen.feature.auth.presentation.mvi.effect.AuthEffect
@@ -14,6 +15,7 @@ import javax.inject.Inject
 internal class AuthViewModel @Inject constructor(
     delegate: AuthIntentDelegate,
     reducer: AuthReducer,
+    authEnvironment: AuthEnvironment,
 ) : MviViewModel<
     AuthState,
     AuthAction,
@@ -21,14 +23,10 @@ internal class AuthViewModel @Inject constructor(
     AuthEffect,
     AuthIntentDelegate,
 >(
-    initState = AuthState(),
+    initState = AuthState(allowDevTestLogin = authEnvironment.allowSkipAuth),
     reducer = reducer,
     delegate = delegate,
 ) {
-    init {
-        delegate.bootstrap()
-    }
-
     override fun handleIntent(intent: AuthIntent) {
         when (intent) {
             is AuthIntent.OnGoogleSignInClick -> delegate.onGoogleSignInClick()
@@ -37,11 +35,19 @@ internal class AuthViewModel @Inject constructor(
                     idToken = intent.idToken,
                     email = intent.email,
                     displayName = intent.displayName,
+                    phoneNumber = intent.phoneNumber,
+                    profilePictureUrl = intent.profilePictureUrl,
                 )
             is AuthIntent.OnGoogleSignInFailure ->
                 delegate.onGoogleSignInFailure(intent.message)
             is AuthIntent.OnGoogleSignInCancelled -> delegate.onGoogleSignInCancelled()
-            is AuthIntent.OnSkipClick -> delegate.skip()
+            is AuthIntent.OnEmailChange -> delegate.onEmailChange(intent.value)
+            is AuthIntent.OnPasswordChange -> delegate.onPasswordChange(intent.value)
+            is AuthIntent.OnDisplayNameChange -> delegate.onDisplayNameChange(intent.value)
+            is AuthIntent.OnToggleRegisterMode ->
+                delegate.toggleRegisterMode(viewState.isRegisterMode)
+            is AuthIntent.OnPasswordAuthClick -> delegate.onPasswordAuth(viewState)
+            is AuthIntent.OnDevTestClick -> delegate.onDevTestClick()
             is AuthIntent.OnHideErrorAlert -> delegate.hideErrorAlert()
         }
     }

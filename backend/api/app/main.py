@@ -3,7 +3,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.routers import auth, events, friends, me, social
+from app.routers import admin, auth, events, friends, me, social
 from app.schemas import HealthResponse
 from app.settings import settings
 
@@ -19,6 +19,7 @@ app.include_router(me.router)
 app.include_router(events.router)
 app.include_router(friends.router)
 app.include_router(social.router)
+app.include_router(admin.router)
 
 
 @app.get("/health", response_model=HealthResponse)

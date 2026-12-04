@@ -8,4 +8,11 @@
     <string name="tab_feed">Лента</string>
     <string name="tab_more">Ещё</string>
     <string name="tab_profile">Профиль</string>
+    <string name="tab_calendar_title">Мой календарь</string>
+    <string name="tab_friends_title">Друзья</string>
+    <string name="tab_feed_title">Лента</string>
+    <string name="tab_profile_title">Профиль</string>
+    <string name="tab_action_sync">Синхронизировать контакты</string>
+    <string name="tab_action_filter">Фильтры</string>
+    <string name="tab_action_edit">Редактировать профиль</string>
 </resources>

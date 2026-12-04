@@ -1,57 +1,63 @@
 package com.freewhen.feature.calendar.presentation.month
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.freewhen.core.navigationapi.LocalNavigator
 import com.freewhen.core.uikit.Size
+import com.freewhen.domain.calendar.model.FriendGrant
 import com.freewhen.feature.calendar.R
-import com.freewhen.feature.calendar.presentation.model.MonthDayUiModel
 import com.freewhen.navigation.NavRoutes
 import com.freewhen.ui.components.FreeWhenScaffold
-import com.freewhen.ui.components.FreeWhenTopBar
-import com.freewhen.ui.designsystem.FreeWhenBackIconButton
 import com.freewhen.ui.designsystem.FreeWhenColors
+import com.freewhen.ui.designsystem.FreeWhenMetaChip
+import com.freewhen.ui.designsystem.FreeWhenMonthDayCell
+import com.freewhen.ui.designsystem.FreeWhenMonthPagerHeader
+import com.freewhen.ui.designsystem.FreeWhenNavHeader
+import com.freewhen.ui.designsystem.FreeWhenWeekdayRow
 import com.freewhen.ui.designsystem.MonthScreenShimmer
 import com.freewhen.ui.mvi.ObserveAsEvents
 import com.freewhen.ui.mvi.StatusState
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MonthScreen(
     viewModel: MonthViewModel = hiltViewModel(),
 ) {
     val state = viewModel.viewState
     val navigator = LocalNavigator.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.onIntent(MonthIntent.OnResumeRefresh)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     ObserveAsEvents(viewModel.effect) { effect ->
         when (effect) {
@@ -83,165 +89,99 @@ fun MonthScreen(
             onNext = { viewModel.onIntent(MonthIntent.OnNextMonth) },
             onToday = { viewModel.onIntent(MonthIntent.OnTodayClick) },
             onDay = { viewModel.onIntent(MonthIntent.OnDayClick(it)) },
+            onRefresh = { viewModel.onIntent(MonthIntent.OnRefresh) },
             onBack = { viewModel.onIntent(MonthIntent.OnBack) },
         )
     }
 
+    val todayLabel = stringResource(
+        R.string.calendar_today_chip,
+        java.time.LocalDate.now()
+            .format(DateTimeFormatter.ofPattern("d MMM", Locale("ru"))),
+    )
+    val grantChip = when (state.grant) {
+        FriendGrant.FULL -> stringResource(R.string.calendar_grant_chip_full)
+        FriendGrant.FREE_BUSY -> stringResource(R.string.calendar_grant_chip_free_busy)
+        FriendGrant.NONE -> stringResource(R.string.friends_grant_none)
+    }
+
     FreeWhenScaffold(
         containerColor = Color.Transparent,
-        topBar = {
-            if (state.isViewer) {
-                FreeWhenTopBar(
-                    navigationIcon = {
-                        FreeWhenBackIconButton(onClick = handlers.onBack)
-                    },
-                    actions = null,
-                )
-            }
-        },
-    ) {
-        Column(
+        topBar = {},
+    ) { padding ->
+        PullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = handlers.onRefresh,
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Transparent)
-                .padding(it)
-                .padding(Size.dp16),
-            verticalArrangement = Arrangement.spacedBy(Size.dp12),
+                .padding(padding),
         ) {
-            Text(
-                text = state.screenTitle.ifBlank { stringResource(R.string.calendar_month_title) },
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = FreeWhenColors.Ink,
-            )
-
-            if (state.isViewer) {
-                Text(
-                    text = stringResource(R.string.calendar_viewer_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = FreeWhenColors.Ink.copy(alpha = 0.6f),
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = Size.dp16)
+                    .padding(top = Size.dp8, bottom = Size.dp16),
+                verticalArrangement = Arrangement.spacedBy(Size.dp12),
             ) {
-                TextButton(onClick = handlers.onPrev) {
-                    Text("‹", color = FreeWhenColors.Olive, style = MaterialTheme.typography.headlineSmall)
-                }
-                Text(
-                    text = state.model?.title.orEmpty(),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = FreeWhenColors.Ink,
-                )
-                TextButton(onClick = handlers.onNext) {
-                    Text("›", color = FreeWhenColors.Olive, style = MaterialTheme.typography.headlineSmall)
-                }
-            }
-
-            TextButton(onClick = handlers.onToday) {
-                Text(stringResource(R.string.calendar_today), color = FreeWhenColors.Olive)
-            }
-
-            Row(modifier = Modifier.fillMaxWidth()) {
-                (state.model?.weekDays ?: emptyList()).forEach { label ->
+                if (state.isViewer) {
+                    FreeWhenNavHeader(
+                        title = state.friendName
+                            ?: state.screenTitle.ifBlank {
+                                stringResource(R.string.calendar_month_title)
+                            },
+                        onBack = handlers.onBack,
+                    )
+                    FreeWhenMetaChip(text = grantChip)
                     Text(
-                        text = label,
-                        modifier = Modifier.weight(1f),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelSmall,
+                        text = stringResource(R.string.calendar_viewer_hint),
                         color = FreeWhenColors.Ink.copy(alpha = 0.55f),
                     )
+                } else {
+                    // Title + theme live in MainScreen FreeWhenTopBar (status-bar safe).
+                    FreeWhenMetaChip(
+                        text = todayLabel,
+                        onClick = handlers.onToday,
+                    )
                 }
-            }
 
-            if (state.status is StatusState.Loading && state.model == null) {
-                MonthScreenShimmer()
-            } else {
-                state.model?.let { model ->
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(7),
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(Size.dp4),
-                        verticalArrangement = Arrangement.spacedBy(Size.dp4),
-                    ) {
-                        items(model.days) { day ->
-                            DayCell(day = day, onClick = handlers.onDay)
+                FreeWhenMonthPagerHeader(
+                    title = state.model?.title.orEmpty(),
+                    onPrev = handlers.onPrev,
+                    onNext = handlers.onNext,
+                )
+
+                FreeWhenWeekdayRow(
+                    labels = state.model?.weekDays ?: emptyList(),
+                )
+
+                if (state.status is StatusState.Loading && state.model == null) {
+                    MonthScreenShimmer()
+                } else {
+                    state.model?.let { model ->
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(7),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f, fill = false),
+                            contentPadding = PaddingValues(bottom = Size.dp8),
+                            horizontalArrangement = Arrangement.spacedBy(Size.dp4),
+                            verticalArrangement = Arrangement.spacedBy(Size.dp4),
+                        ) {
+                            items(model.days) { day ->
+                                FreeWhenMonthDayCell(
+                                    dayNumber = day.date?.dayOfMonth?.toString(),
+                                    isToday = day.isToday,
+                                    hasFree = day.hasFree,
+                                    hasBusy = day.hasBusy,
+                                    onClick = day.date?.let { date -> { handlers.onDay(date) } },
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            if (state.errorMessage.isNotBlank()) {
-                Text(text = state.errorMessage, color = FreeWhenColors.Danger)
-            }
-        }
-    }
-}
-
-@Composable
-private fun DayCell(
-    day: MonthDayUiModel,
-    onClick: (java.time.LocalDate) -> Unit,
-) {
-    val date = day.date
-    val shape = RoundedCornerShape(Size.dp12)
-    Box(
-        modifier = Modifier
-            .aspectRatio(1f)
-            .clip(shape)
-            .background(
-                when {
-                    date == null -> FreeWhenColors.Background
-                    day.isToday -> FreeWhenColors.OliveMuted
-                    else -> FreeWhenColors.Surface
-                },
-            )
-            .then(
-                if (day.isToday) {
-                    Modifier.border(Size.dp1, FreeWhenColors.Olive, shape)
-                } else {
-                    Modifier
-                },
-            )
-            .then(
-                if (date != null) {
-                    Modifier.clickable { onClick(date) }
-                } else {
-                    Modifier
-                },
-            )
-            .padding(Size.dp4),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (date != null) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = date.dayOfMonth.toString(),
-                    color = FreeWhenColors.Ink,
-                    fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Medium,
-                )
-                Spacer(modifier = Modifier.height(Size.dp4))
-                Row(horizontalArrangement = Arrangement.spacedBy(Size.dp4)) {
-                    if (day.hasBusy) {
-                        Box(
-                            modifier = Modifier
-                                .size(Size.dp4)
-                                .clip(CircleShape)
-                                .background(FreeWhenColors.Busy),
-                        )
-                    }
-                    if (day.hasFree) {
-                        Box(
-                            modifier = Modifier
-                                .size(Size.dp4)
-                                .clip(CircleShape)
-                                .background(FreeWhenColors.Olive),
-                        )
-                    }
+                if (state.errorMessage.isNotBlank()) {
+                    Text(text = state.errorMessage, color = FreeWhenColors.Danger)
                 }
             }
         }
@@ -253,5 +193,6 @@ private data class MonthHandlers(
     val onNext: () -> Unit,
     val onToday: () -> Unit,
     val onDay: (java.time.LocalDate) -> Unit,
+    val onRefresh: () -> Unit,
     val onBack: () -> Unit,
 )

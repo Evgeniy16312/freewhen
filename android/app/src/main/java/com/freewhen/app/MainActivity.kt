@@ -2,6 +2,7 @@ package com.freewhen.app
 
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -31,6 +32,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applySystemBars(darkTheme = themeViewModel.isDark.value)
+        // Edge-to-edge: only Compose imePadding handles the keyboard (no ADJUST_RESIZE double-lift).
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
         setContent {
             val isDark by themeViewModel.isDark.collectAsStateWithLifecycle()
             DisposableEffect(isDark) {
@@ -62,15 +65,19 @@ class MainActivity : ComponentActivity() {
             // Dark icons on light atmosphere
             SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
         }
-        // Olive in light, deep night background in dark — both need light nav buttons
+        // Floating cream dock — system nav matches atmosphere, not solid olive.
         val navBarColor = if (darkTheme) {
             DarkFreeWhenColors.Background.toArgb()
         } else {
-            LightFreeWhenColors.Olive.toArgb()
+            LightFreeWhenColors.Background.toArgb()
         }
         enableEdgeToEdge(
             statusBarStyle = statusBarStyle,
-            navigationBarStyle = SystemBarStyle.dark(navBarColor),
+            navigationBarStyle = if (darkTheme) {
+                SystemBarStyle.dark(navBarColor)
+            } else {
+                SystemBarStyle.light(navBarColor, navBarColor)
+            },
         )
     }
 }

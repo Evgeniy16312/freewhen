@@ -44,6 +44,8 @@ class MonthViewModel @Inject constructor(
             MonthIntent.OnNextMonth -> delegate.next(viewState.month)
             MonthIntent.OnTodayClick -> delegate.today()
             is MonthIntent.OnDayClick -> delegate.openDay(intent.date)
+            MonthIntent.OnRefresh -> delegate.refresh(viewState.month)
+            MonthIntent.OnResumeRefresh -> delegate.resumeRefresh(viewState.month)
             MonthIntent.OnBack -> delegate.back()
         }
     }

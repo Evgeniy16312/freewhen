@@ -18,6 +18,8 @@ internal data class GoogleSignInResult(
     val idToken: String,
     val email: String,
     val displayName: String,
+    val phoneNumber: String = "",
+    val profilePictureUrl: String? = null,
 )
 
 internal sealed interface GoogleSignInOutcome {
@@ -32,19 +34,9 @@ internal class GoogleSignInHelper @Inject constructor(
 ) {
     suspend fun signIn(activity: Activity): GoogleSignInOutcome {
         if (!authEnvironment.hasGoogleClientId) {
-            return if (authEnvironment.allowStubGoogleAuth) {
-                GoogleSignInOutcome.Success(
-                    GoogleSignInResult(
-                        idToken = "dev-stub-id-token",
-                        email = "dev.user@gmail.com",
-                        displayName = "Dev Gmail",
-                    ),
-                )
-            } else {
-                GoogleSignInOutcome.Failure(
-                    "Не задан GOOGLE_WEB_CLIENT_ID в local.properties",
-                )
-            }
+            return GoogleSignInOutcome.Failure(
+                "Не задан GOOGLE_WEB_CLIENT_ID в android/local.properties",
+            )
         }
 
         return try {
@@ -68,15 +60,26 @@ internal class GoogleSignInHelper @Inject constructor(
                 credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
             ) {
                 val google = GoogleIdTokenCredential.createFrom(credential.data)
-                val email = google.id
+                val email = google.id.trim()
                 if (email.isBlank()) {
                     GoogleSignInOutcome.Failure("Google не вернул email")
                 } else {
+                    val name = google.displayName
+                        ?.trim()
+                        .orEmpty()
+                        .ifBlank {
+                            listOfNotNull(google.givenName, google.familyName)
+                                .joinToString(" ")
+                                .trim()
+                        }
+                        .ifBlank { email.substringBefore("@") }
                     GoogleSignInOutcome.Success(
                         GoogleSignInResult(
                             idToken = google.idToken,
                             email = email,
-                            displayName = google.displayName.orEmpty(),
+                            displayName = name,
+                            phoneNumber = google.phoneNumber.orEmpty(),
+                            profilePictureUrl = google.profilePictureUri?.toString(),
                         ),
                     )
                 }

@@ -13,6 +13,8 @@ import com.freewhen.domain.calendar.usecase.CreateEventUseCase
 import com.freewhen.domain.calendar.usecase.DeleteEventParams
 import com.freewhen.domain.calendar.usecase.DeleteEventUseCase
 import com.freewhen.domain.calendar.usecase.ObserveDaySnapshotUseCase
+import com.freewhen.domain.calendar.usecase.RefreshCalendarParams
+import com.freewhen.domain.calendar.usecase.RefreshCalendarUseCase
 import com.freewhen.domain.calendar.usecase.SetDayNoteUseCase
 import com.freewhen.feature.calendar.R
 import com.freewhen.feature.calendar.presentation.mapper.CalendarUiMappers
@@ -21,11 +23,13 @@ import com.freewhen.ui.mvi.RequestStrategy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 import javax.inject.Inject
 
 class DayIntentDelegate @Inject constructor(
     private val observeDaySnapshotUseCase: ObserveDaySnapshotUseCase,
+    private val refreshCalendarUseCase: RefreshCalendarUseCase,
     private val setDayNoteUseCase: SetDayNoteUseCase,
     private val createEventUseCase: CreateEventUseCase,
     private val deleteEventUseCase: DeleteEventUseCase,
@@ -179,7 +183,11 @@ class DayIntentDelegate @Inject constructor(
                     endAt = end,
                     occupancy = state.draftOccupancy,
                     title = state.draftTitle.ifBlank {
-                        if (state.draftOccupancy == EventOccupancy.FREE) "Свободен" else "Занят"
+                        if (state.draftOccupancy == EventOccupancy.FREE) {
+                            context.getString(R.string.calendar_free)
+                        } else {
+                            context.getString(R.string.calendar_busy)
+                        }
                     },
                     note = state.draftNote.ifBlank { null },
                     visibility = state.draftVisibility,
@@ -214,6 +222,40 @@ class DayIntentDelegate @Inject constructor(
         onEffect(DayEffect.OpenDayThread(currentDate))
     }
 
+    fun refresh() = refreshInternal(force = true, showIndicator = true)
+
+    fun resumeRefresh() = refreshInternal(force = false, showIndicator = false)
+
+    private fun refreshInternal(
+        force: Boolean,
+        showIndicator: Boolean,
+    ) {
+        launchRequest(REQUEST_REFRESH, RequestStrategy.IGNORE_IF_RUNNING) {
+            if (showIndicator) {
+                onAction(DayAction.SetRefreshing(true))
+            }
+            refreshCalendarUseCase(
+                RefreshCalendarParams(
+                    month = YearMonth.from(currentDate),
+                    ownerUserId = friendId,
+                    force = force,
+                ),
+            ).collectEither(
+                onLeft = {
+                    if (showIndicator) {
+                        onAction(DayAction.SetRefreshing(false))
+                    }
+                    onAction(DayAction.SetError(mapError(it)))
+                },
+                onRight = {
+                    if (showIndicator) {
+                        onAction(DayAction.SetRefreshing(false))
+                    }
+                },
+            )
+        }
+    }
+
     fun back() = onEffect(DayEffect.NavigateBack)
 
     private fun mapError(error: BaseError?): String =
@@ -227,6 +269,7 @@ class DayIntentDelegate @Inject constructor(
 
     private companion object {
         const val REQUEST_OBSERVE = "day_observe"
+        const val REQUEST_REFRESH = "day_refresh"
         const val REQUEST_NOTE = "day_note"
         const val REQUEST_CREATE = "day_create"
         const val REQUEST_DELETE = "day_delete"

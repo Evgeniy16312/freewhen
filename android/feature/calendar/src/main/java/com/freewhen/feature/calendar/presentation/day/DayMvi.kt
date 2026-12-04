@@ -33,6 +33,7 @@ data class DayState(
     val draftNote: String = "",
     val draftVisibility: SlotVisibility = SlotVisibility.FRIENDS,
     val status: StatusState<Unit> = StatusState.Idle,
+    val isRefreshing: Boolean = false,
     val errorMessage: String = "",
 ) : MviState
 
@@ -54,6 +55,8 @@ sealed interface DayIntent : MviIntent {
     data class OnDeleteSlot(val slotId: String) : DayIntent
     data class OnOpenSlotThread(val slotId: String, val canComment: Boolean) : DayIntent
     data object OnOpenDayThread : DayIntent
+    data object OnRefresh : DayIntent
+    data object OnResumeRefresh : DayIntent
     data object OnBack : DayIntent
 }
 
@@ -68,6 +71,7 @@ sealed interface DayAction : MviAction {
     ) : DayAction
 
     data object SetLoading : DayAction
+    data class SetRefreshing(val refreshing: Boolean) : DayAction
     data class SetNote(val note: String) : DayAction
     data class SetSlots(val slots: List<SlotUiModel>, val dayCommentCount: Int) : DayAction
     data class SetError(val message: String) : DayAction

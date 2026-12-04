@@ -48,7 +48,23 @@ interface CalendarRepository {
         ownerUserId: String? = null,
     ): FlowBaseErrorWrapper<DaySnapshot>
 
+    /**
+     * Тянет события/заметки с сервера в Room.
+     * [force]=true игнорирует TTL-кэш (pull-to-refresh / чужой календарь).
+     */
+    fun refreshOwnerCalendar(
+        month: YearMonth,
+        ownerUserId: String? = null,
+        force: Boolean = true,
+    ): FlowBaseErrorWrapper<Unit>
+
     fun observeEventsForDay(day: LocalDate): FlowBaseErrorWrapper<List<CalendarEvent>>
+
+    /** События с [fromInclusive] по [toInclusive] включительно (локальная TZ). */
+    fun observeEventsBetween(
+        fromInclusive: LocalDate,
+        toInclusive: LocalDate,
+    ): FlowBaseErrorWrapper<List<CalendarEvent>>
 
     fun observeDayNote(day: LocalDate): FlowBaseErrorWrapper<String>
 

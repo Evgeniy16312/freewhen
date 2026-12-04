@@ -1,5 +1,6 @@
 package com.freewhen.feature.calendar.presentation.mapper
 
+import android.content.Context
 import com.freewhen.domain.calendar.model.AppNotification
 import com.freewhen.domain.calendar.model.CalendarEvent
 import com.freewhen.domain.calendar.model.Comment
@@ -9,6 +10,7 @@ import com.freewhen.domain.calendar.model.MeetingParticipant
 import com.freewhen.domain.calendar.model.ProposalStatus
 import com.freewhen.domain.calendar.model.SlotProposal
 import com.freewhen.domain.calendar.model.SlotVisibility
+import com.freewhen.feature.calendar.R
 import com.freewhen.feature.calendar.presentation.model.CommentUiModel
 import com.freewhen.feature.calendar.presentation.model.MonthDayUiModel
 import com.freewhen.feature.calendar.presentation.model.MonthUiModel
@@ -17,6 +19,7 @@ import com.freewhen.feature.calendar.presentation.model.NotificationUiModel
 import com.freewhen.feature.calendar.presentation.model.ParticipantUiModel
 import com.freewhen.feature.calendar.presentation.model.ProposalUiModel
 import com.freewhen.feature.calendar.presentation.model.SlotUiModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -28,7 +31,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class CalendarUiMappers @Inject constructor() {
+class CalendarUiMappers @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
 
     private val zone = ZoneId.systemDefault()
     private val locale = Locale("ru")
@@ -92,14 +97,23 @@ class CalendarUiMappers @Inject constructor() {
         val start = event.startAt.atZone(zone)
         val end = event.endAt.atZone(zone)
         val isMeeting = event.occupancy == EventOccupancy.MEETING
+        val range = "${start.format(timeFormatter)} – ${end.format(timeFormatter)}"
+        val timeRange = when (event.occupancy) {
+            EventOccupancy.FREE ->
+                context.getString(R.string.calendar_slot_meta_free, range)
+            EventOccupancy.BUSY ->
+                context.getString(R.string.calendar_slot_meta_busy, range)
+            EventOccupancy.MEETING ->
+                context.getString(R.string.calendar_slot_meta_meeting, range)
+        }
         return SlotUiModel(
             id = event.id,
-            timeRange = "${start.format(timeFormatter)}–${end.format(timeFormatter)}",
+            timeRange = timeRange,
             title = event.title.orEmpty().ifBlank {
                 when (event.occupancy) {
-                    EventOccupancy.FREE -> "Свободен"
-                    EventOccupancy.BUSY -> "Занят"
-                    EventOccupancy.MEETING -> "Встреча"
+                    EventOccupancy.FREE -> context.getString(R.string.calendar_free)
+                    EventOccupancy.BUSY -> context.getString(R.string.calendar_busy)
+                    EventOccupancy.MEETING -> context.getString(R.string.calendar_meeting)
                 }
             },
             note = event.note.orEmpty(),
@@ -117,16 +131,22 @@ class CalendarUiMappers @Inject constructor() {
 
     fun visibilityLabel(visibility: SlotVisibility): String =
         when (visibility) {
-            SlotVisibility.FRIENDS -> "друзьям"
-            SlotVisibility.FREE_BUSY -> "free/busy"
-            SlotVisibility.PRIVATE -> "приватно"
+            SlotVisibility.FRIENDS ->
+                context.getString(R.string.calendar_visibility_badge_friends)
+            SlotVisibility.FREE_BUSY ->
+                context.getString(R.string.calendar_visibility_badge_free_busy)
+            SlotVisibility.PRIVATE ->
+                context.getString(R.string.calendar_visibility_badge_private)
         }
 
     fun proposalStatusLabel(status: ProposalStatus): String =
         when (status) {
-            ProposalStatus.PROPOSED -> "предложение"
-            ProposalStatus.CONFIRMED -> "подтверждено"
-            ProposalStatus.DECLINED -> "отклонено"
+            ProposalStatus.PROPOSED ->
+                context.getString(R.string.calendar_proposal_status_proposed)
+            ProposalStatus.CONFIRMED ->
+                context.getString(R.string.calendar_proposal_status_confirmed)
+            ProposalStatus.DECLINED ->
+                context.getString(R.string.calendar_proposal_status_declined)
         }
 
     fun mapComment(comment: Comment): CommentUiModel =

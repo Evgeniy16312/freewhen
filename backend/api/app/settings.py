@@ -8,6 +8,11 @@ class Settings(BaseSettings):
     database_url: str
     jwt_secret: str
     contact_hash_pepper: str = "dev-pepper"
+    admin_token: str = ""
+    # OAuth 2.0 Web Client ID (тот же, что GOOGLE_WEB_CLIENT_ID в Android).
+    google_client_id: str = ""
+    # Разрешить POST /v1/auth/dev (только локально). На проде всегда false.
+    allow_dev_auth: bool = False
     access_token_ttl_minutes: int = 60 * 24 * 7
     refresh_token_ttl_days: int = 60
 

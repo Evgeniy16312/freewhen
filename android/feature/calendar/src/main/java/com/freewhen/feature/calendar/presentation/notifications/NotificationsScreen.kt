@@ -1,38 +1,30 @@
 package com.freewhen.feature.calendar.presentation.notifications
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.freewhen.core.uikit.Size
 import com.freewhen.feature.calendar.R
 import com.freewhen.feature.calendar.presentation.model.NotificationUiModel
 import com.freewhen.ui.designsystem.FreeWhenColors
+import com.freewhen.ui.designsystem.FreeWhenHeaderActionsRow
+import com.freewhen.ui.designsystem.FreeWhenNotificationRow
+import com.freewhen.ui.designsystem.FreeWhenSectionLabel
+import com.freewhen.ui.designsystem.FreeWhenSelectableRow
+import com.freewhen.ui.designsystem.FreeWhenTextAction
 import com.freewhen.ui.designsystem.NotificationsScreenShimmer
 import com.freewhen.ui.mvi.StatusState
 
@@ -57,35 +49,23 @@ fun NotificationsScreen(
             .padding(top = Size.dp8, bottom = Size.dp16),
         verticalArrangement = Arrangement.spacedBy(Size.dp12),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        // Title + filter icon live in MainScreen FreeWhenTopBar.
+        FreeWhenHeaderActionsRow {
             Text(
-                text = stringResource(R.string.notifications_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = FreeWhenColors.Ink,
+                text = if (state.hasActiveFilter) {
+                    stringResource(filterLabelRes(state.filter))
+                } else {
+                    stringResource(R.string.notifications_subtitle)
+                },
+                color = FreeWhenColors.Ink.copy(alpha = 0.55f),
+                modifier = Modifier.weight(1f),
             )
-            if (state.unreadCount > 0) {
-                TextButton(onClick = handlers.onMarkRead) {
-                    Text(
-                        text = stringResource(R.string.notifications_mark_read),
-                        color = FreeWhenColors.Olive,
-                    )
-                }
-            }
+            FreeWhenTextAction(
+                label = stringResource(R.string.notifications_mark_read),
+                onClick = handlers.onMarkRead,
+                enabled = state.unreadCount > 0,
+            )
         }
-        Text(
-            text = if (state.hasActiveFilter) {
-                stringResource(filterLabelRes(state.filter))
-            } else {
-                stringResource(R.string.notifications_subtitle)
-            },
-            color = FreeWhenColors.Ink.copy(alpha = 0.65f),
-            style = MaterialTheme.typography.bodyMedium,
-        )
 
         if (state.status is StatusState.Loading && state.items.isEmpty()) {
             NotificationsScreenShimmer()
@@ -108,7 +88,7 @@ fun NotificationsScreen(
                         verticalArrangement = Arrangement.spacedBy(Size.dp8),
                     ) {
                         items(visible, key = { it.id }) { item ->
-                            NotificationRow(item)
+                            NotificationItem(item)
                         }
                     }
             }
@@ -131,18 +111,16 @@ fun NotificationsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = Size.dp16)
                     .padding(bottom = Size.dp24),
-                verticalArrangement = Arrangement.spacedBy(Size.dp4),
+                verticalArrangement = Arrangement.spacedBy(Size.dp8),
             ) {
-                Text(
+                FreeWhenSectionLabel(
                     text = stringResource(R.string.notifications_filter_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = FreeWhenColors.Ink,
-                    modifier = Modifier.padding(bottom = Size.dp8),
+                    modifier = Modifier.padding(bottom = Size.dp4),
                 )
                 NotificationsFilter.entries.forEach { option ->
-                    FilterOptionRow(
+                    FreeWhenSelectableRow(
                         title = stringResource(filterLabelRes(option)),
+                        subtitle = "",
                         selected = state.filter == option,
                         onClick = { handlers.onSelectFilter(option) },
                     )
@@ -153,67 +131,15 @@ fun NotificationsScreen(
 }
 
 @Composable
-private fun FilterOptionRow(
-    title: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Size.dp12))
-            .clickable(onClick = onClick)
-            .background(
-                if (selected) FreeWhenColors.OliveMuted else FreeWhenColors.Surface,
-            )
-            .padding(horizontal = Size.dp12, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) FreeWhenColors.Olive else FreeWhenColors.Ink,
-        )
-        if (selected) {
-            Icon(
-                imageVector = Icons.Outlined.Check,
-                contentDescription = null,
-                tint = FreeWhenColors.Olive,
-            )
-        }
-    }
-}
-
-@Composable
-private fun NotificationRow(item: NotificationUiModel) {
-    val bg = if (item.isRead) FreeWhenColors.Surface else FreeWhenColors.OliveMuted
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(Size.dp12))
-            .background(bg)
-            .padding(Size.dp12),
-        verticalArrangement = Arrangement.spacedBy(Size.dp4),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = item.title,
-                fontWeight = FontWeight.SemiBold,
-                color = FreeWhenColors.Ink,
-            )
-            Text(
-                text = item.timeLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = FreeWhenColors.Ink.copy(alpha = 0.55f),
-            )
-        }
-        Text(text = item.body, color = FreeWhenColors.Ink.copy(alpha = 0.85f))
-    }
+private fun NotificationItem(item: NotificationUiModel) {
+    FreeWhenNotificationRow(
+        title = item.title,
+        subtitle = listOf(item.body, item.timeLabel)
+            .filter { it.isNotBlank() }
+            .joinToString(" · "),
+        unread = !item.isRead,
+        onClick = {},
+    )
 }
 
 private fun filterLabelRes(filter: NotificationsFilter): Int =

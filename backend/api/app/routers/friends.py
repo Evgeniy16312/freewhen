@@ -3,7 +3,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -24,6 +24,7 @@ class ContactMatchOut(BaseModel):
     display_name: str
     avatar_url: str = ""
     phone_hash: str | None = None
+    email_hash: str | None = None
     mutual: bool = False
     grant: str = "none"
     today_hint: str | None = None
@@ -83,14 +84,53 @@ def _ensure_default_grant(db: Session, *, owner: User, viewer_id: UUID) -> None:
     db.add(VisibilityGrant(owner_id=owner.id, viewer_id=viewer_id, level=level))
 
 
+def _identity_hashes(user: User) -> list[str]:
+    out: list[str] = []
+    if user.phone_hash:
+        out.append(user.phone_hash)
+    if user.email_hash:
+        out.append(user.email_hash)
+    return out
+
+
+def _book_contains_any(db: Session, *, owner_id: UUID, hashes: list[str]) -> bool:
+    for item in hashes:
+        if db.get(ContactHash, (owner_id, item)) is not None:
+            return True
+    return False
+
+
 def _is_mutual(db: Session, *, me: User, other: User) -> bool:
-    if not me.phone_hash or not other.phone_hash:
-        # Without both phone hashes, mutual = they listed each other is impossible to prove;
-        # treat match on phone_hash as one-way discovery.
+    my_ids = _identity_hashes(me)
+    their_ids = _identity_hashes(other)
+    if not my_ids or not their_ids:
         return False
-    they_have_me = db.get(ContactHash, (other.id, me.phone_hash)) is not None
-    i_have_them = db.get(ContactHash, (me.id, other.phone_hash)) is not None
+    they_have_me = _book_contains_any(db, owner_id=other.id, hashes=my_ids)
+    i_have_them = _book_contains_any(db, owner_id=me.id, hashes=their_ids)
     return they_have_me and i_have_them
+
+
+def _match_out(db: Session, *, me: User, other: User) -> ContactMatchOut:
+    mutual = _is_mutual(db, me=me, other=other)
+    if mutual:
+        _ensure_default_grant(db, owner=other, viewer_id=me.id)
+        _ensure_default_grant(db, owner=me, viewer_id=other.id)
+    grant = _grant_level(
+        db,
+        owner_id=other.id,
+        viewer_id=me.id,
+        fallback="none" if not mutual else other.default_visibility,
+    )
+    return ContactMatchOut(
+        user_id=other.id,
+        display_name=other.display_name or other.email,
+        avatar_url=other.avatar_url,
+        phone_hash=other.phone_hash,
+        email_hash=other.email_hash,
+        mutual=mutual,
+        grant=grant if grant in ALLOWED_GRANT else "none",
+        today_hint=_today_hint(db, other.id),
+    )
 
 
 @router.post("/v1/contacts/sync", response_model=ContactsSyncResponse)
@@ -100,42 +140,23 @@ def sync_contacts(
     db: Session = Depends(get_db),
 ) -> ContactsSyncResponse:
     hashes = sorted({item.strip().lower() for item in body.hashes if item and item.strip()})
-    # Replace contact book snapshot for this user.
+    # Replace contact book snapshot for this user (phones + emails).
     db.execute(delete(ContactHash).where(ContactHash.user_id == user.id))
-    for phone_hash in hashes:
-        db.add(ContactHash(user_id=user.id, phone_hash=phone_hash))
+    for contact_hash in hashes:
+        db.add(ContactHash(user_id=user.id, phone_hash=contact_hash))
     db.commit()
 
     if not hashes:
         return ContactsSyncResponse(matches=[])
 
     matched_users = db.scalars(
-        select(User).where(User.phone_hash.in_(hashes), User.id != user.id),
+        select(User).where(
+            or_(User.phone_hash.in_(hashes), User.email_hash.in_(hashes)),
+            User.id != user.id,
+        ),
     ).all()
 
-    matches: list[ContactMatchOut] = []
-    for other in matched_users:
-        mutual = _is_mutual(db, me=user, other=other)
-        if mutual:
-            _ensure_default_grant(db, owner=other, viewer_id=user.id)
-            _ensure_default_grant(db, owner=user, viewer_id=other.id)
-        grant = _grant_level(
-            db,
-            owner_id=other.id,
-            viewer_id=user.id,
-            fallback="none" if not mutual else other.default_visibility,
-        )
-        matches.append(
-            ContactMatchOut(
-                user_id=other.id,
-                display_name=other.display_name or other.email,
-                avatar_url=other.avatar_url,
-                phone_hash=other.phone_hash,
-                mutual=mutual,
-                grant=grant if grant in ALLOWED_GRANT else "none",
-                today_hint=_today_hint(db, other.id),
-            ),
-        )
+    matches = [_match_out(db, me=user, other=other) for other in matched_users]
     db.commit()
     matches.sort(key=lambda item: item.display_name.lower())
     return ContactsSyncResponse(matches=matches)
@@ -146,7 +167,6 @@ def list_friends(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ) -> FriendsResponse:
-    # Friends = users who granted us access, or mutual phone match via contact_hashes.
     grant_rows = db.scalars(
         select(VisibilityGrant).where(
             VisibilityGrant.viewer_id == user.id,
@@ -155,13 +175,15 @@ def list_friends(
     ).all()
     friend_ids = {row.owner_id for row in grant_rows}
 
-    if user.phone_hash:
-        # Users who have my hash in their book and I have theirs.
+    if _identity_hashes(user):
         candidates = db.scalars(
-            select(User).where(User.phone_hash.is_not(None), User.id != user.id),
+            select(User).where(
+                or_(User.phone_hash.is_not(None), User.email_hash.is_not(None)),
+                User.id != user.id,
+            ),
         ).all()
         for other in candidates:
-            if other.phone_hash and _is_mutual(db, me=user, other=other):
+            if _is_mutual(db, me=user, other=other):
                 friend_ids.add(other.id)
 
     friends: list[ContactMatchOut] = []
@@ -179,6 +201,7 @@ def list_friends(
                 display_name=other.display_name or other.email,
                 avatar_url=other.avatar_url,
                 phone_hash=other.phone_hash,
+                email_hash=other.email_hash,
                 mutual=mutual,
                 grant=grant,
                 today_hint=_today_hint(db, other.id),

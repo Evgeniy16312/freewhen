@@ -24,6 +24,7 @@ description: >-
 - [x] Deploy path: `/opt/freewhen/backend`
 - [x] Health: `http://157.228.191.207/health`
 - [x] Swagger: `http://157.228.191.207/docs`
+- [x] Admin panel: `http://157.228.191.207/admin` (`ADMIN_TOKEN`)
 - [ ] Домен + HTTPS
 - [ ] Сменить root-пароль VPS (светился в чате)
 
@@ -36,14 +37,14 @@ description: >-
 
 ### Auth / profile
 
-- [x] `POST /v1/auth/dev`
-- [x] `POST /v1/auth/google` (stub без Google verify)
+- [x] `POST /v1/auth/dev` (`ALLOW_DEV_AUTH=true` на стенде для DevDebug one-tap)
+- [x] `POST /v1/auth/register` + `POST /v1/auth/login` (пароль 8–72, буква+цифра)
+- [x] `POST /v1/auth/google` + реальная verify `id_token` (`GOOGLE_CLIENT_ID`)
 - [x] `POST /v1/auth/refresh` (ротация)
 - [x] `POST /v1/auth/logout`
 - [x] `GET /v1/me`
 - [x] `PATCH /v1/me` (имя, avatar_url, phone_hash)
 - [x] `DELETE /v1/me`
-- [ ] Реальная верификация Google `id_token` (`GOOGLE_CLIENT_ID`)
 
 ### Events / days
 
@@ -54,8 +55,9 @@ description: >-
 
 ### Contacts / friends
 
-- [x] `POST /v1/contacts/sync` (хеши → matches, mutual, grant, today_hint)
+- [x] `POST /v1/contacts/sync` (хеши phone+email → matches, mutual, grant, today_hint)
 - [x] `GET /v1/friends`
+- [x] Friend match по `email_hash` аккаунта (не только телефон)
 - [x] `PUT /v1/visibility/default`
 - [x] `PUT /v1/visibility/grants/{user_id}`
 
@@ -69,7 +71,7 @@ description: >-
 ## Android MP
 
 - [x] Multimodule MyAuchan-style client
-- [x] Auth UI + Google Credential Manager / dev skip
+- [x] Auth UI + Google Credential Manager (без mock/skip даже в DevDebug)
 - [x] Calendar / friends / feed / profile UI
 - [x] Profile stats (свободно/занято сегодня) + локальная аватарка
 - [x] Base URL → VPS `http://157.228.191.207/` + cleartext + Bearer interceptor
@@ -79,7 +81,11 @@ description: >-
 - [x] Убраны Room seed/mock данные (`CalendarSeedData`)
 - [x] Comments / proposals / join / notifications → `SocialApi` + сервер
 - [x] Чужой календарь viewer через `GET /v1/users/{id}/events` (+ days), cache по `ownerId`
-- [ ] UI/флоу регистрации своего `phone_hash` (чтобы матчинг друзей работал end-to-end)
+- [x] UI/флоу регистрации своего `phone_hash` (dev-форма email/имя/телефон → `/v1/auth/dev` + `PATCH /v1/me`)
+- [x] Auth UX: Google primary (имя/email/аватар из Google, дефолты), телефон опционально в профиле; dev — повторный вход только email
+- [x] Logout в профиле (`POST /v1/auth/logout` + локальный wipe → экран входа)
+- [x] Live sync календаря: TTL 20s + force для чужого; pull-to-refresh month/day/friends; refresh on resume
+- [x] Style B UI: DS-примитивы + все основные экраны (month/day/friends/feed/thread/profile/auth)
 - [ ] Refresh-token interceptor (авто-обновление 401)
 
 ## Product / release leftovers
@@ -97,5 +103,32 @@ description: >-
 | 2026-12-03 | Contacts/friends/grants на бэке. Android calendar create/delete/note + pull sync events. |
 | 2026-12-03 | Social API (comments/proposals/join/notifications) на VPS. Android без моков: Room cache + реальные ручки, friend viewer по ownerId. |
 | 2026-12-03 | Dev-кнопка «Войти тестовым аккаунтом» → tester@freewhen.app (реальные JWT). Legacy guest-access сессии сбрасываются. |
+| 2026-12-04 | DevDebug: форма email/имя/телефон → свой аккаунт через `/v1/auth/dev` + `phone_hash` для contacts sync между устройствами. |
+| 2026-12-04 | Профиль: «Выйти» — logout на сервере + wipe, переход на экран входа. |
+| 2026-12-04 | Fix logout crash: Room wipe на IO; сессию чистим до clearAllTables → остаёмся на экране входа. |
+| 2026-12-04 | Профиль: счётчики free/busy за 7 дней; createEvent под syncMutex (не стирается sync'ом). |
+| 2026-12-04 | UX видимости слота: «Статус» vs «Что видят друзья» (все детали / только статус / скрыто) + подсказка. |
+| 2026-12-04 | Admin panel `/admin`: список юзеров, телефон/события/контакты sync, карточка пользователя. |
+| 2026-12-04 | Регистрация: маска телефона +7 + ровно 10 цифр (вставка тоже нормализуется в E.164). |
+| 2026-12-04 | Calendar live sync: TTL 20s, force для viewer, pull-to-refresh + ON_RESUME на month/day/friends. |
+| 2026-12-04 | Sync UX: Room кэш сразу + фон sync; @Transaction replace; soft resume; без шиммер-прыжков. |
+| 2026-12-04 | Create slot sheet Timeline (B): шапка Готово, ось времени + TimePicker, visibility list. |
+| 2026-12-04 | DayScreen + FriendsScreen → Style B DS (NavHeader/SheetHeader/SlotCard/PersonRow и др.), без локальных UI-примитивов. |
+| 2026-12-04 | Style B на все экраны: DS-примитивы + month/day/friends/feed/thread/profile/auth, строки/инсеты. |
+| 2026-12-04 | Auth: Google primary (профиль из Google + дефолты), телефон/имя правятся в профиле; dev login — email-only на повторный вход. |
+| 2026-12-04 | Профиль: аватар только из edit-диалога. Friends sync: матч по phone_hash и email_hash аккаунта. |
+| 2026-12-04 | Убраны mock/dev-вход; Google id_token verify на API; DevDebug только реальный Google Sign-In. |
+| 2026-12-04 | Email/пароль: register+login, валидация 8–72 / буква+цифра; UI рядом с Google. |
+| 2026-12-04 | Style B доведён по мокапу на все экраны: text bottom nav, month chip→сегодня, day timeline+slot meta, friends/feed/thread/profile/auth, theme row. |
+| 2026-12-04 | DevDebug: кнопка «Тестовый аккаунт (dev)» → tester@freewhen.app; ALLOW_DEV_AUTH=true на VPS. |
+| 2026-12-04 | Main topBar под status/cutout + иконки theme/sync/filter/edit; макеты bottom nav в tmp. |
+| 2026-12-04 | Bottom nav B Dock: cream-капсула, olive-pill selected, outline icons Calendar/People/Bell/Person. |
+| 2026-12-04 | Dock icons IC·04: DateRange / Diversity3 / Campaign / AccountCircle. |
+| 2026-12-04 | Day B·Hero: glass topBar, hero-дата, note-card, empty CTA, comments entry + accent badge ring. |
+| 2026-12-04 | Thread: fix double IME (adjustNothing + consumeInsets); glass topBar; empty state; composer у клавиатуры. |
+| 2026-12-04 | Заметки: ImeAction.Done сохраняет/закрывает клавиатуру (день + слот), кнопка «Сохранить» на day note. |
+| 2026-12-04 | Toolbar: отступ 10dp title←back; иконки 40dp (без IconButton min-size), шрифт как был. |
+| 2026-12-04 | Profile hero 03: glass card + olive CTA «Добавить телефон» (если нет phone_hash). |
+| 2026-12-04 | Settings 02: секции + glass group + solid «Удалить»; «Выйти» olive; confirm dialog danger. |
 
-Updated: 2026-12-03
+Updated: 2026-12-04

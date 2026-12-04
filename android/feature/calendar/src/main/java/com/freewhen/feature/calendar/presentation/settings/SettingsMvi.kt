@@ -14,12 +14,15 @@ data class SettingsState(
     val email: String = "",
     val isGuest: Boolean = false,
     val avatarPath: String = "",
+    val hasPhoneHash: Boolean = false,
     val friendsCount: Int = 0,
     val freeTodayCount: Int = 0,
     val busyTodayCount: Int = 0,
+    val showLogoutConfirm: Boolean = false,
     val showDeleteConfirm: Boolean = false,
     val showEditProfile: Boolean = false,
     val editNameDraft: String = "",
+    val editPhoneDraft: String = "",
     val status: StatusState<Unit> = StatusState.Idle,
     val errorMessage: String = "",
     val appVersion: String = "",
@@ -33,6 +36,9 @@ data class SettingsState(
 @Stable
 sealed interface SettingsIntent : MviIntent {
     data object OnOpenPrivacy : SettingsIntent
+    data object OnLogoutClick : SettingsIntent
+    data object OnLogoutDismiss : SettingsIntent
+    data object OnLogoutConfirm : SettingsIntent
     data object OnDeleteClick : SettingsIntent
     data object OnDeleteDismiss : SettingsIntent
     data object OnDeleteConfirm : SettingsIntent
@@ -40,6 +46,7 @@ sealed interface SettingsIntent : MviIntent {
     data object OnEditDismiss : SettingsIntent
     data object OnEditSave : SettingsIntent
     data class OnEditNameChanged(val value: String) : SettingsIntent
+    data class OnEditPhoneChanged(val value: String) : SettingsIntent
     data class OnAvatarPicked(val uri: String) : SettingsIntent
     data object OnAvatarClear : SettingsIntent
 }
@@ -52,17 +59,22 @@ sealed interface SettingsAction : MviAction {
         val email: String,
         val isGuest: Boolean,
         val avatarPath: String,
+        val hasPhoneHash: Boolean,
     ) : SettingsAction
     data class SetStats(
         val friendsCount: Int,
         val freeTodayCount: Int,
         val busyTodayCount: Int,
     ) : SettingsAction
+    data object ShowLogoutConfirm : SettingsAction
+    data object HideLogoutConfirm : SettingsAction
     data object ShowDeleteConfirm : SettingsAction
     data object HideDeleteConfirm : SettingsAction
     data object ShowEditProfile : SettingsAction
     data object HideEditProfile : SettingsAction
     data class SetEditNameDraft(val value: String) : SettingsAction
+    data class SetEditPhoneDraft(val value: String) : SettingsAction
+    data object SetLoggingOut : SettingsAction
     data object SetDeleting : SettingsAction
     data object SetSavingProfile : SettingsAction
     data object ClearStatus : SettingsAction

@@ -39,6 +39,9 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
       CONTACT_HASH_PEPPER: ${CONTACT_HASH_PEPPER}
+      ADMIN_TOKEN: ${ADMIN_TOKEN}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      ALLOW_DEV_AUTH: ${ALLOW_DEV_AUTH:-false}
     ports:
       - "80:8000"
     mem_limit: 256m

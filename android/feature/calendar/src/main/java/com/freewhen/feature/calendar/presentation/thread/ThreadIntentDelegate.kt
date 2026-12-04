@@ -7,6 +7,7 @@ import com.freewhen.core.either.ThrowableError
 import com.freewhen.core.either.collectEither
 import com.freewhen.domain.calendar.model.CommentTarget
 import com.freewhen.domain.calendar.model.EventOccupancy
+import com.freewhen.domain.calendar.model.SlotVisibility
 import com.freewhen.domain.calendar.usecase.AddCommentUseCase
 import com.freewhen.domain.calendar.usecase.ConfirmProposalUseCase
 import com.freewhen.domain.calendar.usecase.DeclineProposalUseCase
@@ -80,10 +81,40 @@ class ThreadIntentDelegate @Inject constructor(
                 onStart = { onAction(ThreadAction.SetLoading) },
                 onLeft = { onAction(ThreadAction.SetError(mapError(it))) },
                 onRight = { snapshot ->
+                    val slot = snapshot.slot
                     val joinedByMe = snapshot.participants.any { it.isMe }
                     val canJoin = !isOwner &&
-                        snapshot.slot?.occupancy == EventOccupancy.MEETING &&
+                        slot?.occupancy == EventOccupancy.MEETING &&
                         !joinedByMe
+                    val occupancyLabel = when (slot?.occupancy) {
+                        EventOccupancy.FREE -> context.getString(R.string.calendar_free)
+                        EventOccupancy.BUSY -> context.getString(R.string.calendar_busy)
+                        EventOccupancy.MEETING -> context.getString(R.string.calendar_meeting)
+                        null -> ""
+                    }
+                    val visibilityLabel = when (slot?.visibility) {
+                        SlotVisibility.FRIENDS ->
+                            context.getString(R.string.calendar_visibility_badge_friends)
+                        SlotVisibility.FREE_BUSY ->
+                            context.getString(R.string.calendar_visibility_badge_free_busy)
+                        SlotVisibility.PRIVATE ->
+                            context.getString(R.string.calendar_visibility_badge_private)
+                        null -> ""
+                    }
+                    val contextMeta = listOf(occupancyLabel, visibilityLabel)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" · ")
+                    val contextTitle = slot?.title?.takeIf { it.isNotBlank() }
+                        ?: context.getString(R.string.calendar_slot_comments)
+                    val headerTitle = slot?.let {
+                        context.getString(
+                            R.string.calendar_slot_thread_header,
+                            java.time.LocalTime.ofInstant(
+                                it.startAt,
+                                java.time.ZoneId.systemDefault(),
+                            ).toString().take(5),
+                        )
+                    }.orEmpty()
                     onAction(
                         ThreadAction.SetSlotThread(
                             comments = snapshot.comments.map(mapper::mapComment),
@@ -93,6 +124,11 @@ class ThreadIntentDelegate @Inject constructor(
                             participants = snapshot.participants.map(mapper::mapParticipant),
                             canJoin = canJoin,
                             joinedByMe = joinedByMe,
+                            contextMeta = contextMeta,
+                            contextTitle = contextTitle,
+                            headerTitle = headerTitle.ifBlank {
+                                context.getString(R.string.calendar_slot_comments)
+                            },
                         ),
                     )
                 },

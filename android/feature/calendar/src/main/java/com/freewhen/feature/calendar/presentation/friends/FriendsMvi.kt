@@ -29,7 +29,7 @@ data class FriendsState(
     val showContactsRationale: Boolean = false,
 ) : MviState {
     val showListShimmer: Boolean
-        get() = isSyncing || (status is StatusState.Loading && friends.isEmpty())
+        get() = friends.isEmpty() && (isSyncing || status is StatusState.Loading)
 
     val filteredFriends: List<FriendUiModel>
         get() {

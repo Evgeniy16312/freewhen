@@ -15,37 +15,32 @@ internal class AuthReducer @Inject constructor() : Reducer<AuthAction, AuthState
         state: AuthState,
     ): AuthState =
         when (action) {
-            is AuthAction.SetAllowSkip -> state.copy(allowSkipAuth = action.value)
-            is AuthAction.SetLoading -> onSetLoading(state)
+            is AuthAction.SetEmail -> state.copy(email = action.value)
+            is AuthAction.SetPassword -> state.copy(password = action.value)
+            is AuthAction.SetDisplayName -> state.copy(displayName = action.value)
+            is AuthAction.SetRegisterMode -> state.copy(
+                isRegisterMode = action.value,
+                isErrorAlertVisible = false,
+                errorMessage = "",
+            )
+            is AuthAction.SetLoading -> state.copy(
+                status = StatusState.Loading,
+                isErrorAlertVisible = false,
+            )
             is AuthAction.SetIdle -> state.copy(
                 status = StatusState.Idle,
                 isErrorAlertVisible = false,
             )
-            is AuthAction.SetSuccess -> onSetSuccess(state)
-            is AuthAction.SetError -> onSetError(action, state)
+            is AuthAction.SetSuccess -> state.copy(
+                status = StatusState.Success(Unit),
+                isErrorAlertVisible = false,
+                errorMessage = "",
+            )
+            is AuthAction.SetError -> state.copy(
+                status = StatusState.Error(action.message),
+                isErrorAlertVisible = true,
+                errorMessage = action.message,
+            )
             is AuthAction.HideErrorAlert -> state.copy(isErrorAlertVisible = false)
         }
-
-    private fun onSetLoading(state: AuthState): AuthState =
-        state.copy(
-            status = StatusState.Loading,
-            isErrorAlertVisible = false,
-        )
-
-    private fun onSetSuccess(state: AuthState): AuthState =
-        state.copy(
-            status = StatusState.Success(Unit),
-            isErrorAlertVisible = false,
-            errorMessage = "",
-        )
-
-    private fun onSetError(
-        action: AuthAction.SetError,
-        state: AuthState,
-    ): AuthState =
-        state.copy(
-            status = StatusState.Error(action.message),
-            isErrorAlertVisible = true,
-            errorMessage = action.message,
-        )
 }

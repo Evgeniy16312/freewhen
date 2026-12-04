@@ -2,18 +2,22 @@ package com.freewhen.feature.calendar.presentation.settings
 
 import android.content.Context
 import com.freewhen.core.either.BaseError
+import com.freewhen.core.either.Either
 import com.freewhen.core.either.MessageError
 import com.freewhen.core.either.ThrowableError
 import com.freewhen.core.either.collectEither
+import com.freewhen.domain.auth.model.RuPhoneNumber
 import com.freewhen.domain.auth.usecase.ClearAvatarUseCase
 import com.freewhen.domain.auth.usecase.DeleteAccountUseCase
 import com.freewhen.domain.auth.usecase.GetSessionUseCase
+import com.freewhen.domain.auth.usecase.LogoutUseCase
 import com.freewhen.domain.auth.usecase.UpdateAvatarUseCase
 import com.freewhen.domain.auth.usecase.UpdateDisplayNameUseCase
+import com.freewhen.domain.auth.usecase.UpdatePhoneUseCase
 import com.freewhen.domain.calendar.model.EventOccupancy
 import com.freewhen.domain.calendar.model.FriendGrant
-import com.freewhen.domain.calendar.usecase.ObserveDayEventsParams
-import com.freewhen.domain.calendar.usecase.ObserveDayEventsUseCase
+import com.freewhen.domain.calendar.usecase.ObserveEventsBetweenParams
+import com.freewhen.domain.calendar.usecase.ObserveEventsBetweenUseCase
 import com.freewhen.domain.friends.usecase.ObserveFriendsUseCase
 import com.freewhen.feature.calendar.R
 import com.freewhen.ui.mvi.IntentDelegate
@@ -22,16 +26,19 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 class SettingsIntentDelegate @Inject constructor(
+    private val logoutUseCase: LogoutUseCase,
     private val deleteAccountUseCase: DeleteAccountUseCase,
     private val getSessionUseCase: GetSessionUseCase,
     private val updateDisplayNameUseCase: UpdateDisplayNameUseCase,
+    private val updatePhoneUseCase: UpdatePhoneUseCase,
     private val updateAvatarUseCase: UpdateAvatarUseCase,
     private val clearAvatarUseCase: ClearAvatarUseCase,
     private val observeFriendsUseCase: ObserveFriendsUseCase,
-    private val observeDayEventsUseCase: ObserveDayEventsUseCase,
+    private val observeEventsBetweenUseCase: ObserveEventsBetweenUseCase,
     @ApplicationContext private val context: Context,
 ) : IntentDelegate<SettingsAction, SettingsEffect>() {
 
@@ -53,6 +60,7 @@ class SettingsIntentDelegate @Inject constructor(
                             email = session.email,
                             isGuest = session.isGuest,
                             avatarPath = session.avatarPath,
+                            hasPhoneHash = session.hasPhoneHash,
                         ),
                     )
                 },
@@ -62,7 +70,13 @@ class SettingsIntentDelegate @Inject constructor(
             val friendsFlow = observeFriendsUseCase().map { either ->
                 either.rightOrNull()?.count { it.grant != FriendGrant.NONE } ?: 0
             }
-            val dayStatsFlow = observeDayEventsUseCase(ObserveDayEventsParams(LocalDate.now())).map { either ->
+            val today = LocalDate.now()
+            val weekStatsFlow = observeEventsBetweenUseCase(
+                ObserveEventsBetweenParams(
+                    fromInclusive = today,
+                    toInclusive = today.plusDays(6),
+                ),
+            ).map { either ->
                 val events = either.rightOrNull().orEmpty()
                 val free = events.count { it.occupancy == EventOccupancy.FREE }
                 val busy = events.count {
@@ -70,7 +84,7 @@ class SettingsIntentDelegate @Inject constructor(
                 }
                 free to busy
             }
-            combine(friendsFlow, dayStatsFlow) { friends, dayStats ->
+            combine(friendsFlow, weekStatsFlow) { friends, dayStats ->
                 Triple(friends, dayStats.first, dayStats.second)
             }.collect { (friends, free, busy) ->
                 onAction(
@@ -86,6 +100,20 @@ class SettingsIntentDelegate @Inject constructor(
 
     fun openPrivacy() {
         onEffect(SettingsEffect.OpenUrl(PrivacyUrls.POLICY))
+    }
+
+    fun askLogout() = onAction(SettingsAction.ShowLogoutConfirm)
+
+    fun dismissLogout() = onAction(SettingsAction.HideLogoutConfirm)
+
+    fun confirmLogout() {
+        launchRequest(REQUEST_LOGOUT, RequestStrategy.IGNORE_IF_RUNNING) {
+            onAction(SettingsAction.SetLoggingOut)
+            logoutUseCase().collectEither(
+                onLeft = { onAction(SettingsAction.SetError(mapLogoutError(it))) },
+                onRight = { onEffect(SettingsEffect.NavigateToAuth) },
+            )
+        }
     }
 
     fun askDelete() = onAction(SettingsAction.ShowDeleteConfirm)
@@ -108,15 +136,38 @@ class SettingsIntentDelegate @Inject constructor(
 
     fun setEditName(value: String) = onAction(SettingsAction.SetEditNameDraft(value))
 
-    fun saveEdit(draft: String) {
+    fun setEditPhone(value: String) =
+        onAction(SettingsAction.SetEditPhoneDraft(RuPhoneNumber.nationalDigits(value)))
+
+    fun saveEdit(nameDraft: String, phoneDraft: String) {
         launchRequest(REQUEST_EDIT, RequestStrategy.IGNORE_IF_RUNNING) {
             onAction(SettingsAction.SetSavingProfile)
-            updateDisplayNameUseCase(draft).collectEither(
-                onLeft = { onAction(SettingsAction.SetError(mapEditError(it))) },
-                onRight = {
-                    onAction(SettingsAction.HideEditProfile)
-                },
-            )
+            val phoneDigits = RuPhoneNumber.nationalDigits(phoneDraft)
+            if (phoneDigits.isNotEmpty() && phoneDigits.length != 10) {
+                onAction(
+                    SettingsAction.SetError(
+                        context.getString(R.string.profile_phone_error),
+                    ),
+                )
+                return@launchRequest
+            }
+            when (val nameResult = updateDisplayNameUseCase(nameDraft).first()) {
+                is Either.Left -> {
+                    onAction(SettingsAction.SetError(mapEditError(nameResult.value)))
+                    return@launchRequest
+                }
+                is Either.Right -> Unit
+            }
+            if (phoneDigits.length == 10) {
+                when (val phoneResult = updatePhoneUseCase(phoneDigits).first()) {
+                    is Either.Left -> {
+                        onAction(SettingsAction.SetError(mapEditError(phoneResult.value)))
+                        return@launchRequest
+                    }
+                    is Either.Right -> Unit
+                }
+            }
+            onAction(SettingsAction.HideEditProfile)
         }
     }
 
@@ -138,6 +189,14 @@ class SettingsIntentDelegate @Inject constructor(
             )
         }
     }
+
+    private fun mapLogoutError(error: BaseError): String =
+        when (error) {
+            is MessageError -> error.message
+            is ThrowableError -> error.throwable.message
+                ?: context.getString(R.string.settings_logout_error)
+            else -> context.getString(R.string.settings_logout_error)
+        }
 
     private fun mapDeleteError(error: BaseError): String =
         when (error) {
@@ -164,6 +223,7 @@ class SettingsIntentDelegate @Inject constructor(
         }
 
     private companion object {
+        const val REQUEST_LOGOUT = "settings_logout"
         const val REQUEST_DELETE = "settings_delete"
         const val REQUEST_SESSION = "settings_session"
         const val REQUEST_STATS = "settings_stats"

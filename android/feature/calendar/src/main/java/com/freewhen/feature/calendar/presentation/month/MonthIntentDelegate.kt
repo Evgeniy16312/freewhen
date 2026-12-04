@@ -8,6 +8,8 @@ import com.freewhen.core.either.collectEither
 import com.freewhen.domain.calendar.model.FriendGrant
 import com.freewhen.domain.calendar.usecase.ObserveMonthMarkersParams
 import com.freewhen.domain.calendar.usecase.ObserveMonthMarkersUseCase
+import com.freewhen.domain.calendar.usecase.RefreshCalendarParams
+import com.freewhen.domain.calendar.usecase.RefreshCalendarUseCase
 import com.freewhen.feature.calendar.R
 import com.freewhen.feature.calendar.presentation.mapper.CalendarUiMappers
 import com.freewhen.ui.mvi.IntentDelegate
@@ -19,6 +21,7 @@ import javax.inject.Inject
 
 class MonthIntentDelegate @Inject constructor(
     private val observeMonthMarkersUseCase: ObserveMonthMarkersUseCase,
+    private val refreshCalendarUseCase: RefreshCalendarUseCase,
     private val mapper: CalendarUiMappers,
     @ApplicationContext private val context: Context,
 ) : IntentDelegate<MonthAction, MonthEffect>() {
@@ -50,6 +53,7 @@ class MonthIntentDelegate @Inject constructor(
                 friendId = friendId,
                 friendName = friendName,
                 screenTitle = context.getString(R.string.calendar_friend_month_title, friendName),
+                grant = grant,
             ),
         )
     }
@@ -92,6 +96,44 @@ class MonthIntentDelegate @Inject constructor(
         openDay(today)
     }
 
+    /** Pull-to-refresh — всегда force. Room-observe подхватит новые данные. */
+    fun refresh(month: YearMonth) = refreshInternal(month, force = true, showIndicator = true)
+
+    /** Возврат на экран — мягкий refresh по TTL, без force (иначе двойной sync и прыжки). */
+    fun resumeRefresh(month: YearMonth) =
+        refreshInternal(month, force = false, showIndicator = false)
+
+    private fun refreshInternal(
+        month: YearMonth,
+        force: Boolean,
+        showIndicator: Boolean,
+    ) {
+        launchRequest(REQUEST_REFRESH, RequestStrategy.IGNORE_IF_RUNNING) {
+            if (showIndicator) {
+                onAction(MonthAction.SetRefreshing(true))
+            }
+            refreshCalendarUseCase(
+                RefreshCalendarParams(
+                    month = month,
+                    ownerUserId = friendId,
+                    force = force,
+                ),
+            ).collectEither(
+                onLeft = {
+                    if (showIndicator) {
+                        onAction(MonthAction.SetRefreshing(false))
+                    }
+                    onAction(MonthAction.SetError(mapError(it)))
+                },
+                onRight = {
+                    if (showIndicator) {
+                        onAction(MonthAction.SetRefreshing(false))
+                    }
+                },
+            )
+        }
+    }
+
     fun openDay(date: LocalDate) {
         onEffect(
             MonthEffect.OpenDay(
@@ -126,5 +168,6 @@ class MonthIntentDelegate @Inject constructor(
 
     private companion object {
         const val REQUEST_OBSERVE = "month_observe"
+        const val REQUEST_REFRESH = "month_refresh"
     }
 }

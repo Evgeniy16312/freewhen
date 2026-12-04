@@ -6,14 +6,22 @@ import com.freewhen.domain.auth.usecase.DeleteAccountUseCase
 import com.freewhen.domain.auth.usecase.DeleteAccountUseCaseImpl
 import com.freewhen.domain.auth.usecase.GetSessionUseCase
 import com.freewhen.domain.auth.usecase.GetSessionUseCaseImpl
+import com.freewhen.domain.auth.usecase.LogoutUseCase
+import com.freewhen.domain.auth.usecase.LogoutUseCaseImpl
+import com.freewhen.domain.auth.usecase.SignInWithDevUseCase
+import com.freewhen.domain.auth.usecase.SignInWithDevUseCaseImpl
 import com.freewhen.domain.auth.usecase.SignInWithGoogleUseCase
 import com.freewhen.domain.auth.usecase.SignInWithGoogleUseCaseImpl
+import com.freewhen.domain.auth.usecase.SignInWithPasswordUseCase
+import com.freewhen.domain.auth.usecase.SignInWithPasswordUseCaseImpl
 import com.freewhen.domain.auth.usecase.SkipAuthUseCase
 import com.freewhen.domain.auth.usecase.SkipAuthUseCaseImpl
 import com.freewhen.domain.auth.usecase.UpdateAvatarUseCase
 import com.freewhen.domain.auth.usecase.UpdateAvatarUseCaseImpl
 import com.freewhen.domain.auth.usecase.UpdateDisplayNameUseCase
 import com.freewhen.domain.auth.usecase.UpdateDisplayNameUseCaseImpl
+import com.freewhen.domain.auth.usecase.UpdatePhoneUseCase
+import com.freewhen.domain.auth.usecase.UpdatePhoneUseCaseImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -32,9 +40,21 @@ abstract class AuthDomainModule {
 
     @Binds
     @Singleton
+    abstract fun bindSignInWithPasswordUseCase(
+        impl: SignInWithPasswordUseCaseImpl,
+    ): SignInWithPasswordUseCase
+
+    @Binds
+    @Singleton
     abstract fun bindSkipAuthUseCase(
         impl: SkipAuthUseCaseImpl,
     ): SkipAuthUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindSignInWithDevUseCase(
+        impl: SignInWithDevUseCaseImpl,
+    ): SignInWithDevUseCase
 
     @Binds
     @Singleton
@@ -47,6 +67,12 @@ abstract class AuthDomainModule {
     abstract fun bindDeleteAccountUseCase(
         impl: DeleteAccountUseCaseImpl,
     ): DeleteAccountUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindLogoutUseCase(
+        impl: LogoutUseCaseImpl,
+    ): LogoutUseCase
 
     @Binds
     @Singleton
@@ -65,4 +91,10 @@ abstract class AuthDomainModule {
     abstract fun bindClearAvatarUseCase(
         impl: ClearAvatarUseCaseImpl,
     ): ClearAvatarUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindUpdatePhoneUseCase(
+        impl: UpdatePhoneUseCaseImpl,
+    ): UpdatePhoneUseCase
 }

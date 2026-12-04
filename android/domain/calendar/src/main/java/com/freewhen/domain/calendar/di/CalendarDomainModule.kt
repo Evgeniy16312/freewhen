@@ -22,12 +22,16 @@ import com.freewhen.domain.calendar.usecase.ObserveDayNoteUseCase
 import com.freewhen.domain.calendar.usecase.ObserveDayNoteUseCaseImpl
 import com.freewhen.domain.calendar.usecase.ObserveDaySnapshotUseCase
 import com.freewhen.domain.calendar.usecase.ObserveDaySnapshotUseCaseImpl
+import com.freewhen.domain.calendar.usecase.ObserveEventsBetweenUseCase
+import com.freewhen.domain.calendar.usecase.ObserveEventsBetweenUseCaseImpl
 import com.freewhen.domain.calendar.usecase.ObserveMonthMarkersUseCase
 import com.freewhen.domain.calendar.usecase.ObserveMonthMarkersUseCaseImpl
 import com.freewhen.domain.calendar.usecase.ObserveNotificationsUseCase
 import com.freewhen.domain.calendar.usecase.ObserveNotificationsUseCaseImpl
 import com.freewhen.domain.calendar.usecase.ObserveSlotThreadUseCase
 import com.freewhen.domain.calendar.usecase.ObserveSlotThreadUseCaseImpl
+import com.freewhen.domain.calendar.usecase.RefreshCalendarUseCase
+import com.freewhen.domain.calendar.usecase.RefreshCalendarUseCaseImpl
 import com.freewhen.domain.calendar.usecase.SetDayNoteUseCase
 import com.freewhen.domain.calendar.usecase.SetDayNoteUseCaseImpl
 import dagger.Binds
@@ -48,6 +52,12 @@ abstract class CalendarDomainModule {
 
     @Binds
     @Singleton
+    abstract fun bindRefreshCalendarUseCase(
+        impl: RefreshCalendarUseCaseImpl,
+    ): RefreshCalendarUseCase
+
+    @Binds
+    @Singleton
     abstract fun bindObserveDaySnapshotUseCase(
         impl: ObserveDaySnapshotUseCaseImpl,
     ): ObserveDaySnapshotUseCase
@@ -57,6 +67,12 @@ abstract class CalendarDomainModule {
     abstract fun bindObserveDayEventsUseCase(
         impl: ObserveDayEventsUseCaseImpl,
     ): ObserveDayEventsUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindObserveEventsBetweenUseCase(
+        impl: ObserveEventsBetweenUseCaseImpl,
+    ): ObserveEventsBetweenUseCase
 
     @Binds
     @Singleton

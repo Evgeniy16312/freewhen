@@ -40,8 +40,9 @@ android {
             dimension = "env"
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
+            // DevDebug: one-tap тестовый аккаунт (POST /v1/auth/dev). Prod — без этого.
             buildConfigField("boolean", "ALLOW_SKIP_AUTH", "true")
-            buildConfigField("boolean", "ALLOW_STUB_GOOGLE_AUTH", "true")
+            buildConfigField("boolean", "ALLOW_STUB_GOOGLE_AUTH", "false")
         }
         create("prod") {
             dimension = "env"

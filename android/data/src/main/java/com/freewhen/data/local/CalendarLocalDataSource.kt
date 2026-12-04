@@ -193,19 +193,25 @@ class CalendarLocalDataSource @Inject constructor(
     }
 
     suspend fun replaceOwnerEvents(ownerId: String, events: List<CalendarEvent>) {
-        dao.deleteSlotsForOwner(ownerId)
-        if (events.isNotEmpty()) {
-            dao.upsertSlots(events.map { CalendarLocalMapper.toEntity(it, ownerId) })
-        }
+        dao.replaceSlotsForOwner(
+            ownerId = ownerId,
+            slots = events.map { CalendarLocalMapper.toEntity(it, ownerId) },
+        )
     }
 
     suspend fun replaceOwnerNotes(ownerId: String, notes: Map<LocalDate, String>) {
-        dao.deleteNotesForOwner(ownerId)
-        notes.forEach { (day, note) ->
-            if (note.isNotBlank()) {
-                setNote(ownerId, day, note)
-            }
-        }
+        dao.replaceNotesForOwner(
+            ownerId = ownerId,
+            notes = notes.mapNotNull { (day, note) ->
+                note.trim().takeIf { it.isNotEmpty() }?.let { text ->
+                    DayNoteEntity(
+                        ownerId = ownerId,
+                        dateIso = CalendarLocalMapper.dateIso(day),
+                        note = text,
+                    )
+                }
+            },
+        )
     }
 
     suspend fun upsertEvent(ownerId: String, event: CalendarEvent) {

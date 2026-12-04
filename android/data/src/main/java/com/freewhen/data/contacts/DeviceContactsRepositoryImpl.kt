@@ -30,15 +30,43 @@ class DeviceContactsRepositoryImpl @Inject constructor(
     override fun readContacts(): List<DeviceContact> {
         if (!hasReadPermission()) return emptyList()
 
-        val byNormalized = linkedMapOf<String, DeviceContact>()
+        val byKey = linkedMapOf<String, DeviceContact>()
         val accountByContactId = loadAccountLabels()
+        val emailsByContactId = loadEmailsByContactId()
 
-        readPhoneBookContacts(byNormalized, accountByContactId)
-        readSimViaIcc(byNormalized)
-        readSimViaPhonebookContract(byNormalized)
+        readPhoneBookContacts(byKey, accountByContactId, emailsByContactId)
+        readEmailOnlyContacts(byKey, accountByContactId, emailsByContactId)
+        readSimViaIcc(byKey)
+        readSimViaPhonebookContract(byKey)
 
-        return byNormalized.values
+        return byKey.values
             .sortedBy { it.displayName.lowercase() }
+    }
+
+    private fun loadEmailsByContactId(): Map<String, String> {
+        val result = linkedMapOf<String, String>()
+        context.contentResolver.query(
+            ContactsContract.CommonDataKinds.Email.CONTENT_URI,
+            arrayOf(
+                ContactsContract.CommonDataKinds.Email.CONTACT_ID,
+                ContactsContract.CommonDataKinds.Email.ADDRESS,
+            ),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            val idIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.CONTACT_ID)
+            val addressIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.ADDRESS)
+            if (idIdx < 0 || addressIdx < 0) return@use
+            while (cursor.moveToNext()) {
+                val contactId = cursor.getString(idIdx) ?: continue
+                if (result.containsKey(contactId)) continue
+                val email = cursor.getString(addressIdx)?.trim().orEmpty()
+                if (email.isBlank() || '@' !in email) continue
+                result[contactId] = email
+            }
+        }
+        return result
     }
 
     private fun loadAccountLabels(): Map<String, Pair<ContactSource, String?>> {
@@ -95,6 +123,7 @@ class DeviceContactsRepositoryImpl @Inject constructor(
     private fun readPhoneBookContacts(
         out: MutableMap<String, DeviceContact>,
         accountByContactId: Map<String, Pair<ContactSource, String?>>,
+        emailsByContactId: Map<String, String>,
     ) {
         context.contentResolver.query(
             ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
@@ -127,8 +156,59 @@ class DeviceContactsRepositoryImpl @Inject constructor(
                     contactId = contactId.ifBlank { "phone_${ContactHasher.normalizePhone(rawNumber)}" },
                     displayName = displayName,
                     phoneNumber = rawNumber,
+                    email = emailsByContactId[contactId],
                     source = source,
                     accountLabel = label,
+                )
+            }
+        }
+    }
+
+    private fun readEmailOnlyContacts(
+        out: MutableMap<String, DeviceContact>,
+        accountByContactId: Map<String, Pair<ContactSource, String?>>,
+        emailsByContactId: Map<String, String>,
+    ) {
+        context.contentResolver.query(
+            ContactsContract.CommonDataKinds.Email.CONTENT_URI,
+            arrayOf(
+                ContactsContract.CommonDataKinds.Email.CONTACT_ID,
+                ContactsContract.CommonDataKinds.Email.DISPLAY_NAME,
+                ContactsContract.CommonDataKinds.Email.ADDRESS,
+            ),
+            null,
+            null,
+            "${ContactsContract.CommonDataKinds.Email.DISPLAY_NAME} COLLATE LOCALIZED ASC",
+        )?.use { cursor ->
+            val idIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.CONTACT_ID)
+            val nameIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.DISPLAY_NAME)
+            val addressIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Email.ADDRESS)
+            if (addressIdx < 0) return@use
+            while (cursor.moveToNext()) {
+                val email = cursor.getString(addressIdx)?.trim().orEmpty()
+                if (email.isBlank() || '@' !in email) continue
+                val contactId = idIdx.takeIf { it >= 0 }?.let { cursor.getString(it) }.orEmpty()
+                val phoneKey = out.keys.firstOrNull { key ->
+                    out[key]?.contactId == contactId && key.startsWith("p:")
+                }
+                if (phoneKey != null) continue
+                val already = out["e:${ContactHasher.normalizeEmail(email)}"]
+                if (already != null) continue
+                val displayName = nameIdx.takeIf { it >= 0 }
+                    ?.let { cursor.getString(it) }
+                    ?.trim()
+                    .orEmpty()
+                    .ifBlank { email }
+                val (source, label) = accountByContactId[contactId]
+                    ?: (ContactSource.ACCOUNT to emailsByContactId[contactId])
+                putContact(
+                    out = out,
+                    contactId = contactId.ifBlank { "email_${ContactHasher.normalizeEmail(email)}" },
+                    displayName = displayName,
+                    phoneNumber = "",
+                    email = email,
+                    source = source,
+                    accountLabel = label ?: email.substringAfter('@'),
                 )
             }
         }
@@ -168,6 +248,7 @@ class DeviceContactsRepositoryImpl @Inject constructor(
                             contactId = "sim_icc_${ContactHasher.normalizePhone(rawNumber)}_$index",
                             displayName = displayName,
                             phoneNumber = rawNumber,
+                            email = null,
                             source = ContactSource.SIM,
                             accountLabel = "SIM",
                         )
@@ -234,6 +315,7 @@ class DeviceContactsRepositoryImpl @Inject constructor(
                             contactId = "sim_pb_${subId}_${ContactHasher.normalizePhone(rawNumber)}_$index",
                             displayName = displayName,
                             phoneNumber = rawNumber,
+                            email = null,
                             source = ContactSource.SIM,
                             accountLabel = "SIM",
                         )
@@ -249,32 +331,41 @@ class DeviceContactsRepositoryImpl @Inject constructor(
         contactId: String,
         displayName: String,
         phoneNumber: String,
+        email: String?,
         source: ContactSource,
         accountLabel: String?,
     ) {
-        val normalized = ContactHasher.normalizePhone(phoneNumber)
-        if (normalized.length < 10) return
-        val existing = out[normalized]
+        val phoneNorm = ContactHasher.normalizePhone(phoneNumber)
+        val emailNorm = email?.let(ContactHasher::normalizeEmail)?.takeIf { '@' in it }
+        val key = when {
+            phoneNorm.length >= 10 -> "p:$phoneNorm"
+            emailNorm != null -> "e:$emailNorm"
+            else -> return
+        }
+        val existing = out[key]
         if (existing == null) {
-            out[normalized] = DeviceContact(
+            out[key] = DeviceContact(
                 contactId = contactId,
                 displayName = displayName,
                 phoneNumber = phoneNumber,
+                email = emailNorm ?: email,
                 source = source,
                 accountLabel = accountLabel,
             )
             return
         }
-        // Prefer a real name over a raw number; prefer ACCOUNT/DEVICE over duplicate SIM noise.
         val preferNewName = existing.displayName == existing.phoneNumber &&
-            displayName != phoneNumber
+            displayName != phoneNumber &&
+            displayName != existing.email
         val preferNewSource = existing.source == ContactSource.SIM &&
             source != ContactSource.SIM
-        if (preferNewName || preferNewSource) {
-            out[normalized] = DeviceContact(
+        val mergedEmail = existing.email?.takeIf { it.isNotBlank() } ?: emailNorm ?: email
+        if (preferNewName || preferNewSource || (existing.email.isNullOrBlank() && !mergedEmail.isNullOrBlank())) {
+            out[key] = DeviceContact(
                 contactId = contactId,
                 displayName = if (preferNewName) displayName else existing.displayName,
-                phoneNumber = phoneNumber,
+                phoneNumber = if (phoneNumber.isNotBlank()) phoneNumber else existing.phoneNumber,
+                email = mergedEmail,
                 source = if (preferNewSource) source else existing.source,
                 accountLabel = if (preferNewSource) accountLabel else existing.accountLabel,
             )
