@@ -28,7 +28,7 @@ def patch_me(
     if body.avatar_url is not None:
         user.avatar_url = body.avatar_url.strip()
     if body.phone_hash is not None:
-        phone_hash = body.phone_hash.strip().lowercase()
+        phone_hash = body.phone_hash.strip().lower()
         if phone_hash:
             existing = db.scalar(
                 select(User).where(User.phone_hash == phone_hash, User.id != user.id),
