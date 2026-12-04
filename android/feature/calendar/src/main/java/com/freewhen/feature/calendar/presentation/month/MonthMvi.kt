@@ -24,6 +24,7 @@ data class MonthState(
     val status: StatusState<Unit> = StatusState.Idle,
     val isRefreshing: Boolean = false,
     val errorMessage: String = "",
+    val errorEpoch: Int = 0,
 ) : MviState
 
 @Stable

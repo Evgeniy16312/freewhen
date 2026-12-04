@@ -25,11 +25,11 @@ class AvatarFileStore @Inject constructor(
             else -> {
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     target.outputStream().use { output -> input.copyTo(output) }
-                } ?: throw IOException("Не удалось открыть выбранное фото")
+                } ?: throw IOException(com.freewhen.core.either.ErrorCodes.AVATAR_SAVE_FAILED)
             }
         }
         if (!target.exists() || target.length() == 0L) {
-            throw IOException("Файл аватарки пуст")
+            throw IOException(com.freewhen.core.either.ErrorCodes.AVATAR_SAVE_FAILED)
         }
         return target.absolutePath
     }

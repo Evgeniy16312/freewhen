@@ -1,10 +1,9 @@
 package com.freewhen.feature.calendar.presentation.friends
 
 import android.content.Context
+import com.freewhen.core.common.ErrorMessageResolver
 import android.os.SystemClock
 import com.freewhen.core.either.BaseError
-import com.freewhen.core.either.MessageError
-import com.freewhen.core.either.ThrowableError
 import com.freewhen.core.either.collectEither
 import com.freewhen.domain.calendar.model.FriendGrant
 import com.freewhen.domain.friends.repository.DeviceContactsRepository
@@ -24,6 +23,8 @@ class FriendsIntentDelegate @Inject constructor(
     private val deviceContactsRepository: DeviceContactsRepository,
     @ApplicationContext private val context: Context,
 ) : IntentDelegate<FriendsAction, FriendsEffect>() {
+    private val errorMessages = ErrorMessageResolver(context)
+
 
     fun load() {
         launchRequest(REQUEST_OBSERVE, RequestStrategy.CANCEL_PREVIOUS) {
@@ -153,16 +154,7 @@ class FriendsIntentDelegate @Inject constructor(
     }
 
     private fun mapError(error: BaseError): String =
-        when (error) {
-            is MessageError -> when (error.message) {
-                SyncContactsUseCase.CONTACTS_PERMISSION_REQUIRED ->
-                    context.getString(R.string.friends_contacts_permission_denied)
-                else -> error.message
-            }
-            is ThrowableError -> error.throwable.message
-                ?: context.getString(R.string.friends_load_error)
-            else -> context.getString(R.string.friends_load_error)
-        }
+        errorMessages.resolve(error, R.string.friends_load_error)
 
     private companion object {
         const val REQUEST_OBSERVE = "friends_observe"

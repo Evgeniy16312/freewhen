@@ -26,6 +26,7 @@ class FriendsReducer @Inject constructor() : Reducer<FriendsAction, FriendsState
             is FriendsAction.SetError -> state.copy(
                 status = StatusState.Error(action.message),
                 errorMessage = action.message,
+                errorEpoch = if (action.message.isBlank()) state.errorEpoch else state.errorEpoch + 1,
                 isSyncing = false,
                 showContactsRationale = false,
             )

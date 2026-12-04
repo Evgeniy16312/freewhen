@@ -1,6 +1,7 @@
 package com.freewhen.domain.auth.usecase
 
 import com.freewhen.core.either.Either
+import com.freewhen.core.either.ErrorCodes
 import com.freewhen.core.either.FlowBaseErrorWrapper
 import com.freewhen.core.either.MessageError
 import com.freewhen.domain.auth.model.AuthSession
@@ -26,7 +27,7 @@ class SignInWithPasswordUseCaseImpl @Inject constructor(
     override fun invoke(params: SignInWithPasswordParams): FlowBaseErrorWrapper<AuthSession> {
         val email = params.email.trim().lowercase()
         if (email.isBlank() || '@' !in email) {
-            return flow { emit(Either.Left(MessageError("Укажите корректный email"))) }
+            return flow { emit(Either.Left(MessageError(ErrorCodes.EMAIL_INVALID))) }
         }
         if (params.isRegister) {
             val passwordError = PasswordPolicy.validate(params.password)
@@ -40,7 +41,7 @@ class SignInWithPasswordUseCaseImpl @Inject constructor(
             )
         }
         if (params.password.isEmpty()) {
-            return flow { emit(Either.Left(MessageError("Введите пароль"))) }
+            return flow { emit(Either.Left(MessageError(ErrorCodes.PASSWORD_REQUIRED))) }
         }
         return repository.loginWithPassword(
             email = email,

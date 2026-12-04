@@ -90,6 +90,8 @@ fun ThreadScreen(
 
     FreeWhenScaffold(
         containerColor = Color.Transparent,
+        errorMessage = state.errorMessage,
+        errorEpoch = state.errorEpoch,
         topBar = {
             FreeWhenTopBar(
                 title = state.title.ifBlank {
@@ -213,10 +215,6 @@ fun ThreadScreen(
                 )
             } else if (state.joinedByMe) {
                 FreeWhenMetaChip(text = stringResource(R.string.calendar_joined))
-            }
-
-            if (state.errorMessage.isNotBlank()) {
-                Text(text = state.errorMessage, color = FreeWhenColors.Danger)
             }
 
             FreeWhenComposer(

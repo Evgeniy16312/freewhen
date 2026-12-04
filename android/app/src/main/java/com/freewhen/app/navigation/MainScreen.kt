@@ -76,9 +76,24 @@ fun MainScreen(
     var tab by rememberSaveable { mutableStateOf(MainTab.Calendar.name) }
     val selected = MainTab.valueOf(tab)
     val friendsState = friendsViewModel.viewState
+    val notificationsState = notificationsViewModel.viewState
+    val profileState = profileViewModel.viewState
+    val (tabErrorMessage, tabErrorEpoch) = when (selected) {
+        MainTab.Friends -> friendsState.errorMessage to friendsState.errorEpoch
+        MainTab.Notifications -> notificationsState.errorMessage to notificationsState.errorEpoch
+        MainTab.Profile ->
+            if (profileState.showEditProfile) {
+                "" to 0
+            } else {
+                profileState.errorMessage to profileState.errorEpoch
+            }
+        MainTab.Calendar -> "" to 0
+    }
 
     FreeWhenScaffold(
         containerColor = Color.Transparent,
+        errorMessage = tabErrorMessage,
+        errorEpoch = tabErrorEpoch,
         topBar = {
             FreeWhenTopBar(
                 title = stringResource(selected.titleRes),

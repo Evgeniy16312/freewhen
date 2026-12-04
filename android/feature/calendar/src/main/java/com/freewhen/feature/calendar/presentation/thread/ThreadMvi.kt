@@ -25,6 +25,7 @@ data class ThreadState(
     val draft: String = "",
     val status: StatusState<Unit> = StatusState.Idle,
     val errorMessage: String = "",
+    val errorEpoch: Int = 0,
 ) : MviState
 
 @Stable

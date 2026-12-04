@@ -57,6 +57,11 @@ class AuthSessionStore @Inject constructor(
             prefs[Keys.IS_GUEST] = session.isGuest
             prefs[Keys.USER_ID] = session.userId
             prefs[Keys.HAS_PHONE_HASH] = session.hasPhoneHash
+            if (session.localPhoneDigits.isBlank()) {
+                prefs.remove(Keys.LOCAL_PHONE_DIGITS)
+            } else {
+                prefs[Keys.LOCAL_PHONE_DIGITS] = session.localPhoneDigits
+            }
             if (session.avatarPath.isBlank()) {
                 prefs.remove(Keys.AVATAR_PATH)
             } else {
@@ -89,6 +94,7 @@ class AuthSessionStore @Inject constructor(
             userId = userId,
             avatarPath = prefs[Keys.AVATAR_PATH].orEmpty(),
             hasPhoneHash = prefs[Keys.HAS_PHONE_HASH] ?: false,
+            localPhoneDigits = prefs[Keys.LOCAL_PHONE_DIGITS].orEmpty(),
         )
     }
 
@@ -101,6 +107,7 @@ class AuthSessionStore @Inject constructor(
         val USER_ID = stringPreferencesKey("user_id")
         val AVATAR_PATH = stringPreferencesKey("avatar_path")
         val HAS_PHONE_HASH = booleanPreferencesKey("has_phone_hash")
+        val LOCAL_PHONE_DIGITS = stringPreferencesKey("local_phone_digits")
     }
 
     private companion object {

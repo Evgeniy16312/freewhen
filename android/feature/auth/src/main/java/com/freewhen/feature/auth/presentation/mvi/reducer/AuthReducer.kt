@@ -40,6 +40,7 @@ internal class AuthReducer @Inject constructor() : Reducer<AuthAction, AuthState
                 status = StatusState.Error(action.message),
                 isErrorAlertVisible = true,
                 errorMessage = action.message,
+                errorEpoch = state.errorEpoch + 1,
             )
             is AuthAction.HideErrorAlert -> state.copy(isErrorAlertVisible = false)
         }

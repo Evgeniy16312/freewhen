@@ -1,9 +1,9 @@
 package com.freewhen.feature.calendar.presentation.day
 
 import android.content.Context
+import com.freewhen.core.common.ErrorMessageResolver
+import com.freewhen.core.either.ErrorCodes
 import com.freewhen.core.either.BaseError
-import com.freewhen.core.either.MessageError
-import com.freewhen.core.either.ThrowableError
 import com.freewhen.core.either.collectEither
 import com.freewhen.domain.calendar.model.EventOccupancy
 import com.freewhen.domain.calendar.model.FriendGrant
@@ -36,6 +36,8 @@ class DayIntentDelegate @Inject constructor(
     private val mapper: CalendarUiMappers,
     @ApplicationContext private val context: Context,
 ) : IntentDelegate<DayAction, DayEffect>() {
+    private val errorMessages = ErrorMessageResolver(context)
+
 
     private val zone = ZoneId.systemDefault()
     private var currentDate: LocalDate = LocalDate.now()
@@ -167,13 +169,13 @@ class DayIntentDelegate @Inject constructor(
         val endH = state.draftEndHour.toIntOrNull()
         val endM = state.draftEndMinute.toIntOrNull() ?: 0
         if (startH == null || endH == null || startH !in 0..23 || endH !in 0..23 || startM !in 0..59 || endM !in 0..59) {
-            onAction(DayAction.SetError("Проверьте время слота"))
+            onAction(DayAction.SetError(errorMessages.resolveCode(ErrorCodes.EVENT_TIME_INVALID)))
             return
         }
         val start = currentDate.atTime(LocalTime.of(startH, startM)).atZone(zone).toInstant()
         val end = currentDate.atTime(LocalTime.of(endH, endM)).atZone(zone).toInstant()
         if (!end.isAfter(start)) {
-            onAction(DayAction.SetError("Конец должен быть позже начала"))
+            onAction(DayAction.SetError(errorMessages.resolveCode(ErrorCodes.EVENT_END_BEFORE_START)))
             return
         }
         launchRequest(REQUEST_CREATE, RequestStrategy.IGNORE_IF_RUNNING) {
@@ -259,12 +261,10 @@ class DayIntentDelegate @Inject constructor(
     fun back() = onEffect(DayEffect.NavigateBack)
 
     private fun mapError(error: BaseError?): String =
-        when (error) {
-            is MessageError -> error.message
-            is ThrowableError -> error.throwable.message
-                ?: context.getString(R.string.calendar_load_error)
-            null -> context.getString(R.string.calendar_load_error)
-            else -> context.getString(R.string.calendar_load_error)
+        if (error == null) {
+            context.getString(R.string.calendar_load_error)
+        } else {
+            errorMessages.resolve(error, R.string.calendar_load_error)
         }
 
     private companion object {

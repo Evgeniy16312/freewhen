@@ -1,6 +1,7 @@
 package com.freewhen.domain.auth.usecase
 
 import com.freewhen.core.either.Either
+import com.freewhen.core.either.ErrorCodes
 import com.freewhen.core.either.FlowBaseErrorWrapper
 import com.freewhen.core.either.MessageError
 import com.freewhen.domain.auth.model.AuthSession
@@ -20,11 +21,11 @@ class UpdatePhoneUseCaseImpl @Inject constructor(
         val national = RuPhoneNumber.nationalDigits(phoneNumber)
         if (national.length != 10) {
             return flow {
-                emit(Either.Left(MessageError("Телефон: ровно 10 цифр после +7")))
+                emit(Either.Left(MessageError(ErrorCodes.PHONE_INVALID)))
             }
         }
         val e164 = RuPhoneNumber.toE164OrNull(national)
-            ?: return flow { emit(Either.Left(MessageError("Некорректный телефон"))) }
+            ?: return flow { emit(Either.Left(MessageError(ErrorCodes.PHONE_INVALID))) }
         return repository.updatePhoneNumber(e164)
     }
 }

@@ -145,13 +145,6 @@ fun FriendsScreen(
                 }
             }
 
-            if (state.errorMessage.isNotBlank()) {
-                Text(
-                    text = state.errorMessage,
-                    color = FreeWhenColors.Danger,
-                    modifier = Modifier.padding(vertical = Size.dp8),
-                )
-            }
         }
     }
 

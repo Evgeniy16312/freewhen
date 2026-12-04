@@ -18,6 +18,8 @@ class User(Base):
     google_sub: Mapped[str | None] = mapped_column(Text, unique=True, nullable=True)
     password_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
     phone_hash: Mapped[str | None] = mapped_column(Text, unique=True, nullable=True)
+    # Plain E.164 for admin only — not exposed in public UserOut.
+    phone_e164: Mapped[str | None] = mapped_column(Text, nullable=True)
     email_hash: Mapped[str | None] = mapped_column(Text, unique=True, nullable=True)
     is_guest: Mapped[bool] = mapped_column(Boolean, default=False)
     default_visibility: Mapped[str] = mapped_column(String(32), default="free_busy")

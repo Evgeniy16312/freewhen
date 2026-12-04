@@ -1,6 +1,7 @@
 package com.freewhen.data.repository.auth
 
 import com.freewhen.core.either.Either
+import com.freewhen.core.either.ErrorCodes
 import com.freewhen.core.either.FlowBaseErrorWrapper
 import com.freewhen.core.either.MessageError
 import com.freewhen.core.either.ThrowableError
@@ -18,6 +19,7 @@ import com.freewhen.data.remote.api.PatchMeRequestDto
 import com.freewhen.data.remote.api.RegisterRequestDto
 import com.freewhen.domain.auth.model.AuthSession
 import com.freewhen.domain.auth.model.DevTestAccount
+import com.freewhen.domain.auth.model.RuPhoneNumber
 import com.freewhen.domain.auth.repository.AuthRepository
 import com.freewhen.domain.friends.hash.ContactHasher
 import kotlinx.coroutines.Dispatchers
@@ -47,7 +49,7 @@ class AuthRepositoryImpl @Inject constructor(
         profilePictureUrl: String?,
     ): FlowBaseErrorWrapper<AuthSession> = flow {
         if (idToken.isBlank()) {
-            emit(Either.Left(MessageError("Не удалось получить данные Google-аккаунта")))
+            emit(Either.Left(MessageError(ErrorCodes.GOOGLE_DATA_MISSING)))
             return@flow
         }
         when (
@@ -61,7 +63,7 @@ class AuthRepositoryImpl @Inject constructor(
                 )
             }
         ) {
-            is Either.Left -> emit(Either.Left(mapNetworkError(result.value, "Не удалось войти через Google")))
+            is Either.Left -> emit(Either.Left(mapNetworkError(result.value, ErrorCodes.GOOGLE_SIGN_IN_FAILED)))
             is Either.Right -> {
                 val avatarPath = profilePictureUrl
                     ?.takeIf { it.isNotBlank() }
@@ -97,7 +99,7 @@ class AuthRepositoryImpl @Inject constructor(
                 )
             }
         ) {
-            is Either.Left -> emit(Either.Left(mapNetworkError(result.value, "Не удалось зарегистрироваться")))
+            is Either.Left -> emit(Either.Left(mapNetworkError(result.value, ErrorCodes.REGISTER_FAILED)))
             is Either.Right -> {
                 val session = result.value.toSession(isGuest = false, keepAvatar = null)
                 awaitReplaceSession(session)
@@ -120,7 +122,7 @@ class AuthRepositoryImpl @Inject constructor(
                 )
             }
         ) {
-            is Either.Left -> emit(Either.Left(mapNetworkError(result.value, "Не удалось войти")))
+            is Either.Left -> emit(Either.Left(mapNetworkError(result.value, ErrorCodes.LOGIN_FAILED)))
             is Either.Right -> {
                 val session = result.value.toSession(isGuest = false, keepAvatar = null)
                 awaitReplaceSession(session)
@@ -132,7 +134,7 @@ class AuthRepositoryImpl @Inject constructor(
     override fun updatePhoneNumber(phoneNumber: String): FlowBaseErrorWrapper<AuthSession> = flow {
         val current = sessionStore.getSession()
         if (current == null) {
-            emit(Either.Left(MessageError("Нет активной сессии")))
+            emit(Either.Left(MessageError(ErrorCodes.NO_SESSION)))
             return@flow
         }
         when (val withPhone = attachPhoneHash(current, phoneNumber)) {
@@ -164,7 +166,7 @@ class AuthRepositoryImpl @Inject constructor(
             }
         ) {
             is Either.Left -> {
-                emit(Either.Left(mapNetworkError(result.value, "Не удалось войти")))
+                emit(Either.Left(mapNetworkError(result.value, ErrorCodes.LOGIN_FAILED)))
                 return@flow
             }
             is Either.Right -> {
@@ -212,12 +214,12 @@ class AuthRepositoryImpl @Inject constructor(
     override fun updateDisplayName(displayName: String): FlowBaseErrorWrapper<AuthSession> = flow {
         val current = sessionStore.getSession()
         if (current == null) {
-            emit(Either.Left(MessageError("Нет активной сессии")))
+            emit(Either.Left(MessageError(ErrorCodes.NO_SESSION)))
             return@flow
         }
         val trimmed = displayName.trim()
         if (trimmed.isBlank()) {
-            emit(Either.Left(MessageError("Укажите имя")))
+            emit(Either.Left(MessageError(ErrorCodes.DISPLAY_NAME_REQUIRED)))
             return@flow
         }
         when (
@@ -225,7 +227,7 @@ class AuthRepositoryImpl @Inject constructor(
                 authApi.patchMe(PatchMeRequestDto(displayName = trimmed))
             }
         ) {
-            is Either.Left -> emit(Either.Left(mapNetworkError(result.value, "Не удалось сохранить имя")))
+            is Either.Left -> emit(Either.Left(mapNetworkError(result.value, ErrorCodes.DISPLAY_NAME_SAVE_FAILED)))
             is Either.Right -> {
                 val user = result.value
                 val updated = current.copy(
@@ -244,17 +246,17 @@ class AuthRepositoryImpl @Inject constructor(
     override fun updateAvatar(sourceUri: String): FlowBaseErrorWrapper<AuthSession> = flow {
         val current = sessionStore.getSession()
         if (current == null) {
-            emit(Either.Left(MessageError("Нет активной сессии")))
+            emit(Either.Left(MessageError(ErrorCodes.NO_SESSION)))
             return@flow
         }
         if (sourceUri.isBlank()) {
-            emit(Either.Left(MessageError("Фото не выбрано")))
+            emit(Either.Left(MessageError(ErrorCodes.AVATAR_NOT_SELECTED)))
             return@flow
         }
         val path = try {
             withContext(Dispatchers.IO) { avatarFileStore.copyFromUri(sourceUri) }
         } catch (error: Exception) {
-            emit(Either.Left(MessageError(error.message ?: "Не удалось сохранить аватарку")))
+            emit(Either.Left(MessageError(error.message ?: ErrorCodes.AVATAR_SAVE_FAILED)))
             return@flow
         }
         val updated = current.copy(avatarPath = path)
@@ -265,7 +267,7 @@ class AuthRepositoryImpl @Inject constructor(
     override fun clearAvatar(): FlowBaseErrorWrapper<AuthSession> = flow {
         val current = sessionStore.getSession()
         if (current == null) {
-            emit(Either.Left(MessageError("Нет активной сессии")))
+            emit(Either.Left(MessageError(ErrorCodes.NO_SESSION)))
             return@flow
         }
         withContext(Dispatchers.IO) { avatarFileStore.deleteAll() }
@@ -279,7 +281,16 @@ class AuthRepositoryImpl @Inject constructor(
         if (previous != null && previous.userId != session.userId) {
             localDataWiper.wipeCachedUserData()
         }
-        sessionStore.save(session)
+        val merged = if (previous != null && previous.userId == session.userId) {
+            session.copy(
+                localPhoneDigits = session.localPhoneDigits.ifBlank { previous.localPhoneDigits },
+                hasPhoneHash = session.hasPhoneHash || previous.hasPhoneHash,
+                avatarPath = session.avatarPath.ifBlank { previous.avatarPath },
+            )
+        } else {
+            session
+        }
+        sessionStore.save(merged)
     }
 
     private suspend fun attachPhoneHash(
@@ -288,16 +299,41 @@ class AuthRepositoryImpl @Inject constructor(
     ): Either<com.freewhen.core.either.BaseError, AuthSession> {
         val phone = phoneNumber?.trim().orEmpty()
         if (phone.isBlank()) return Either.Right(session)
-        val phoneHash = ContactHasher.hashPhone(phone)
+        val national = RuPhoneNumber.nationalDigits(phone)
+        val phoneHash = ContactHasher.hashPhone(phone).lowercase()
+        val localDigits = if (national.length == 10) national else session.localPhoneDigits
+
+        // Уже наш hash на сервере — только сохраняем цифры для маски в UI.
+        when (val me = safeApiCall { authApi.me() }) {
+            is Either.Right -> {
+                val serverHash = me.value.phoneHash?.trim()?.lowercase().orEmpty()
+                if (serverHash.isNotBlank() && serverHash == phoneHash) {
+                    val updated = session.copy(
+                        hasPhoneHash = true,
+                        localPhoneDigits = localDigits,
+                    )
+                    sessionStore.save(updated)
+                    return Either.Right(updated)
+                }
+            }
+            is Either.Left -> Unit
+        }
+
+        val e164 = RuPhoneNumber.toE164OrNull(phone)
         return when (
             val patch = safeApiCall {
-                authApi.patchMe(PatchMeRequestDto(phoneHash = phoneHash))
+                authApi.patchMe(
+                    PatchMeRequestDto(
+                        phoneHash = phoneHash,
+                        phoneE164 = e164,
+                    ),
+                )
             }
         ) {
             is Either.Left -> Either.Left(
                 mapNetworkError(
                     patch.value,
-                    "Вошли, но не удалось сохранить телефон для поиска друзей",
+                    ErrorCodes.PHONE_SAVE_FAILED,
                 ),
             )
             is Either.Right -> {
@@ -307,6 +343,7 @@ class AuthRepositoryImpl @Inject constructor(
                     displayName = patch.value.displayName,
                     isGuest = patch.value.isGuest,
                     hasPhoneHash = !patch.value.phoneHash.isNullOrBlank() || session.hasPhoneHash,
+                    localPhoneDigits = localDigits,
                 )
                 sessionStore.save(updated)
                 Either.Right(updated)

@@ -1,8 +1,11 @@
 package com.freewhen.domain.auth.model
 
+import com.freewhen.core.either.ErrorCodes
+
 /**
  * Стандартная проверка пароля (не «банк-уровень»).
  * 8–72 символа, без пробелов, хотя бы одна буква и одна цифра.
+ * Возвращает [ErrorCodes], не UI-текст.
  */
 object PasswordPolicy {
     const val MIN_LENGTH = 8
@@ -10,19 +13,19 @@ object PasswordPolicy {
 
     fun validate(password: String): String? {
         if (password != password.trim() || password.any { it.isWhitespace() }) {
-            return "Пароль не должен содержать пробелы"
+            return ErrorCodes.PASSWORD_HAS_SPACES
         }
         if (password.length < MIN_LENGTH) {
-            return "Пароль: минимум $MIN_LENGTH символов"
+            return ErrorCodes.PASSWORD_TOO_SHORT
         }
         if (password.length > MAX_LENGTH) {
-            return "Пароль: максимум $MAX_LENGTH символов"
+            return ErrorCodes.PASSWORD_TOO_LONG
         }
         if (!password.any { it.isLetter() }) {
-            return "Пароль: нужна хотя бы одна буква"
+            return ErrorCodes.PASSWORD_NEED_LETTER
         }
         if (!password.any { it.isDigit() }) {
-            return "Пароль: нужна хотя бы одна цифра"
+            return ErrorCodes.PASSWORD_NEED_DIGIT
         }
         return null
     }

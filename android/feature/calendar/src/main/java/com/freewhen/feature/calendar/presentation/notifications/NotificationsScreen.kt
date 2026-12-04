@@ -94,9 +94,6 @@ fun NotificationsScreen(
             }
         }
 
-        if (state.errorMessage.isNotBlank()) {
-            Text(text = state.errorMessage, color = FreeWhenColors.Danger)
-        }
     }
 
     if (state.showFilterSheet) {

@@ -25,6 +25,8 @@ description: >-
 - [x] Health: `http://157.228.191.207/health`
 - [x] Swagger: `http://157.228.191.207/docs`
 - [x] Admin panel: `http://157.228.191.207/admin` (`ADMIN_TOKEN`)
+- [x] Admin: удаление аккаунтов (`DELETE /v1/admin/users/{id}` + кнопка в HTML)
+- [x] Admin: богатый профиль (avatar/id/email/phone_e164), поиск + фильтры/сортировка
 - [ ] Домен + HTTPS
 - [ ] Сменить root-пароль VPS (светился в чате)
 
@@ -86,6 +88,7 @@ description: >-
 - [x] Logout в профиле (`POST /v1/auth/logout` + локальный wipe → экран входа)
 - [x] Live sync календаря: TTL 20s + force для чужого; pull-to-refresh month/day/friends; refresh on resume
 - [x] Style B UI: DS-примитивы + все основные экраны (month/day/friends/feed/thread/profile/auth)
+- [x] Ошибки через animated snackbar (3с, slide/fade), не inline Text
 - [ ] Refresh-token interceptor (авто-обновление 401)
 
 ## Product / release leftovers
@@ -130,5 +133,13 @@ description: >-
 | 2026-12-04 | Toolbar: отступ 10dp title←back; иконки 40dp (без IconButton min-size), шрифт как был. |
 | 2026-12-04 | Profile hero 03: glass card + olive CTA «Добавить телефон» (если нет phone_hash). |
 | 2026-12-04 | Settings 02: секции + glass group + solid «Удалить»; «Выйти» olive; confirm dialog danger. |
+| 2026-12-04 | Create slot 03: full-screen форма вместо bottom sheet; sticky «Сохранить» над IME. |
+| 2026-12-04 | Google OAuth Console: Web + Android DevDebug clients, GOOGLE_WEB_CLIENT_ID локально/на VPS, test user Turin.163@gmail.com. |
+| 2026-12-04 | Google Sign-In: fallback GetSignInWithGoogleOption при NoCredentialException (Credential Manager). |
+| 2026-12-04 | Профиль: телефон маской +7 (XXX) XXX XX XX; поле в edit только если ещё не задан. |
+| 2026-12-04 | phone_hash already taken: свой hash → только local digits; 409 по-русски; освободили mail.ru hash. |
+| 2026-12-04 | i18n ошибок: ErrorCodes + strings в core:common (RU), ErrorMessageResolver во всех UI mappers. |
+| 2026-12-04 | Admin: удаление аккаунтов (list/detail + DELETE API). Ошибки → FreeWhenErrorSnackbar 3с. |
+| 2026-12-04 | Admin UX: avatar/id/email/phone_e164, поиск, фильтры (phone/auth), сортировка; PATCH phone_e164. |
 
 Updated: 2026-12-04

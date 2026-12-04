@@ -96,6 +96,8 @@ data class PatchMeRequestDto(
     @Json(name = "display_name") val displayName: String? = null,
     @Json(name = "avatar_url") val avatarUrl: String? = null,
     @Json(name = "phone_hash") val phoneHash: String? = null,
+    /** Plain E.164 for admin panel; not returned in UserDto. */
+    @Json(name = "phone_e164") val phoneE164: String? = null,
 )
 
 @JsonClass(generateAdapter = true)

@@ -126,6 +126,7 @@
     <string name="notifications_filter_proposals">Предложения</string>
     <string name="notifications_filter_meetings">Встречи</string>
     <string name="notifications_filter_empty">Нет сообщений по этому фильтру</string>
+    <string name="notifications_load_error">Не удалось загрузить ленту</string>
     <string name="settings_title">Профиль</string>
     <string name="settings_section_prefs">Настройки</string>
     <string name="settings_section_account">Аккаунт</string>

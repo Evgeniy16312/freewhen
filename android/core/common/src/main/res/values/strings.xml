@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared error messages (i18n). Keys match ErrorCodes. -->
+    <string name="error_auth_required">Нужна авторизация</string>
+    <string name="error_no_session">Нет активной сессии</string>
+    <string name="error_google_data_missing">Не удалось получить данные Google-аккаунта</string>
+    <string name="error_google_sign_in_failed">Не удалось войти через Google</string>
+    <string name="error_google_client_id_missing">Не настроен вход через Google</string>
+    <string name="error_google_no_account">Нет Google-аккаунта на устройстве. Добавьте аккаунт в настройках Android и повторите</string>
+    <string name="error_google_token_parse">Ошибка разбора ответа Google</string>
+    <string name="error_google_unsupported_credential">Неподдерживаемый тип входа Google</string>
+    <string name="error_google_email_missing">Google не вернул email</string>
+    <string name="error_google_activity_missing">Не удалось открыть вход через Google</string>
+    <string name="error_register_failed">Не удалось зарегистрироваться</string>
+    <string name="error_login_failed">Не удалось войти</string>
+    <string name="error_dev_auth_disabled">Тестовый вход недоступен в этой сборке</string>
+    <string name="error_skip_auth_disabled">Пропуск входа недоступен в этой сборке</string>
+    <string name="error_email_invalid">Укажите корректный email</string>
+    <string name="error_password_required">Введите пароль</string>
+    <string name="error_password_has_spaces">Пароль не должен содержать пробелы</string>
+    <string name="error_password_too_short">Пароль: минимум %1$d символов</string>
+    <string name="error_password_too_long">Пароль: максимум %1$d символов</string>
+    <string name="error_password_need_letter">Пароль: нужна хотя бы одна буква</string>
+    <string name="error_password_need_digit">Пароль: нужна хотя бы одна цифра</string>
+    <string name="error_display_name_required">Укажите имя</string>
+    <string name="error_display_name_save_failed">Не удалось сохранить имя</string>
+    <string name="error_phone_invalid">Телефон: ровно 10 цифр после +7</string>
+    <string name="error_phone_invalid_or_empty">Телефон: ровно 10 цифр после +7 (или оставьте пустым)</string>
+    <string name="error_phone_save_failed">Не удалось сохранить телефон для поиска друзей</string>
+    <string name="error_phone_already_taken">Этот телефон уже привязан к другому аккаунту</string>
+    <string name="error_avatar_not_selected">Фото не выбрано</string>
+    <string name="error_avatar_save_failed">Не удалось сохранить аватарку</string>
+    <string name="error_note_save_failed">Не удалось сохранить заметку</string>
+    <string name="error_event_create_failed">Не удалось создать событие</string>
+    <string name="error_event_delete_failed">Не удалось удалить событие</string>
+    <string name="error_event_end_before_start">Конец должен быть позже начала</string>
+    <string name="error_event_time_invalid">Проверьте время слота</string>
+    <string name="error_meeting_via_proposal_only">Встречу создают подтверждением предложения</string>
+    <string name="error_comment_empty">Введите текст комментария</string>
+    <string name="error_comment_send_failed">Не удалось отправить комментарий</string>
+    <string name="error_proposal_confirm_failed">Не удалось подтвердить</string>
+    <string name="error_proposal_decline_failed">Не удалось отклонить</string>
+    <string name="error_meeting_join_failed">Не удалось присоединиться</string>
+    <string name="error_notification_read_failed">Не удалось отметить прочитанным</string>
+    <string name="error_contacts_permission_required">Нужен доступ к контактам</string>
+    <string name="error_generic">Что-то пошло не так</string>
+</resources>

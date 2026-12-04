@@ -1,6 +1,7 @@
 package com.freewhen.data.repository.calendar
 
 import com.freewhen.core.either.Either
+import com.freewhen.core.either.ErrorCodes
 import com.freewhen.core.either.FlowBaseErrorWrapper
 import com.freewhen.core.either.MessageError
 import com.freewhen.core.either.ThrowableError
@@ -138,7 +139,7 @@ class CalendarRepositoryImpl @Inject constructor(
     ): FlowBaseErrorWrapper<Unit> = flow {
         val ownerId = myOwnerIdOrNull()
         if (ownerId == null) {
-            emit(Either.Left(MessageError("Нужна авторизация")))
+            emit(Either.Left(MessageError(ErrorCodes.AUTH_REQUIRED)))
             return@flow
         }
         val date = day.format(DateTimeFormatter.ISO_LOCAL_DATE)
@@ -147,7 +148,7 @@ class CalendarRepositoryImpl @Inject constructor(
                 eventsApi.putMyDayNote(date, SetDayNoteRequestDto(note = note))
             }
         ) {
-            is Either.Left -> emit(Either.Left(mapError(remote.value, "Не удалось сохранить заметку")))
+            is Either.Left -> emit(Either.Left(mapError(remote.value, ErrorCodes.NOTE_SAVE_FAILED)))
             is Either.Right -> {
                 local.setNote(ownerId, day, remote.value.note)
                 emit(Either.Right(Unit))
@@ -164,16 +165,16 @@ class CalendarRepositoryImpl @Inject constructor(
         visibility: SlotVisibility,
     ): FlowBaseErrorWrapper<CalendarEvent> = flow {
         if (!endAt.isAfter(startAt)) {
-            emit(Either.Left(MessageError("Конец должен быть позже начала")))
+            emit(Either.Left(MessageError(ErrorCodes.EVENT_END_BEFORE_START)))
             return@flow
         }
         if (occupancy == EventOccupancy.MEETING) {
-            emit(Either.Left(MessageError("Встречу создают подтверждением предложения")))
+            emit(Either.Left(MessageError(ErrorCodes.MEETING_VIA_PROPOSAL_ONLY)))
             return@flow
         }
         val ownerId = myOwnerIdOrNull()
         if (ownerId == null) {
-            emit(Either.Left(MessageError("Нужна авторизация")))
+            emit(Either.Left(MessageError(ErrorCodes.AUTH_REQUIRED)))
             return@flow
         }
         when (
@@ -190,7 +191,7 @@ class CalendarRepositoryImpl @Inject constructor(
                 )
             }
         ) {
-            is Either.Left -> emit(Either.Left(mapError(remote.value, "Не удалось создать событие")))
+            is Either.Left -> emit(Either.Left(mapError(remote.value, ErrorCodes.EVENT_CREATE_FAILED)))
             is Either.Right -> {
                 val event = EventDtoMapper.toDomain(remote.value)
                 // Mutex: параллельный sync не должен replace'ом стереть только что созданное.
@@ -210,7 +211,7 @@ class CalendarRepositoryImpl @Inject constructor(
                     local.removeEvent(eventId)
                     invalidateSyncCache(myOwnerIdOrNull())
                 }
-                emit(Either.Left(mapError(remote.value, "Не удалось удалить событие")))
+                emit(Either.Left(mapError(remote.value, ErrorCodes.EVENT_DELETE_FAILED)))
             }
             is Either.Right -> {
                 syncMutex.withLock {
@@ -239,7 +240,7 @@ class CalendarRepositoryImpl @Inject constructor(
         body: String,
     ): FlowBaseErrorWrapper<Comment> = flow {
         if (body.isBlank()) {
-            emit(Either.Left(MessageError("Введите текст комментария")))
+            emit(Either.Left(MessageError(ErrorCodes.COMMENT_EMPTY)))
             return@flow
         }
         when (
@@ -254,7 +255,7 @@ class CalendarRepositoryImpl @Inject constructor(
                 )
             }
         ) {
-            is Either.Left -> emit(Either.Left(mapError(remote.value, "Не удалось отправить комментарий")))
+            is Either.Left -> emit(Either.Left(mapError(remote.value, ErrorCodes.COMMENT_SEND_FAILED)))
             is Either.Right -> {
                 val comment = SocialDtoMapper.commentToDomain(remote.value)
                 local.upsertComment(comment)
@@ -268,7 +269,7 @@ class CalendarRepositoryImpl @Inject constructor(
 
     override fun confirmProposal(proposalId: String): FlowBaseErrorWrapper<SlotProposal> = flow {
         when (val remote = safeApiCall { socialApi.confirmProposal(proposalId) }) {
-            is Either.Left -> emit(Either.Left(mapError(remote.value, "Не удалось подтвердить")))
+            is Either.Left -> emit(Either.Left(mapError(remote.value, ErrorCodes.PROPOSAL_CONFIRM_FAILED)))
             is Either.Right -> {
                 val proposal = SocialDtoMapper.proposalToDomain(remote.value)
                 local.upsertProposal(SocialDtoMapper.proposalToEntity(remote.value))
@@ -281,7 +282,7 @@ class CalendarRepositoryImpl @Inject constructor(
 
     override fun declineProposal(proposalId: String): FlowBaseErrorWrapper<SlotProposal> = flow {
         when (val remote = safeApiCall { socialApi.declineProposal(proposalId) }) {
-            is Either.Left -> emit(Either.Left(mapError(remote.value, "Не удалось отклонить")))
+            is Either.Left -> emit(Either.Left(mapError(remote.value, ErrorCodes.PROPOSAL_DECLINE_FAILED)))
             is Either.Right -> {
                 val proposal = SocialDtoMapper.proposalToDomain(remote.value)
                 local.upsertProposal(SocialDtoMapper.proposalToEntity(remote.value))
@@ -292,7 +293,7 @@ class CalendarRepositoryImpl @Inject constructor(
 
     override fun joinMeeting(slotId: String): FlowBaseErrorWrapper<MeetingParticipant> = flow {
         when (val remote = safeApiCall { socialApi.joinMeeting(slotId) }) {
-            is Either.Left -> emit(Either.Left(mapError(remote.value, "Не удалось присоединиться")))
+            is Either.Left -> emit(Either.Left(mapError(remote.value, ErrorCodes.MEETING_JOIN_FAILED)))
             is Either.Right -> {
                 val participant = SocialDtoMapper.participantToDomain(remote.value)
                 local.upsertParticipant(SocialDtoMapper.participantToEntity(remote.value))
@@ -313,7 +314,7 @@ class CalendarRepositoryImpl @Inject constructor(
                 socialApi.markNotificationsRead(ReadNotificationsRequestDto(ids = emptyList()))
             }
         ) {
-            is Either.Left -> emit(Either.Left(mapError(remote.value, "Не удалось отметить прочитанным")))
+            is Either.Left -> emit(Either.Left(mapError(remote.value, ErrorCodes.NOTIFICATION_READ_FAILED)))
             is Either.Right -> {
                 local.markNotificationsRead()
                 emit(Either.Right(Unit))

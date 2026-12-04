@@ -1,6 +1,7 @@
 package com.freewhen.domain.auth.usecase
 
 import com.freewhen.core.either.Either
+import com.freewhen.core.either.ErrorCodes
 import com.freewhen.core.either.FlowBaseErrorWrapper
 import com.freewhen.core.either.MessageError
 import com.freewhen.domain.auth.model.AuthEnvironment
@@ -20,7 +21,7 @@ class SkipAuthUseCaseImpl @Inject constructor(
     override fun invoke(): FlowBaseErrorWrapper<AuthSession> {
         if (!authEnvironment.allowSkipAuth) {
             return flow {
-                emit(Either.Left(MessageError("Пропуск входа недоступен в production-сборке")))
+                emit(Either.Left(MessageError(ErrorCodes.SKIP_AUTH_DISABLED)))
             }
         }
         return repository.skipAuth()

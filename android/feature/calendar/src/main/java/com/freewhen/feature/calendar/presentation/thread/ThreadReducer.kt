@@ -41,6 +41,7 @@ class ThreadReducer @Inject constructor() : Reducer<ThreadAction, ThreadState> {
             is ThreadAction.SetError -> state.copy(
                 status = StatusState.Error(action.message),
                 errorMessage = action.message,
+                errorEpoch = if (action.message.isBlank()) state.errorEpoch else state.errorEpoch + 1,
             )
         }
 }

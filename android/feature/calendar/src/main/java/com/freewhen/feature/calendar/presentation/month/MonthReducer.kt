@@ -44,6 +44,7 @@ class MonthReducer @Inject constructor() : Reducer<MonthAction, MonthState> {
                 status = StatusState.Error(action.message),
                 isRefreshing = false,
                 errorMessage = action.message,
+                errorEpoch = if (action.message.isBlank()) state.errorEpoch else state.errorEpoch + 1,
             )
         }
 }

@@ -59,7 +59,7 @@ internal class AuthIntentDelegate @Inject constructor(
     }
 
     fun onGoogleSignInFailure(message: String) {
-        onAction(AuthAction.SetError(message = message))
+        onAction(AuthAction.SetError(message = errorUiMapper.resolveMessage(message)))
     }
 
     fun onGoogleSignInCancelled() {

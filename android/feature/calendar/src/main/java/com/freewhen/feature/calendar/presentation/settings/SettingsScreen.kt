@@ -46,17 +46,20 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.freewhen.core.navigationapi.LocalNavigator
 import com.freewhen.core.uikit.Size
+import com.freewhen.domain.auth.model.RuPhoneNumber
 import com.freewhen.feature.calendar.R
 import com.freewhen.navigation.AuthRoutes
 import com.freewhen.navigation.MainRoutes
 import com.freewhen.ui.designsystem.ButtonContentLoader
 import com.freewhen.ui.designsystem.FreeWhenColors
 import com.freewhen.ui.designsystem.FreeWhenDangerButton
+import com.freewhen.ui.designsystem.FreeWhenErrorSnackbar
 import com.freewhen.ui.designsystem.FreeWhenOutlinedField
 import com.freewhen.ui.designsystem.FreeWhenProfileHero
 import com.freewhen.ui.designsystem.FreeWhenSectionLabel
 import com.freewhen.ui.designsystem.FreeWhenSettingRow
 import com.freewhen.ui.designsystem.FreeWhenSettingsGroup
+import com.freewhen.ui.designsystem.FreeWhenShape
 import com.freewhen.ui.designsystem.FreeWhenStatTile
 import com.freewhen.ui.designsystem.FreeWhenTextAction
 import com.freewhen.ui.designsystem.FreeWhenTextActionTone
@@ -65,7 +68,6 @@ import com.freewhen.ui.mvi.StatusState
 import java.io.File
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import com.freewhen.ui.designsystem.FreeWhenShape
 
 @Composable
 fun ProfileScreen(
@@ -143,17 +145,13 @@ fun ProfileScreen(
             name = displayName,
             subtitle = state.email,
             initials = state.avatarLetter,
-            meta = if (state.hasPhoneHash) {
-                stringResource(R.string.profile_phone_linked)
-            } else {
-                null
-            },
-            ctaTitle = if (!state.hasPhoneHash) {
+            meta = RuPhoneNumber.formatMasked(state.localPhoneDigits),
+            ctaTitle = if (state.canAddPhone) {
                 stringResource(R.string.profile_phone_cta_title)
             } else {
                 null
             },
-            ctaSubtitle = if (!state.hasPhoneHash) {
+            ctaSubtitle = if (state.canAddPhone) {
                 stringResource(R.string.profile_phone_cta_subtitle)
             } else {
                 null
@@ -235,15 +233,6 @@ fun ProfileScreen(
             )
         }
 
-        if (state.errorMessage.isNotBlank() && !state.showEditProfile) {
-            Text(
-                text = state.errorMessage,
-                color = FreeWhenColors.Danger,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-
         if (state.appVersion.isNotBlank()) {
             Text(
                 text = stringResource(R.string.settings_version, state.appVersion),
@@ -302,38 +291,37 @@ fun ProfileScreen(
                         label = stringResource(R.string.profile_edit_name_label),
                         enabled = !saving,
                     )
-                    val phoneDigitColor = FreeWhenColors.Ink
-                    val phonePlaceholderColor = FreeWhenColors.Ink.copy(alpha = 0.32f)
-                    val phoneMask = remember(phoneDigitColor, phonePlaceholderColor) {
-                        RuPhoneVisualTransformation(
-                            digitColor = phoneDigitColor,
-                            placeholderColor = phonePlaceholderColor,
-                        )
-                    }
-                    FreeWhenOutlinedField(
-                        value = state.editPhoneDraft,
-                        onValueChange = handlers.onEditPhone,
-                        label = stringResource(R.string.profile_edit_phone_label),
-                        enabled = !saving,
-                        prefix = {
-                            Text(
-                                text = "+7 ",
-                                color = FreeWhenColors.Ink.copy(alpha = 0.45f),
+                    if (state.canAddPhone) {
+                        val phoneDigitColor = FreeWhenColors.Ink
+                        val phonePlaceholderColor = FreeWhenColors.Ink.copy(alpha = 0.32f)
+                        val phoneMask = remember(phoneDigitColor, phonePlaceholderColor) {
+                            RuPhoneVisualTransformation(
+                                digitColor = phoneDigitColor,
+                                placeholderColor = phonePlaceholderColor,
                             )
-                        },
-                        supportingText = {
-                            Text(stringResource(R.string.profile_edit_phone_hint))
-                        },
-                        visualTransformation = phoneMask,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    )
-                    if (state.errorMessage.isNotBlank()) {
-                        Text(
-                            text = state.errorMessage,
-                            color = FreeWhenColors.Danger,
-                            style = MaterialTheme.typography.bodySmall,
+                        }
+                        FreeWhenOutlinedField(
+                            value = state.editPhoneDraft,
+                            onValueChange = handlers.onEditPhone,
+                            label = stringResource(R.string.profile_edit_phone_label),
+                            enabled = !saving,
+                            prefix = {
+                                Text(
+                                    text = "+7 ",
+                                    color = FreeWhenColors.Ink.copy(alpha = 0.45f),
+                                )
+                            },
+                            supportingText = {
+                                Text(stringResource(R.string.profile_edit_phone_hint))
+                            },
+                            visualTransformation = phoneMask,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         )
                     }
+                    FreeWhenErrorSnackbar(
+                        message = state.errorMessage,
+                        epoch = state.errorEpoch,
+                    )
                 }
             },
             confirmButton = {

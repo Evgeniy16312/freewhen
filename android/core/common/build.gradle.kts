@@ -22,6 +22,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core:either"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
 }

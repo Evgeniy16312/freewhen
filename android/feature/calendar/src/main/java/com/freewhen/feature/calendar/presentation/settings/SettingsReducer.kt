@@ -19,6 +19,7 @@ class SettingsReducer @Inject constructor() : Reducer<SettingsAction, SettingsSt
                 isGuest = action.isGuest,
                 avatarPath = action.avatarPath,
                 hasPhoneHash = action.hasPhoneHash,
+                localPhoneDigits = action.localPhoneDigits,
                 errorMessage = "",
             )
             is SettingsAction.SetStats -> state.copy(
@@ -62,6 +63,7 @@ class SettingsReducer @Inject constructor() : Reducer<SettingsAction, SettingsSt
             is SettingsAction.SetError -> state.copy(
                 status = StatusState.Error(action.message),
                 errorMessage = action.message,
+                errorEpoch = if (action.message.isBlank()) state.errorEpoch else state.errorEpoch + 1,
                 showLogoutConfirm = false,
                 showDeleteConfirm = false,
             )

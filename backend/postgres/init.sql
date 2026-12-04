@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
     google_sub TEXT UNIQUE,
     password_hash TEXT,
     phone_hash TEXT UNIQUE,
+    phone_e164 TEXT,
     email_hash TEXT UNIQUE,
     is_guest BOOLEAN NOT NULL DEFAULT FALSE,
     default_visibility TEXT NOT NULL DEFAULT 'free_busy',

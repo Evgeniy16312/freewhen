@@ -26,6 +26,7 @@ data class FriendsState(
     val status: StatusState<Unit> = StatusState.Idle,
     val isSyncing: Boolean = false,
     val errorMessage: String = "",
+    val errorEpoch: Int = 0,
     val showContactsRationale: Boolean = false,
 ) : MviState {
     val showListShimmer: Boolean

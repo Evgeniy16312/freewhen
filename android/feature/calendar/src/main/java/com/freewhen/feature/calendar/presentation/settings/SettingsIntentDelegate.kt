@@ -1,10 +1,9 @@
 package com.freewhen.feature.calendar.presentation.settings
 
 import android.content.Context
+import com.freewhen.core.common.ErrorMessageResolver
 import com.freewhen.core.either.BaseError
 import com.freewhen.core.either.Either
-import com.freewhen.core.either.MessageError
-import com.freewhen.core.either.ThrowableError
 import com.freewhen.core.either.collectEither
 import com.freewhen.domain.auth.model.RuPhoneNumber
 import com.freewhen.domain.auth.usecase.ClearAvatarUseCase
@@ -41,6 +40,8 @@ class SettingsIntentDelegate @Inject constructor(
     private val observeEventsBetweenUseCase: ObserveEventsBetweenUseCase,
     @ApplicationContext private val context: Context,
 ) : IntentDelegate<SettingsAction, SettingsEffect>() {
+    private val errorMessages = ErrorMessageResolver(context)
+
 
     fun load(versionName: String) {
         onAction(SettingsAction.SetVersion(versionName))
@@ -61,6 +62,7 @@ class SettingsIntentDelegate @Inject constructor(
                             isGuest = session.isGuest,
                             avatarPath = session.avatarPath,
                             hasPhoneHash = session.hasPhoneHash,
+                            localPhoneDigits = session.localPhoneDigits,
                         ),
                     )
                 },
@@ -191,36 +193,16 @@ class SettingsIntentDelegate @Inject constructor(
     }
 
     private fun mapLogoutError(error: BaseError): String =
-        when (error) {
-            is MessageError -> error.message
-            is ThrowableError -> error.throwable.message
-                ?: context.getString(R.string.settings_logout_error)
-            else -> context.getString(R.string.settings_logout_error)
-        }
+        errorMessages.resolve(error, R.string.settings_logout_error)
 
     private fun mapDeleteError(error: BaseError): String =
-        when (error) {
-            is MessageError -> error.message
-            is ThrowableError -> error.throwable.message
-                ?: context.getString(R.string.settings_delete_error)
-            else -> context.getString(R.string.settings_delete_error)
-        }
+        errorMessages.resolve(error, R.string.settings_delete_error)
 
     private fun mapEditError(error: BaseError): String =
-        when (error) {
-            is MessageError -> error.message
-            is ThrowableError -> error.throwable.message
-                ?: context.getString(R.string.profile_edit_error)
-            else -> context.getString(R.string.profile_edit_error)
-        }
+        errorMessages.resolve(error, R.string.profile_edit_error)
 
     private fun mapAvatarError(error: BaseError): String =
-        when (error) {
-            is MessageError -> error.message
-            is ThrowableError -> error.throwable.message
-                ?: context.getString(R.string.profile_avatar_error)
-            else -> context.getString(R.string.profile_avatar_error)
-        }
+        errorMessages.resolve(error, R.string.profile_avatar_error)
 
     private companion object {
         const val REQUEST_LOGOUT = "settings_logout"

@@ -108,6 +108,8 @@ fun MonthScreen(
     FreeWhenScaffold(
         containerColor = Color.Transparent,
         topBar = {},
+        errorMessage = state.errorMessage,
+        errorEpoch = state.errorEpoch,
     ) { padding ->
         PullToRefreshBox(
             isRefreshing = state.isRefreshing,
@@ -178,10 +180,6 @@ fun MonthScreen(
                             }
                         }
                     }
-                }
-
-                if (state.errorMessage.isNotBlank()) {
-                    Text(text = state.errorMessage, color = FreeWhenColors.Danger)
                 }
             }
         }

@@ -1,6 +1,7 @@
 package com.freewhen.domain.auth.usecase
 
 import com.freewhen.core.either.Either
+import com.freewhen.core.either.ErrorCodes
 import com.freewhen.core.either.FlowBaseErrorWrapper
 import com.freewhen.core.either.MessageError
 import com.freewhen.domain.auth.model.AuthEnvironment
@@ -27,12 +28,12 @@ class SignInWithDevUseCaseImpl @Inject constructor(
     override fun invoke(params: SignInWithDevParams): FlowBaseErrorWrapper<AuthSession> {
         if (!authEnvironment.allowSkipAuth) {
             return flow {
-                emit(Either.Left(MessageError("Dev-вход недоступен в production-сборке")))
+                emit(Either.Left(MessageError(ErrorCodes.DEV_AUTH_DISABLED)))
             }
         }
         val email = params.email.trim()
         if (email.length < 3 || '@' !in email) {
-            return flow { emit(Either.Left(MessageError("Укажите корректный email"))) }
+            return flow { emit(Either.Left(MessageError(ErrorCodes.EMAIL_INVALID))) }
         }
         // Повторный вход: достаточно email. Пустое имя — сервер не перезапишет существующее.
         val displayName = params.displayName.trim()
@@ -41,7 +42,7 @@ class SignInWithDevUseCaseImpl @Inject constructor(
             national.isEmpty() -> null
             national.length != 10 -> {
                 return flow {
-                    emit(Either.Left(MessageError("Телефон: ровно 10 цифр после +7 (или оставьте пустым)")))
+                    emit(Either.Left(MessageError(ErrorCodes.PHONE_INVALID_OR_EMPTY)))
                 }
             }
             else -> RuPhoneNumber.toE164OrNull(national)

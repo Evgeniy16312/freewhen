@@ -10,6 +10,11 @@ data class AuthSession(
     val userId: String = "",
     /** Absolute path to a locally cached avatar image, if any. */
     val avatarPath: String = "",
-    /** Есть ли phone_hash на сервере (сам номер локально не храним). */
+    /** Есть ли phone_hash на сервере. */
     val hasPhoneHash: Boolean = false,
+    /**
+     * 10 национальных цифр для UI (маска). На сервер уходит только hash;
+     * номер храним локально, чтобы показывать в профиле.
+     */
+    val localPhoneDigits: String = "",
 )

@@ -56,6 +56,8 @@ class PatchMeRequest(BaseModel):
     display_name: str | None = Field(default=None, min_length=1, max_length=80)
     avatar_url: str | None = Field(default=None, max_length=2048)
     phone_hash: str | None = Field(default=None, min_length=16, max_length=128)
+    # Admin-only storage; never returned in UserOut.
+    phone_e164: str | None = Field(default=None, max_length=20)
 
 
 class HealthResponse(BaseModel):

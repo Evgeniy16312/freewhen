@@ -34,7 +34,6 @@ import com.freewhen.navigation.AuthRoutes
 import com.freewhen.navigation.MainRoutes
 import com.freewhen.ui.components.FreeWhenScaffold
 import com.freewhen.ui.designsystem.FreeWhenBrandHero
-import com.freewhen.ui.designsystem.FreeWhenColors
 import com.freewhen.ui.designsystem.FreeWhenOutlinedField
 import com.freewhen.ui.designsystem.FreeWhenPrimaryButton
 import com.freewhen.ui.designsystem.FreeWhenTextAction
@@ -79,7 +78,7 @@ internal fun InternalAuthScreen(
                 if (activity == null) {
                     viewModel.onIntent(
                         AuthIntent.OnGoogleSignInFailure(
-                            message = context.getString(R.string.auth_google_activity_error),
+                            message = com.freewhen.core.either.ErrorCodes.GOOGLE_ACTIVITY_MISSING,
                         ),
                     )
                 } else {
@@ -117,7 +116,6 @@ internal fun InternalAuthScreen(
             onToggleMode = { viewModel.onIntent(AuthIntent.OnToggleRegisterMode) },
             onPasswordAuthClick = { viewModel.onIntent(AuthIntent.OnPasswordAuthClick) },
             onDevTestClick = { viewModel.onIntent(AuthIntent.OnDevTestClick) },
-            onHideErrorAlert = { viewModel.onIntent(AuthIntent.OnHideErrorAlert) },
         )
     }
 
@@ -136,6 +134,8 @@ private fun AuthContent(
     FreeWhenScaffold(
         containerColor = Color.Transparent,
         topBar = {},
+        errorMessage = state.errorMessage,
+        errorEpoch = state.errorEpoch,
     ) { padding ->
         Column(
             modifier = Modifier
@@ -212,17 +212,6 @@ private fun AuthContent(
                     tone = FreeWhenTextActionTone.Neutral,
                 )
             }
-
-            if (state.isErrorAlertVisible) {
-                Text(
-                    text = state.errorMessage,
-                    color = FreeWhenColors.Danger,
-                )
-                FreeWhenTextAction(
-                    label = stringResource(R.string.auth_error_dismiss),
-                    onClick = handlers.onHideErrorAlert,
-                )
-            }
         }
     }
 }
@@ -235,7 +224,6 @@ private data class AuthEventHandlers(
     val onToggleMode: () -> Unit,
     val onPasswordAuthClick: () -> Unit,
     val onDevTestClick: () -> Unit,
-    val onHideErrorAlert: () -> Unit,
 )
 
 @EntryPoint

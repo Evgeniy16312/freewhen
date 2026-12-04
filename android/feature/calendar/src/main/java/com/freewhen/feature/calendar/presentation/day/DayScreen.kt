@@ -1,9 +1,13 @@
 package com.freewhen.feature.calendar.presentation.day
 
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,16 +19,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -37,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -50,6 +54,7 @@ import com.freewhen.feature.calendar.R
 import com.freewhen.feature.calendar.presentation.model.SlotUiModel
 import com.freewhen.navigation.NavRoutes
 import com.freewhen.ui.components.FreeWhenScaffold
+import com.freewhen.ui.designsystem.AtmosphereBackground
 import com.freewhen.ui.designsystem.DayScreenShimmer
 import com.freewhen.ui.designsystem.FreeWhenColors
 import com.freewhen.ui.designsystem.FreeWhenCommentsEntryRow
@@ -63,7 +68,6 @@ import com.freewhen.ui.designsystem.FreeWhenSectionLabel
 import com.freewhen.ui.designsystem.FreeWhenSegmentOption
 import com.freewhen.ui.designsystem.FreeWhenSegmentedControl
 import com.freewhen.ui.designsystem.FreeWhenSelectableRow
-import com.freewhen.ui.designsystem.FreeWhenSheetHeader
 import com.freewhen.ui.designsystem.FreeWhenSlotCard
 import com.freewhen.ui.designsystem.FreeWhenSlotTone
 import com.freewhen.ui.designsystem.FreeWhenTextAction
@@ -160,6 +164,8 @@ private fun DayContent(
 
     FreeWhenScaffold(
         containerColor = Color.Transparent,
+        errorMessage = if (!state.showCreateSheet) state.errorMessage else "",
+        errorEpoch = state.errorEpoch,
         topBar = {
             FreeWhenTopBar(
                 title = stringResource(R.string.calendar_day_screen_title),
@@ -294,10 +300,6 @@ private fun DayContent(
                         }
                     }
 
-                    if (state.errorMessage.isNotBlank()) {
-                        Text(text = state.errorMessage, color = FreeWhenColors.Danger)
-                    }
-
                     Spacer(modifier = Modifier.height(Size.dp8))
                 }
 
@@ -313,13 +315,10 @@ private fun DayContent(
     }
 
     if (state.showCreateSheet && !state.isViewer) {
-        ModalBottomSheet(
-            onDismissRequest = handlers.onDismissSheet,
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = FreeWhenColors.Surface,
-        ) {
-            CreateSlotSheet(state = state, handlers = handlers)
-        }
+        CreateSlotFullScreen(
+            state = state,
+            handlers = handlers,
+        )
     }
 }
 
@@ -452,12 +451,17 @@ private fun SlotCardFooter(
     }
 }
 
+/**
+ * Style B · 03: full-screen create form (not a bottom sheet).
+ * Sticky «Сохранить» stays above the keyboard; no swipe-dismiss.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CreateSlotSheet(
+private fun CreateSlotFullScreen(
     state: DayState,
     handlers: DayHandlers,
 ) {
+    BackHandler(onBack = handlers.onDismissSheet)
     var picking by remember { mutableStateOf<TimePickTarget?>(null) }
     val durationText = formatDuration(
         startHour = state.draftStartHour.toIntOrNull() ?: 0,
@@ -466,94 +470,129 @@ private fun CreateSlotSheet(
         endMinute = state.draftEndMinute.toIntOrNull() ?: 0,
     )
 
-    Column(
+    Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .imePadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Size.dp16)
-            .padding(bottom = Size.dp24),
-        verticalArrangement = Arrangement.spacedBy(Size.dp14),
+            .fillMaxSize()
+            .zIndex(2f),
     ) {
-        FreeWhenSheetHeader(
-            title = stringResource(R.string.calendar_new_slot),
-            onClose = handlers.onDismissSheet,
-            actionLabel = stringResource(R.string.calendar_done),
-            onAction = handlers.onSaveSlot,
-            closeContentDescription = stringResource(R.string.calendar_cancel),
-        )
+        AtmosphereBackground()
+        FreeWhenScaffold(
+            containerColor = Color.Transparent,
+            errorMessage = state.errorMessage,
+            errorEpoch = state.errorEpoch,
+            topBar = {
+                FreeWhenTopBar(
+                    title = stringResource(R.string.calendar_new_slot),
+                    navigationIcon = {
+                        FreeWhenIconAction(
+                            onClick = handlers.onDismissSheet,
+                            contentDescription = stringResource(R.string.calendar_cancel),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = null,
+                                tint = FreeWhenColors.Ink,
+                            )
+                        }
+                    },
+                    actions = null,
+                )
+            },
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
+                    .imePadding()
+                    .navigationBarsPadding(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = Size.dp16)
+                        .padding(top = Size.dp8, bottom = Size.dp16),
+                    verticalArrangement = Arrangement.spacedBy(Size.dp14),
+                ) {
+                    FreeWhenSegmentedControl(
+                        options = listOf(
+                            FreeWhenSegmentOption(
+                                value = EventOccupancy.FREE,
+                                label = stringResource(R.string.calendar_free),
+                            ),
+                            FreeWhenSegmentOption(
+                                value = EventOccupancy.BUSY,
+                                label = stringResource(R.string.calendar_busy),
+                                selectedColor = FreeWhenColors.BusyAccent,
+                            ),
+                        ),
+                        selected = state.draftOccupancy,
+                        onSelect = handlers.onOccupancy,
+                    )
 
-        FreeWhenSegmentedControl(
-            options = listOf(
-                FreeWhenSegmentOption(
-                    value = EventOccupancy.FREE,
-                    label = stringResource(R.string.calendar_free),
-                ),
-                FreeWhenSegmentOption(
-                    value = EventOccupancy.BUSY,
-                    label = stringResource(R.string.calendar_busy),
-                    selectedColor = FreeWhenColors.BusyAccent,
-                ),
-            ),
-            selected = state.draftOccupancy,
-            onSelect = handlers.onOccupancy,
-        )
+                    if (durationText != null) {
+                        FreeWhenMetaChip(text = durationText)
+                    }
 
-        if (durationText != null) {
-            FreeWhenMetaChip(text = durationText)
-        }
+                    FreeWhenTimelineTimeRow(
+                        label = stringResource(R.string.calendar_start_label),
+                        time = formatHm(state.draftStartHour, state.draftStartMinute),
+                        tone = FreeWhenTimelineTone.Start,
+                        onClick = { picking = TimePickTarget.Start },
+                        trailing = stringResource(R.string.calendar_today_short),
+                    )
+                    FreeWhenTimelineRail()
+                    FreeWhenTimelineTimeRow(
+                        label = stringResource(R.string.calendar_end_label),
+                        time = formatHm(state.draftEndHour, state.draftEndMinute),
+                        tone = FreeWhenTimelineTone.End,
+                        onClick = { picking = TimePickTarget.End },
+                        trailing = stringResource(R.string.calendar_today_short),
+                    )
 
-        FreeWhenTimelineTimeRow(
-            label = stringResource(R.string.calendar_start_label),
-            time = formatHm(state.draftStartHour, state.draftStartMinute),
-            tone = FreeWhenTimelineTone.Start,
-            onClick = { picking = TimePickTarget.Start },
-            trailing = stringResource(R.string.calendar_today_short),
-        )
-        FreeWhenTimelineRail()
-        FreeWhenTimelineTimeRow(
-            label = stringResource(R.string.calendar_end_label),
-            time = formatHm(state.draftEndHour, state.draftEndMinute),
-            tone = FreeWhenTimelineTone.End,
-            onClick = { picking = TimePickTarget.End },
-            trailing = stringResource(R.string.calendar_today_short),
-        )
+                    FreeWhenOutlinedField(
+                        value = state.draftTitle,
+                        onValueChange = handlers.onTitle,
+                        label = stringResource(R.string.calendar_title_label),
+                    )
+                    FreeWhenOutlinedField(
+                        value = state.draftNote,
+                        onValueChange = handlers.onDraftNote,
+                        label = stringResource(R.string.calendar_note_label),
+                        singleLine = false,
+                    )
 
-        FreeWhenSectionLabel(text = stringResource(R.string.calendar_visibility))
-        FreeWhenSelectableRow(
-            title = stringResource(R.string.calendar_visibility_friends),
-            subtitle = stringResource(R.string.calendar_visibility_hint_friends),
-            selected = state.draftVisibility == SlotVisibility.FRIENDS,
-            onClick = { handlers.onVisibility(SlotVisibility.FRIENDS) },
-        )
-        FreeWhenSelectableRow(
-            title = stringResource(R.string.calendar_visibility_free_busy),
-            subtitle = stringResource(R.string.calendar_visibility_hint_free_busy),
-            selected = state.draftVisibility == SlotVisibility.FREE_BUSY,
-            onClick = { handlers.onVisibility(SlotVisibility.FREE_BUSY) },
-        )
-        FreeWhenSelectableRow(
-            title = stringResource(R.string.calendar_visibility_private),
-            subtitle = stringResource(R.string.calendar_visibility_hint_private),
-            selected = state.draftVisibility == SlotVisibility.PRIVATE,
-            onClick = { handlers.onVisibility(SlotVisibility.PRIVATE) },
-        )
+                    FreeWhenSectionLabel(text = stringResource(R.string.calendar_visibility))
+                    FreeWhenSelectableRow(
+                        title = stringResource(R.string.calendar_visibility_friends),
+                        subtitle = stringResource(R.string.calendar_visibility_hint_friends),
+                        selected = state.draftVisibility == SlotVisibility.FRIENDS,
+                        onClick = { handlers.onVisibility(SlotVisibility.FRIENDS) },
+                    )
+                    FreeWhenSelectableRow(
+                        title = stringResource(R.string.calendar_visibility_free_busy),
+                        subtitle = stringResource(R.string.calendar_visibility_hint_free_busy),
+                        selected = state.draftVisibility == SlotVisibility.FREE_BUSY,
+                        onClick = { handlers.onVisibility(SlotVisibility.FREE_BUSY) },
+                    )
+                    FreeWhenSelectableRow(
+                        title = stringResource(R.string.calendar_visibility_private),
+                        subtitle = stringResource(R.string.calendar_visibility_hint_private),
+                        selected = state.draftVisibility == SlotVisibility.PRIVATE,
+                        onClick = { handlers.onVisibility(SlotVisibility.PRIVATE) },
+                    )
+                }
 
-        FreeWhenOutlinedField(
-            value = state.draftTitle,
-            onValueChange = handlers.onTitle,
-            label = stringResource(R.string.calendar_title_label),
-        )
-        FreeWhenOutlinedField(
-            value = state.draftNote,
-            onValueChange = handlers.onDraftNote,
-            label = stringResource(R.string.calendar_note_label),
-            singleLine = false,
-        )
-
-        if (state.errorMessage.isNotBlank()) {
-            Text(text = state.errorMessage, color = FreeWhenColors.Danger)
+                FreeWhenPrimaryButton(
+                    label = stringResource(R.string.calendar_save),
+                    onClick = handlers.onSaveSlot,
+                    modifier = Modifier
+                        .padding(horizontal = Size.dp16)
+                        .padding(bottom = Size.dp16),
+                )
+            }
         }
     }
 

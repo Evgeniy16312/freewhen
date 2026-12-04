@@ -9,4 +9,6 @@
     <string name="ds_next">Вперёд</string>
     <string name="ds_month_prev_cd">Предыдущий месяц</string>
     <string name="ds_month_next_cd">Следующий месяц</string>
+    <string name="ds_theme_light_cd">Светлая тема</string>
+    <string name="ds_theme_dark_cd">Тёмная тема</string>
 </resources>

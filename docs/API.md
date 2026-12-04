@@ -308,8 +308,13 @@ Bearer + опционально `{ "refresh_token": "..." }` → `204`.
 Вход: `ADMIN_TOKEN` из `backend/.env` (не коммитить).
 
 JSON:
-- `GET /v1/admin/users` — список пользователей (+ счётчики событий/контактов)
-- `GET /v1/admin/users/{id}` — карточка пользователя  
+- `GET /v1/admin/users?q=&filter=&sort=` — список (+ поиск email/имя/id/телефон, фильтр, сортировка)
+- `GET /v1/admin/users/{id}` — карточка (avatar, phone_e164, google_sub, hashes, stats)
+- `DELETE /v1/admin/users/{id}` — удаление аккаунта (HTML: `POST /admin/users/{id}/delete`)
+
+HTML `/admin`: аватар, id, email, телефон, тип входа, поиск и фильтры.
+
+`PATCH /v1/me` принимает опциональный `phone_e164` (только для админки; в `UserOut` не отдаётся).
 
 Auth: заголовок `X-Admin-Token: …` или cookie после формы логина.
 

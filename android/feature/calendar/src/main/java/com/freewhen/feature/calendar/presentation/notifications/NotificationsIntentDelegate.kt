@@ -1,9 +1,8 @@
 package com.freewhen.feature.calendar.presentation.notifications
 
 import android.content.Context
+import com.freewhen.core.common.ErrorMessageResolver
 import com.freewhen.core.either.BaseError
-import com.freewhen.core.either.MessageError
-import com.freewhen.core.either.ThrowableError
 import com.freewhen.core.either.collectEither
 import com.freewhen.domain.calendar.usecase.MarkNotificationsReadUseCase
 import com.freewhen.domain.calendar.usecase.ObserveNotificationsUseCase
@@ -20,6 +19,8 @@ class NotificationsIntentDelegate @Inject constructor(
     private val mapper: CalendarUiMappers,
     @ApplicationContext private val context: Context,
 ) : IntentDelegate<NotificationsAction, NotificationsEffect>() {
+    private val errorMessages = ErrorMessageResolver(context)
+
 
     fun load() {
         launchRequest(
@@ -52,12 +53,7 @@ class NotificationsIntentDelegate @Inject constructor(
     fun selectFilter(filter: NotificationsFilter) = onAction(NotificationsAction.SetFilter(filter))
 
     private fun mapError(error: BaseError): String =
-        when (error) {
-            is MessageError -> error.message
-            is ThrowableError -> error.throwable.message
-                ?: context.getString(R.string.calendar_load_error)
-            else -> context.getString(R.string.calendar_load_error)
-        }
+        errorMessages.resolve(error, R.string.notifications_load_error)
 
     private companion object {
         const val REQUEST_OBSERVE = "notifications_observe"

@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth_service import delete_account, to_user_out
+from app.contact_hash import to_e164
 from app.db import get_db
 from app.models import User
 from app.schemas import PatchMeRequest, UserOut
@@ -27,16 +28,24 @@ def patch_me(
     if body.avatar_url is not None:
         user.avatar_url = body.avatar_url.strip()
     if body.phone_hash is not None:
-        phone_hash = body.phone_hash.strip().lower()
+        phone_hash = body.phone_hash.strip().lowercase()
         if phone_hash:
             existing = db.scalar(
                 select(User).where(User.phone_hash == phone_hash, User.id != user.id),
             )
             if existing is not None:
-                raise HTTPException(status_code=409, detail="phone_hash already taken")
+                raise HTTPException(
+                    status_code=409,
+                    detail="Этот телефон уже привязан к другому аккаунту",
+                )
             user.phone_hash = phone_hash
+            e164 = to_e164(body.phone_e164) if body.phone_e164 else None
+            user.phone_e164 = e164
         else:
             user.phone_hash = None
+            user.phone_e164 = None
+    elif body.phone_e164 is not None:
+        user.phone_e164 = to_e164(body.phone_e164)
     db.commit()
     db.refresh(user)
     return to_user_out(user)

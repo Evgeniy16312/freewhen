@@ -25,6 +25,7 @@ data class NotificationsState(
     val showFilterSheet: Boolean = false,
     val status: StatusState<Unit> = StatusState.Idle,
     val errorMessage: String = "",
+    val errorEpoch: Int = 0,
 ) : MviState {
     val filteredItems: List<NotificationUiModel>
         get() = items.filter { item ->

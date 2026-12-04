@@ -1,9 +1,8 @@
 package com.freewhen.feature.calendar.presentation.thread
 
 import android.content.Context
+import com.freewhen.core.common.ErrorMessageResolver
 import com.freewhen.core.either.BaseError
-import com.freewhen.core.either.MessageError
-import com.freewhen.core.either.ThrowableError
 import com.freewhen.core.either.collectEither
 import com.freewhen.domain.calendar.model.CommentTarget
 import com.freewhen.domain.calendar.model.EventOccupancy
@@ -32,6 +31,8 @@ class ThreadIntentDelegate @Inject constructor(
     private val mapper: CalendarUiMappers,
     @ApplicationContext private val context: Context,
 ) : IntentDelegate<ThreadAction, ThreadEffect>() {
+    private val errorMessages = ErrorMessageResolver(context)
+
 
     private var target: CommentTarget = CommentTarget.Day(LocalDate.now())
     private var slotId: String? = null
@@ -182,12 +183,7 @@ class ThreadIntentDelegate @Inject constructor(
     fun back() = onEffect(ThreadEffect.NavigateBack)
 
     private fun mapError(error: BaseError): String =
-        when (error) {
-            is MessageError -> error.message
-            is ThrowableError -> error.throwable.message
-                ?: context.getString(R.string.calendar_load_error)
-            else -> context.getString(R.string.calendar_load_error)
-        }
+        errorMessages.resolve(error, R.string.calendar_load_error)
 
     private companion object {
         const val REQUEST_OBSERVE = "thread_observe"

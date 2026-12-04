@@ -29,4 +29,20 @@ object RuPhoneNumber {
     }
 
     fun isComplete(raw: String): Boolean = nationalDigits(raw).length == 10
+
+    /** `+7 (999) 123 45 67` — тот же паттерн, что маска ввода. */
+    fun formatMasked(raw: String): String? {
+        val national = nationalDigits(raw)
+        if (national.length != 10) return null
+        return buildString {
+            append("+7 (")
+            append(national, 0, 3)
+            append(") ")
+            append(national, 3, 6)
+            append(' ')
+            append(national, 6, 8)
+            append(' ')
+            append(national, 8, 10)
+        }
+    }
 }

@@ -25,8 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.freewhen.core.uikit.Size
+import com.freewhen.ui.designsystem.R
 
 @Composable
 fun ThemeToggleButton(
@@ -64,7 +66,9 @@ fun ThemeToggleButton(
         ) { dark ->
             Icon(
                 imageVector = if (dark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
-                contentDescription = if (dark) "Светлая тема" else "Тёмная тема",
+                contentDescription = stringResource(
+                    if (dark) R.string.ds_theme_light_cd else R.string.ds_theme_dark_cd,
+                ),
                 tint = FreeWhenColors.Ink,
                 modifier = Modifier.size(22.dp),
             )

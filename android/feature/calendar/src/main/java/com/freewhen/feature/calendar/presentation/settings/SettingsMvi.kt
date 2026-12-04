@@ -15,6 +15,8 @@ data class SettingsState(
     val isGuest: Boolean = false,
     val avatarPath: String = "",
     val hasPhoneHash: Boolean = false,
+    /** 10 национальных цифр; пусто — телефон ещё не задан локально. */
+    val localPhoneDigits: String = "",
     val friendsCount: Int = 0,
     val freeTodayCount: Int = 0,
     val busyTodayCount: Int = 0,
@@ -25,12 +27,17 @@ data class SettingsState(
     val editPhoneDraft: String = "",
     val status: StatusState<Unit> = StatusState.Idle,
     val errorMessage: String = "",
+    val errorEpoch: Int = 0,
     val appVersion: String = "",
 ) : MviState {
     val avatarLetter: String
         get() = displayName.trim().firstOrNull()?.uppercaseChar()?.toString()
             ?: email.trim().firstOrNull()?.uppercaseChar()?.toString()
             ?: "?"
+
+    /** Редактируем телефон только пока локально пусто (добавление, не правка). */
+    val canAddPhone: Boolean
+        get() = localPhoneDigits.length != 10
 }
 
 @Stable
@@ -60,6 +67,7 @@ sealed interface SettingsAction : MviAction {
         val isGuest: Boolean,
         val avatarPath: String,
         val hasPhoneHash: Boolean,
+        val localPhoneDigits: String,
     ) : SettingsAction
     data class SetStats(
         val friendsCount: Int,

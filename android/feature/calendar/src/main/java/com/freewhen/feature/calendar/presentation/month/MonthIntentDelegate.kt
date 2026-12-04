@@ -1,9 +1,8 @@
 package com.freewhen.feature.calendar.presentation.month
 
 import android.content.Context
+import com.freewhen.core.common.ErrorMessageResolver
 import com.freewhen.core.either.BaseError
-import com.freewhen.core.either.MessageError
-import com.freewhen.core.either.ThrowableError
 import com.freewhen.core.either.collectEither
 import com.freewhen.domain.calendar.model.FriendGrant
 import com.freewhen.domain.calendar.usecase.ObserveMonthMarkersParams
@@ -25,6 +24,8 @@ class MonthIntentDelegate @Inject constructor(
     private val mapper: CalendarUiMappers,
     @ApplicationContext private val context: Context,
 ) : IntentDelegate<MonthAction, MonthEffect>() {
+    private val errorMessages = ErrorMessageResolver(context)
+
 
     private var friendId: String? = null
     private var friendName: String? = null
@@ -159,12 +160,7 @@ class MonthIntentDelegate @Inject constructor(
         )
 
     private fun mapError(error: BaseError): String =
-        when (error) {
-            is MessageError -> error.message
-            is ThrowableError -> error.throwable.message
-                ?: context.getString(R.string.calendar_load_error)
-            else -> context.getString(R.string.calendar_load_error)
-        }
+        errorMessages.resolve(error, R.string.calendar_load_error)
 
     private companion object {
         const val REQUEST_OBSERVE = "month_observe"

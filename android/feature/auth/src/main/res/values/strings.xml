@@ -14,7 +14,6 @@
     <string name="auth_switch_to_register">Нет аккаунта? Зарегистрироваться</string>
     <string name="auth_switch_to_login">Уже есть аккаунт? Войти</string>
     <string name="auth_load_error">Не удалось выполнить вход</string>
-    <string name="auth_google_activity_error">Нет Activity для Google Sign-In</string>
     <string name="auth_error_dismiss">Понятно</string>
     <string name="auth_dev_test">Тестовый аккаунт (dev)</string>
 </resources>

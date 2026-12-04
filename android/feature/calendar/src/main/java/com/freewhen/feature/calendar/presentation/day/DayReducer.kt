@@ -37,6 +37,7 @@ class DayReducer @Inject constructor() : Reducer<DayAction, DayState> {
                 status = StatusState.Error(action.message),
                 isRefreshing = false,
                 errorMessage = action.message,
+                errorEpoch = if (action.message.isBlank()) state.errorEpoch else state.errorEpoch + 1,
             )
             DayAction.ShowSheet -> state.copy(showCreateSheet = true)
             DayAction.HideSheet -> state.copy(showCreateSheet = false)
