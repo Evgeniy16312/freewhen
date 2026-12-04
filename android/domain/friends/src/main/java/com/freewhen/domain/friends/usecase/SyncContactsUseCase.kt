@@ -28,6 +28,10 @@ class SyncContactsUseCaseImpl @Inject constructor(
             return@flow
         }
         val contacts = deviceContactsRepository.readContacts()
-        repository.syncFromDeviceContacts(contacts).collect { emit(it) }
+        val ownLineNumbers = deviceContactsRepository.readOwnLineNumbers()
+        repository.syncFromDeviceContacts(
+            contacts = contacts,
+            ownLineNumbers = ownLineNumbers,
+        ).collect { emit(it) }
     }
 }

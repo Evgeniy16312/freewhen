@@ -69,6 +69,7 @@ description: >-
 - [x] Proposals confirm/decline + list
 - [x] Meeting join + participants
 - [x] Notifications list + mark read
+- [x] FCM push: `PUT /v1/me/device-token` + send on comment/proposal (нужен Firebase project + service account на VPS)
 
 ## Android MP
 
@@ -89,6 +90,9 @@ description: >-
 - [x] Live sync календаря: TTL 20s + force для чужого; pull-to-refresh month/day/friends; refresh on resume
 - [x] Style B UI: DS-примитивы + все основные экраны (month/day/friends/feed/thread/profile/auth)
 - [x] Ошибки через animated snackbar (3с, slide/fade), не inline Text
+- [x] Удалённый/протухший аккаунт: boot `GET /v1/me` + 401 → wipe → экран входа (без краша)
+- [x] Friends: «пригласить» → share ссылки на TG-канал MyTime Builds (последняя APK)
+- [x] FCM client: token → API, MessagingService, POST_NOTIFICATIONS (нужен `google-services.json`)
 - [ ] Refresh-token interceptor (авто-обновление 401)
 
 ## Product / release leftovers
@@ -141,5 +145,13 @@ description: >-
 | 2026-12-04 | i18n ошибок: ErrorCodes + strings в core:common (RU), ErrorMessageResolver во всех UI mappers. |
 | 2026-12-04 | Admin: удаление аккаунтов (list/detail + DELETE API). Ошибки → FreeWhenErrorSnackbar 3с. |
 | 2026-12-04 | Admin UX: avatar/id/email/phone_e164, поиск, фильтры (phone/auth), сортировка; PATCH phone_e164. |
+| 2026-12-04 | 401/удалённый аккаунт: validate boot session + UnauthorizedInterceptor → auth, без краша. |
+| 2026-12-04 | Fix PATCH /v1/me: `.lowercase()` → `.lower()` (500 при сохранении телефона). |
+| 2026-12-04 | Friends sync: читать MSISDN с SIM → phone_hash identity + READ_PHONE_NUMBERS. |
+| 2026-12-04 | Friends invite: share текста + ссылки `t.me/+cFLOVrc_A6w2MmRi` (канал сборок). |
+| 2026-12-04 | Профиль: можно сменить телефон (поле больше не скрывается после первой привязки); SIM не перетирает ручной номер. |
+| 2026-12-04 | `/v1/me` отдаёт `phone_e164` владельцу → профиль показывает активный номер, а не только локальный кэш. |
+| 2026-12-04 | FCM push на комментарий/proposal: device_tokens + PUT /v1/me/device-token + Android MessagingService. |
+| 2026-12-04 | Firebase project phoneauthentication-9290b: 4 Android apps + google-services.json + SA на VPS, fcm_enabled=true. |
 
 Updated: 2026-12-04

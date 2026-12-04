@@ -1,6 +1,7 @@
 package com.freewhen.data.di
 
 import com.freewhen.data.remote.AuthInterceptor
+import com.freewhen.data.remote.UnauthorizedInterceptor
 import com.freewhen.data.remote.api.AuthApi
 import com.freewhen.data.remote.api.CalendarApi
 import com.freewhen.data.remote.api.ContactsApi
@@ -29,6 +30,7 @@ object NetworkDataModule {
     @Singleton
     fun provideOkHttpClient(
         authInterceptor: AuthInterceptor,
+        unauthorizedInterceptor: UnauthorizedInterceptor,
     ): OkHttpClient {
         val logging = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BASIC
@@ -37,6 +39,7 @@ object NetworkDataModule {
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(authInterceptor)
+            .addInterceptor(unauthorizedInterceptor)
             .addInterceptor(logging)
             .build()
     }

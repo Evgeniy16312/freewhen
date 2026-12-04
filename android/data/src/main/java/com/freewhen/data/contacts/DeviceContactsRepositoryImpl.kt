@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.ContactsContract
 import android.telephony.SubscriptionManager
+import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
 import com.freewhen.domain.friends.hash.ContactHasher
 import com.freewhen.domain.friends.model.ContactSource
@@ -27,6 +28,18 @@ class DeviceContactsRepositoryImpl @Inject constructor(
             Manifest.permission.READ_CONTACTS,
         ) == PackageManager.PERMISSION_GRANTED
 
+    override fun hasPhoneNumberPermission(): Boolean {
+        val numbers = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.READ_PHONE_NUMBERS,
+        ) == PackageManager.PERMISSION_GRANTED
+        val state = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.READ_PHONE_STATE,
+        ) == PackageManager.PERMISSION_GRANTED
+        return numbers || state
+    }
+
     override fun readContacts(): List<DeviceContact> {
         if (!hasReadPermission()) return emptyList()
 
@@ -41,6 +54,35 @@ class DeviceContactsRepositoryImpl @Inject constructor(
 
         return byKey.values
             .sortedBy { it.displayName.lowercase() }
+    }
+
+    override fun readOwnLineNumbers(): List<String> {
+        if (!hasPhoneNumberPermission()) return emptyList()
+        val found = linkedSetOf<String>()
+
+        val subscriptionManager = context.getSystemService(SubscriptionManager::class.java)
+        val telephonyManager = context.getSystemService(TelephonyManager::class.java)
+
+        runCatching {
+            val infos = subscriptionManager?.activeSubscriptionInfoList.orEmpty()
+            for (info in infos) {
+                info.number?.trim()?.takeIf { it.isNotBlank() }?.let(found::add)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    runCatching {
+                        subscriptionManager?.getPhoneNumber(info.subscriptionId)
+                    }.getOrNull()?.trim()?.takeIf { it.isNotBlank() }?.let(found::add)
+                }
+                runCatching {
+                    telephonyManager?.createForSubscriptionId(info.subscriptionId)?.line1Number
+                }.getOrNull()?.trim()?.takeIf { it.isNotBlank() }?.let(found::add)
+            }
+        }
+
+        runCatching {
+            telephonyManager?.line1Number?.trim()?.takeIf { it.isNotBlank() }
+        }.getOrNull()?.let(found::add)
+
+        return found.filter { ContactHasher.normalizePhone(it).length >= 10 }
     }
 
     private fun loadEmailsByContactId(): Map<String, String> {

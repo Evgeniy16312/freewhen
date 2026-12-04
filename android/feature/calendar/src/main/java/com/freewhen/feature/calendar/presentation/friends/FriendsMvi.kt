@@ -57,6 +57,7 @@ sealed interface FriendsIntent : MviIntent {
     data object OnConfirmContactsRationale : FriendsIntent
     data object OnDismissContactsRationale : FriendsIntent
     data class OnFriendClick(val friend: FriendUiModel) : FriendsIntent
+    data class OnInviteClick(val friend: FriendUiModel) : FriendsIntent
     data class OnQueryChanged(val query: String) : FriendsIntent
 }
 
@@ -79,4 +80,9 @@ sealed interface FriendsEffect : MviEffect {
     ) : FriendsEffect
 
     data object RequestContactsPermission : FriendsEffect
+
+    data class ShareInvite(
+        val text: String,
+        val chooserTitle: String,
+    ) : FriendsEffect
 }

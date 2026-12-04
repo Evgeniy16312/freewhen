@@ -34,7 +34,7 @@ class SettingsReducer @Inject constructor() : Reducer<SettingsAction, SettingsSt
             SettingsAction.ShowEditProfile -> state.copy(
                 showEditProfile = true,
                 editNameDraft = state.displayName,
-                editPhoneDraft = "",
+                editPhoneDraft = state.localPhoneDigits,
                 errorMessage = "",
             )
             SettingsAction.HideEditProfile -> state.copy(

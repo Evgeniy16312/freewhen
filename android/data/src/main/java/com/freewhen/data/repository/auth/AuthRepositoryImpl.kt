@@ -9,6 +9,8 @@ import com.freewhen.core.network.safeApiCall
 import com.freewhen.data.local.AuthSessionStore
 import com.freewhen.data.local.AvatarFileStore
 import com.freewhen.data.local.LocalDataWiper
+import com.freewhen.data.notify.PushTokenRegistrar
+import com.freewhen.data.remote.SessionInvalidator
 import com.freewhen.data.remote.api.AuthApi
 import com.freewhen.data.remote.api.AuthResponseDto
 import com.freewhen.data.remote.api.DevAuthRequestDto
@@ -23,6 +25,7 @@ import com.freewhen.domain.auth.model.RuPhoneNumber
 import com.freewhen.domain.auth.repository.AuthRepository
 import com.freewhen.domain.friends.hash.ContactHasher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
@@ -36,10 +39,50 @@ class AuthRepositoryImpl @Inject constructor(
     private val sessionStore: AuthSessionStore,
     private val avatarFileStore: AvatarFileStore,
     private val localDataWiper: LocalDataWiper,
+    private val sessionInvalidator: SessionInvalidator,
+    private val pushTokenRegistrar: PushTokenRegistrar,
 ) : AuthRepository {
 
     override fun getSession(): FlowBaseErrorWrapper<AuthSession?> =
         sessionStore.sessionFlow.map { Either.Right(it) }
+
+    override suspend fun resolveBootSession(): AuthSession? {
+        val local = sessionStore.getSession() ?: return null
+        if (local.accessToken.isBlank()) {
+            sessionInvalidator.invalidateNow()
+            return null
+        }
+        return when (val me = safeApiCall { authApi.me() }) {
+            is Either.Right -> {
+                // Keep avatar; refresh name/email/phone (+ digits from phone_e164).
+                val serverDigits = RuPhoneNumber.nationalDigits(me.value.phoneE164.orEmpty())
+                val refreshed = local.copy(
+                    email = me.value.email.ifBlank { local.email },
+                    displayName = me.value.displayName.ifBlank { local.displayName },
+                    isGuest = me.value.isGuest,
+                    userId = me.value.id.ifBlank { local.userId },
+                    hasPhoneHash = !me.value.phoneHash.isNullOrBlank() || local.hasPhoneHash,
+                    localPhoneDigits = when {
+                        serverDigits.length == 10 -> serverDigits
+                        else -> local.localPhoneDigits
+                    },
+                )
+                sessionStore.save(refreshed)
+                refreshed
+            }
+            is Either.Left -> {
+                if (isUnauthorized(me.value)) {
+                    sessionInvalidator.invalidateNow()
+                    null
+                } else {
+                    // Offline / 5xx — keep cached session, open main.
+                    local
+                }
+            }
+        }
+    }
+
+    override fun observeForcedLogout(): Flow<Unit> = sessionInvalidator.forcedLogout
 
     override fun signInWithGoogle(
         idToken: String,
@@ -230,12 +273,18 @@ class AuthRepositoryImpl @Inject constructor(
             is Either.Left -> emit(Either.Left(mapNetworkError(result.value, ErrorCodes.DISPLAY_NAME_SAVE_FAILED)))
             is Either.Right -> {
                 val user = result.value
+                val serverDigits = RuPhoneNumber.nationalDigits(user.phoneE164.orEmpty())
                 val updated = current.copy(
                     userId = user.id,
                     email = user.email,
                     displayName = user.displayName,
                     isGuest = user.isGuest,
                     hasPhoneHash = !user.phoneHash.isNullOrBlank() || current.hasPhoneHash,
+                    localPhoneDigits = if (serverDigits.length == 10) {
+                        serverDigits
+                    } else {
+                        current.localPhoneDigits
+                    },
                 )
                 sessionStore.save(updated)
                 emit(Either.Right(updated))
@@ -291,6 +340,7 @@ class AuthRepositoryImpl @Inject constructor(
             session
         }
         sessionStore.save(merged)
+        pushTokenRegistrar.syncInBackground()
     }
 
     private suspend fun attachPhoneHash(
@@ -337,13 +387,16 @@ class AuthRepositoryImpl @Inject constructor(
                 ),
             )
             is Either.Right -> {
+                val serverDigits = RuPhoneNumber.nationalDigits(
+                    patch.value.phoneE164.orEmpty(),
+                ).takeIf { it.length == 10 }
                 val updated = session.copy(
                     userId = patch.value.id,
                     email = patch.value.email,
                     displayName = patch.value.displayName,
                     isGuest = patch.value.isGuest,
                     hasPhoneHash = !patch.value.phoneHash.isNullOrBlank() || session.hasPhoneHash,
-                    localPhoneDigits = localDigits,
+                    localPhoneDigits = serverDigits ?: localDigits,
                 )
                 sessionStore.save(updated)
                 Either.Right(updated)
@@ -354,8 +407,9 @@ class AuthRepositoryImpl @Inject constructor(
     private fun AuthResponseDto.toSession(
         isGuest: Boolean,
         keepAvatar: String?,
-    ): AuthSession =
-        AuthSession(
+    ): AuthSession {
+        val serverDigits = RuPhoneNumber.nationalDigits(user.phoneE164.orEmpty())
+        return AuthSession(
             accessToken = accessToken,
             refreshToken = refreshToken,
             email = user.email,
@@ -364,7 +418,14 @@ class AuthRepositoryImpl @Inject constructor(
             userId = user.id,
             avatarPath = keepAvatar.orEmpty(),
             hasPhoneHash = !user.phoneHash.isNullOrBlank(),
+            localPhoneDigits = if (serverDigits.length == 10) serverDigits else "",
         )
+    }
+
+    private fun isUnauthorized(error: com.freewhen.core.either.BaseError): Boolean {
+        val http = (error as? ThrowableError)?.throwable as? HttpException
+        return http?.code() == 401
+    }
 
     private fun mapNetworkError(
         error: com.freewhen.core.either.BaseError,

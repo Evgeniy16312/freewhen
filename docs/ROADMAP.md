@@ -30,7 +30,8 @@
 ## Фаза 3 — Договорённости
 
 - [x] Комментарии к слотам (предложение на FREE)
-- [x] Push stub (локальные уведомления + вкладка, без FCM-сервера)
+- [x] Push stub (локальные уведомления + вкладка)
+- [x] FCM push (device token API + send on comment; Firebase credentials отдельно)
 - [x] Статусы proposed → confirmed / declined
 - [x] Join к confirmed-слоту (MEETING occupancy)
 

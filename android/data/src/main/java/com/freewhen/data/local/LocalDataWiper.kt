@@ -13,7 +13,7 @@ class LocalDataWiper @Inject constructor(
 ) {
     suspend fun wipeAll() = withContext(Dispatchers.IO) {
         // Сначала сессия — даже если Room упадёт, повторный вход не подхватит старый токен.
-        authSessionStore.clear()
+        runCatching { authSessionStore.clear() }
         wipeCachedUserDataUnlocked()
     }
 
@@ -23,7 +23,7 @@ class LocalDataWiper @Inject constructor(
     }
 
     private fun wipeCachedUserDataUnlocked() {
-        database.clearAllTables()
-        avatarFileStore.deleteAll()
+        runCatching { database.clearAllTables() }
+        runCatching { avatarFileStore.deleteAll() }
     }
 }

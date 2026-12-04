@@ -2,9 +2,19 @@ package com.freewhen.domain.auth.repository
 
 import com.freewhen.core.either.FlowBaseErrorWrapper
 import com.freewhen.domain.auth.model.AuthSession
+import kotlinx.coroutines.flow.Flow
 
 interface AuthRepository {
     fun getSession(): FlowBaseErrorWrapper<AuthSession?>
+
+    /**
+     * Boot gate: local session + `GET /v1/me`.
+     * If the account was deleted / token invalid — wipe and return null (open auth).
+     */
+    suspend fun resolveBootSession(): AuthSession?
+
+    /** Emitted after forced local logout (e.g. 401 on deleted account). */
+    fun observeForcedLogout(): Flow<Unit>
 
     fun signInWithGoogle(
         idToken: String,

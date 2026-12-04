@@ -54,10 +54,13 @@ class FriendsIntentDelegate @Inject constructor(
     }
 
     fun onSyncClick() {
-        if (deviceContactsRepository.hasReadPermission()) {
-            syncDeviceContacts(minVisibleMs = MIN_SYNC_SHIMMER_MS)
-        } else {
-            onAction(FriendsAction.SetContactsRationale(visible = true))
+        when {
+            !deviceContactsRepository.hasReadPermission() ->
+                onAction(FriendsAction.SetContactsRationale(visible = true))
+            !deviceContactsRepository.hasPhoneNumberPermission() ->
+                // Contacts ok, but need SIM line number for mutual match by GSM.
+                onEffect(FriendsEffect.RequestContactsPermission)
+            else -> syncDeviceContacts(minVisibleMs = MIN_SYNC_SHIMMER_MS)
         }
     }
 
@@ -85,7 +88,7 @@ class FriendsIntentDelegate @Inject constructor(
 
     fun openFriend(friend: FriendUiModel) {
         if (friend.grant == FriendGrant.NONE) {
-            onAction(FriendsAction.SetError(context.getString(R.string.friends_not_on_app)))
+            inviteFriend(friend)
             return
         }
         onEffect(
@@ -93,6 +96,26 @@ class FriendsIntentDelegate @Inject constructor(
                 friendId = friend.id,
                 friendName = friend.name,
                 grant = friend.grant,
+            ),
+        )
+    }
+
+    fun inviteFriend(friend: FriendUiModel) {
+        val name = friend.name.trim()
+        val nameSuffix = if (name.isBlank()) {
+            ""
+        } else {
+            context.getString(R.string.friends_invite_name_suffix, name)
+        }
+        val text = context.getString(
+            R.string.friends_invite_message,
+            nameSuffix,
+            context.getString(R.string.friends_invite_channel_url),
+        )
+        onEffect(
+            FriendsEffect.ShareInvite(
+                text = text,
+                chooserTitle = context.getString(R.string.friends_invite_share_title),
             ),
         )
     }

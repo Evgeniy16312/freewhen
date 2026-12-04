@@ -29,6 +29,7 @@ def to_user_out(user: User) -> UserOut:
         avatar_url=user.avatar_url,
         is_guest=user.is_guest,
         phone_hash=user.phone_hash,
+        phone_e164=user.phone_e164,
         default_visibility=user.default_visibility,
     )
 

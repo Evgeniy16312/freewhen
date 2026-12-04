@@ -30,6 +30,8 @@ class FriendsViewModel @Inject constructor(
                 delegate.dismissContactsRationale()
             is FriendsIntent.OnFriendClick ->
                 delegate.openFriend(intent.friend)
+            is FriendsIntent.OnInviteClick ->
+                delegate.inviteFriend(intent.friend)
             is FriendsIntent.OnQueryChanged ->
                 delegate.setQuery(intent.query)
         }

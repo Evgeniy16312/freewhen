@@ -35,9 +35,9 @@ data class SettingsState(
             ?: email.trim().firstOrNull()?.uppercaseChar()?.toString()
             ?: "?"
 
-    /** Редактируем телефон только пока локально пусто (добавление, не правка). */
+    /** CTA «добавить телефон», если нет цифр и нет флага phone_hash. */
     val canAddPhone: Boolean
-        get() = localPhoneDigits.length != 10
+        get() = localPhoneDigits.length != 10 && !hasPhoneHash
 }
 
 @Stable

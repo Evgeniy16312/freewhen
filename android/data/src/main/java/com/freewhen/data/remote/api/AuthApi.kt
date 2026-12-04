@@ -9,6 +9,8 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Query
 
 interface AuthApi {
 
@@ -53,6 +55,16 @@ interface AuthApi {
 
     @DELETE("v1/me")
     suspend fun deleteMe(): Response<Unit>
+
+    @PUT("v1/me/device-token")
+    suspend fun upsertDeviceToken(
+        @Body body: UpsertDeviceTokenRequestDto,
+    ): DeviceTokenResponseDto
+
+    @DELETE("v1/me/device-token")
+    suspend fun deleteDeviceToken(
+        @Query("token") token: String,
+    ): DeviceTokenResponseDto
 }
 
 @JsonClass(generateAdapter = true)
@@ -96,7 +108,7 @@ data class PatchMeRequestDto(
     @Json(name = "display_name") val displayName: String? = null,
     @Json(name = "avatar_url") val avatarUrl: String? = null,
     @Json(name = "phone_hash") val phoneHash: String? = null,
-    /** Plain E.164 for admin panel; not returned in UserDto. */
+    /** Plain E.164; also returned on UserDto for the account owner. */
     @Json(name = "phone_e164") val phoneE164: String? = null,
 )
 
@@ -115,5 +127,17 @@ data class UserDto(
     @Json(name = "avatar_url") val avatarUrl: String = "",
     @Json(name = "is_guest") val isGuest: Boolean = false,
     @Json(name = "phone_hash") val phoneHash: String? = null,
+    @Json(name = "phone_e164") val phoneE164: String? = null,
     @Json(name = "default_visibility") val defaultVisibility: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class UpsertDeviceTokenRequestDto(
+    @Json(name = "token") val token: String,
+    @Json(name = "platform") val platform: String = "android",
+)
+
+@JsonClass(generateAdapter = true)
+data class DeviceTokenResponseDto(
+    @Json(name = "ok") val ok: Boolean = true,
 )

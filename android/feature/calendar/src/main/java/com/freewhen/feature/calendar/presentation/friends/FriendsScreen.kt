@@ -2,10 +2,13 @@ package com.freewhen.feature.calendar.presentation.friends
 
 import android.Manifest
 import android.app.Activity
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -27,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.core.app.ActivityCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.freewhen.core.navigationapi.LocalNavigator
@@ -53,9 +57,10 @@ fun FriendsScreen(
     val activity = context as? Activity
 
     val permissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) {
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) { result ->
+        val contactsGranted = result[Manifest.permission.READ_CONTACTS] == true
+        if (contactsGranted) {
             viewModel.onIntent(FriendsIntent.OnContactsPermissionGranted)
         } else {
             val permanentlyDenied = activity?.let {
@@ -81,13 +86,29 @@ fun FriendsScreen(
                     ),
                 )
             FriendsEffect.RequestContactsPermission ->
-                permissionLauncher.launch(Manifest.permission.READ_CONTACTS)
+                permissionLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.READ_CONTACTS,
+                        Manifest.permission.READ_PHONE_NUMBERS,
+                        Manifest.permission.READ_PHONE_STATE,
+                    ),
+                )
+            is FriendsEffect.ShareInvite -> {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, effect.text)
+                }
+                context.startActivity(
+                    Intent.createChooser(send, effect.chooserTitle),
+                )
+            }
         }
     }
 
     val handlers = remember(viewModel) {
         FriendsHandlers(
             onFriend = { viewModel.onIntent(FriendsIntent.OnFriendClick(it)) },
+            onInvite = { viewModel.onIntent(FriendsIntent.OnInviteClick(it)) },
             onQuery = { viewModel.onIntent(FriendsIntent.OnQueryChanged(it)) },
             onRefresh = { viewModel.onIntent(FriendsIntent.OnSyncClick) },
             onConfirmRationale = {
@@ -141,6 +162,7 @@ fun FriendsScreen(
                         state = state,
                         listState = listState,
                         onFriend = handlers.onFriend,
+                        onInvite = handlers.onInvite,
                     )
                 }
             }
@@ -189,6 +211,7 @@ private fun FriendsListContent(
     state: FriendsState,
     listState: LazyListState,
     onFriend: (FriendUiModel) -> Unit,
+    onInvite: (FriendUiModel) -> Unit,
 ) {
     val myTime = state.myTimeFriends
     val contacts = state.phoneContacts
@@ -259,13 +282,18 @@ private fun FriendsListContent(
                             },
                             initials = friend.name.take(1),
                             mutedAvatar = true,
-                            onClick = { onFriend(friend) },
+                            onClick = { onInvite(friend) },
                             trailing = {
                                 Text(
                                     text = stringResource(R.string.friends_invite),
                                     style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                    color = FreeWhenColors.Ink.copy(alpha = 0.4f),
+                                    fontWeight = FontWeight.Bold,
+                                    color = FreeWhenColors.Olive,
+                                    modifier = Modifier.clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        onClick = { onInvite(friend) },
+                                    ),
                                 )
                             },
                         )
@@ -293,6 +321,7 @@ private fun grantChipLabel(grant: FriendGrant): String =
 
 private data class FriendsHandlers(
     val onFriend: (FriendUiModel) -> Unit,
+    val onInvite: (FriendUiModel) -> Unit,
     val onQuery: (String) -> Unit,
     val onRefresh: () -> Unit,
     val onConfirmRationale: () -> Unit,

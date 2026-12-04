@@ -12,6 +12,8 @@ class UserOut(BaseModel):
     avatar_url: str = ""
     is_guest: bool = False
     phone_hash: str | None = None
+    # Own number for profile UI (caller is the account owner via /me / auth).
+    phone_e164: str | None = None
     default_visibility: str = "free_busy"
 
 
@@ -56,8 +58,17 @@ class PatchMeRequest(BaseModel):
     display_name: str | None = Field(default=None, min_length=1, max_length=80)
     avatar_url: str | None = Field(default=None, max_length=2048)
     phone_hash: str | None = Field(default=None, min_length=16, max_length=128)
-    # Admin-only storage; never returned in UserOut.
+    # Stored for admin + returned to owner in UserOut for profile display.
     phone_e164: str | None = Field(default=None, max_length=20)
+
+
+class UpsertDeviceTokenRequest(BaseModel):
+    token: str = Field(min_length=20, max_length=4096)
+    platform: str = Field(default="android", max_length=32)
+
+
+class DeviceTokenResponse(BaseModel):
+    ok: bool = True
 
 
 class HealthResponse(BaseModel):

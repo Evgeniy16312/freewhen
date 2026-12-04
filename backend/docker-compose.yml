@@ -42,6 +42,11 @@ services:
       ADMIN_TOKEN: ${ADMIN_TOKEN}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       ALLOW_DEV_AUTH: ${ALLOW_DEV_AUTH:-false}
+      FCM_PROJECT_ID: ${FCM_PROJECT_ID:-}
+      FCM_SERVICE_ACCOUNT_FILE: ${FCM_SERVICE_ACCOUNT_FILE:-/run/secrets/fcm-service-account.json}
+      FCM_SERVICE_ACCOUNT_JSON: ${FCM_SERVICE_ACCOUNT_JSON:-}
+    volumes:
+      - ./secrets:/run/secrets:ro
     ports:
       - "80:8000"
     mem_limit: 256m

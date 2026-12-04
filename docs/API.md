@@ -82,12 +82,14 @@ Bearer + опционально `{ "refresh_token": "..." }` → `204`.
 ## 2. Profile
 
 ### `GET /v1/me` → user
+В ответе владельцу: `phone_hash` + `phone_e164` (для отображения в профиле). Чужим аккаунтам e164 не отдаём через friends.
 
 ### `PATCH /v1/me`
 ```json
-{ "display_name": "Женя", "avatar_url": "https://...", "phone_hash": "sha256hex..." }
+{ "display_name": "Женя", "avatar_url": "https://...", "phone_hash": "sha256hex...", "phone_e164": "+79001234567" }
 ```
 `phone_hash` — SHA-256 (`pepper:normalizedPhone`), нужен для `contacts/sync` / mutual friends.  
+`phone_e164` — канон для админки и UI профиля владельца.  
 `email_hash` — SHA-256 (`pepper:normalizedEmail`) от email аккаунта; выставляется при логине, для матча по книге email-контактов.
 
 ### `DELETE /v1/me` → полное удаление аккаунта и данных → `204`
@@ -300,6 +302,22 @@ Bearer + опционально `{ "refresh_token": "..." }` → `204`.
 ```
 Пустой `ids` = прочитать все → `{ "updated": 3 }`.
 
+### Push (FCM)
+
+Клиент после логина регистрирует токен:
+
+### `PUT /v1/me/device-token`
+```json
+{ "token": "<fcm_token>", "platform": "android" }
+```
+→ `{ "ok": true }` (upsert по token).
+
+### `DELETE /v1/me/device-token?token=<fcm_token>`
+→ `{ "ok": true }`
+
+Сервер шлёт FCM HTTP v1 при `comment_created` / `proposal_created` (и остальных social-типах) владельцу слота.  
+Нужны env: `FCM_PROJECT_ID` + service account (`FCM_SERVICE_ACCOUNT_FILE` или `FCM_SERVICE_ACCOUNT_JSON`). Без них — только in-app список.
+
 ---
 
 ## 8. Admin (служебное)
@@ -314,7 +332,7 @@ JSON:
 
 HTML `/admin`: аватар, id, email, телефон, тип входа, поиск и фильтры.
 
-`PATCH /v1/me` принимает опциональный `phone_e164` (только для админки; в `UserOut` не отдаётся).
+`PATCH /v1/me` принимает опциональный `phone_e164`; в `UserOut` владельцу он тоже отдаётся (профиль).
 
 Auth: заголовок `X-Admin-Token: …` или cookie после формы логина.
 

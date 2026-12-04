@@ -291,33 +291,39 @@ fun ProfileScreen(
                         label = stringResource(R.string.profile_edit_name_label),
                         enabled = !saving,
                     )
-                    if (state.canAddPhone) {
-                        val phoneDigitColor = FreeWhenColors.Ink
-                        val phonePlaceholderColor = FreeWhenColors.Ink.copy(alpha = 0.32f)
-                        val phoneMask = remember(phoneDigitColor, phonePlaceholderColor) {
-                            RuPhoneVisualTransformation(
-                                digitColor = phoneDigitColor,
-                                placeholderColor = phonePlaceholderColor,
-                            )
-                        }
-                        FreeWhenOutlinedField(
-                            value = state.editPhoneDraft,
-                            onValueChange = handlers.onEditPhone,
-                            label = stringResource(R.string.profile_edit_phone_label),
-                            enabled = !saving,
-                            prefix = {
-                                Text(
-                                    text = "+7 ",
-                                    color = FreeWhenColors.Ink.copy(alpha = 0.45f),
-                                )
-                            },
-                            supportingText = {
-                                Text(stringResource(R.string.profile_edit_phone_hint))
-                            },
-                            visualTransformation = phoneMask,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    val phoneDigitColor = FreeWhenColors.Ink
+                    val phonePlaceholderColor = FreeWhenColors.Ink.copy(alpha = 0.32f)
+                    val phoneMask = remember(phoneDigitColor, phonePlaceholderColor) {
+                        RuPhoneVisualTransformation(
+                            digitColor = phoneDigitColor,
+                            placeholderColor = phonePlaceholderColor,
                         )
                     }
+                    FreeWhenOutlinedField(
+                        value = state.editPhoneDraft,
+                        onValueChange = handlers.onEditPhone,
+                        label = stringResource(R.string.profile_edit_phone_label),
+                        enabled = !saving,
+                        prefix = {
+                            Text(
+                                text = "+7 ",
+                                color = FreeWhenColors.Ink.copy(alpha = 0.45f),
+                            )
+                        },
+                        supportingText = {
+                            Text(
+                                stringResource(
+                                    if (state.localPhoneDigits.length == 10) {
+                                        R.string.profile_edit_phone_hint_change
+                                    } else {
+                                        R.string.profile_edit_phone_hint
+                                    },
+                                ),
+                            )
+                        },
+                        visualTransformation = phoneMask,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
                     FreeWhenErrorSnackbar(
                         message = state.errorMessage,
                         epoch = state.errorEpoch,

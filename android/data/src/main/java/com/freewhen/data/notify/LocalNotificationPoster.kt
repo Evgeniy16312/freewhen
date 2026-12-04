@@ -11,13 +11,19 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Локальный stub push до FCM/бэкенда.
+ * Shows a system notification (foreground FCM + local fallback).
+ * Channel id must match backend FCM `android.notification.channel_id`.
  */
 @Singleton
 class LocalNotificationPoster @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     init {
+        ensureChannel()
+    }
+
+    /** Idempotent; call from Application so the channel exists before FCM. */
+    fun warmUp() {
         ensureChannel()
     }
 

@@ -15,9 +15,11 @@ import androidx.navigation.compose.rememberNavController
 import com.freewhen.core.navigationapi.LocalNavigator
 import com.freewhen.feature.auth.navigation.buildAuthGraph
 import com.freewhen.feature.calendar.navigation.buildCalendarGraph
+import com.freewhen.navigation.AuthRoutes
 import com.freewhen.navigation.MainRoutes
 import com.freewhen.ui.designsystem.AtmosphereBackground
 import com.freewhen.ui.designsystem.BootScreenShimmer
+import com.freewhen.ui.mvi.ObserveAsEvents
 
 @Composable
 fun FreeWhenRoot(
@@ -33,6 +35,16 @@ fun FreeWhenRoot(
         } else {
             val navController = rememberNavController()
             val navigator = remember(navController) { ComposeNavigator(navController) }
+
+            ObserveAsEvents(viewModel.forceAuth) {
+                // Full reset: deleted account / expired token while already inside the app.
+                navController.navigate(AuthRoutes.Root.route) {
+                    popUpTo(navController.graph.id) {
+                        inclusive = true
+                    }
+                    launchSingleTop = true
+                }
+            }
 
             CompositionLocalProvider(LocalNavigator provides navigator) {
                 NavHost(

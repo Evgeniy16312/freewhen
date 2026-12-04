@@ -24,6 +24,10 @@ keystore.properties
 android/keystore.properties
 github-recovery-codes*.txt
 **/credentials*.json
+**/google-services.json
+**/fcm-service-account.json
+backend/secrets/*.json
+!backend/secrets/*.json.example
 
 # OS / IDE
 .DS_Store

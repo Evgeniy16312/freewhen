@@ -7,7 +7,10 @@ import com.freewhen.domain.friends.model.Friend
 interface FriendsRepository {
     fun observeFriends(): FlowBaseErrorWrapper<List<Friend>>
 
-    fun syncFromDeviceContacts(contacts: List<DeviceContact>): FlowBaseErrorWrapper<List<Friend>>
+    fun syncFromDeviceContacts(
+        contacts: List<DeviceContact>,
+        ownLineNumbers: List<String> = emptyList(),
+    ): FlowBaseErrorWrapper<List<Friend>>
 
     fun getFriend(friendId: String): FlowBaseErrorWrapper<Friend?>
 }

@@ -8,6 +8,10 @@ import com.freewhen.domain.auth.usecase.GetSessionUseCase
 import com.freewhen.domain.auth.usecase.GetSessionUseCaseImpl
 import com.freewhen.domain.auth.usecase.LogoutUseCase
 import com.freewhen.domain.auth.usecase.LogoutUseCaseImpl
+import com.freewhen.domain.auth.usecase.ObserveForcedLogoutUseCase
+import com.freewhen.domain.auth.usecase.ObserveForcedLogoutUseCaseImpl
+import com.freewhen.domain.auth.usecase.ResolveBootSessionUseCase
+import com.freewhen.domain.auth.usecase.ResolveBootSessionUseCaseImpl
 import com.freewhen.domain.auth.usecase.SignInWithDevUseCase
 import com.freewhen.domain.auth.usecase.SignInWithDevUseCaseImpl
 import com.freewhen.domain.auth.usecase.SignInWithGoogleUseCase
@@ -61,6 +65,18 @@ abstract class AuthDomainModule {
     abstract fun bindGetSessionUseCase(
         impl: GetSessionUseCaseImpl,
     ): GetSessionUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindResolveBootSessionUseCase(
+        impl: ResolveBootSessionUseCaseImpl,
+    ): ResolveBootSessionUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindObserveForcedLogoutUseCase(
+        impl: ObserveForcedLogoutUseCaseImpl,
+    ): ObserveForcedLogoutUseCase
 
     @Binds
     @Singleton

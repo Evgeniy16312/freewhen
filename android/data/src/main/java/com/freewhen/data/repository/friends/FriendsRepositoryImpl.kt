@@ -7,12 +7,15 @@ import com.freewhen.data.local.entity.FriendEntity
 import com.freewhen.data.remote.api.ContactMatchDto
 import com.freewhen.data.remote.api.ContactsApi
 import com.freewhen.data.remote.api.ContactsSyncRequestDto
+import com.freewhen.domain.auth.model.RuPhoneNumber
+import com.freewhen.domain.auth.repository.AuthRepository
 import com.freewhen.domain.calendar.model.FriendGrant
 import com.freewhen.domain.friends.hash.ContactHasher
 import com.freewhen.domain.friends.model.ContactSource
 import com.freewhen.domain.friends.model.DeviceContact
 import com.freewhen.domain.friends.model.Friend
 import com.freewhen.domain.friends.repository.FriendsRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -22,6 +25,7 @@ import javax.inject.Singleton
 class FriendsRepositoryImpl @Inject constructor(
     private val friendsDao: FriendsDao,
     private val contactsApi: ContactsApi,
+    private val authRepository: AuthRepository,
 ) : FriendsRepository {
 
     override fun observeFriends(): FlowBaseErrorWrapper<List<Friend>> = flow {
@@ -33,7 +37,11 @@ class FriendsRepositoryImpl @Inject constructor(
 
     override fun syncFromDeviceContacts(
         contacts: List<DeviceContact>,
+        ownLineNumbers: List<String>,
     ): FlowBaseErrorWrapper<List<Friend>> = flow {
+        // Identity: real GSM from SIM so the other side can match by their contact book.
+        bindOwnLineNumber(ownLineNumbers)
+
         val uniqueContacts = contacts.distinctBy { contactKey(it) }
         val hashes = uniqueContacts
             .flatMap { contactHashes(it) }
@@ -112,6 +120,20 @@ class FriendsRepositoryImpl @Inject constructor(
         }
         friendsDao.upsertAll(entities)
         friendsDao.deleteByIds(LEGACY_MOCK_IDS)
+    }
+
+    private suspend fun bindOwnLineNumber(ownLineNumbers: List<String>) {
+        // Не перетираем номер из профиля: SIM только если телефон ещё не задан.
+        val session = authRepository.getSession().first().rightOrNull()
+        if (session == null || session.hasPhoneHash || session.localPhoneDigits.length == 10) {
+            return
+        }
+        val e164 = ownLineNumbers
+            .asSequence()
+            .mapNotNull(RuPhoneNumber::toE164OrNull)
+            .firstOrNull()
+            ?: return
+        runCatching { authRepository.updatePhoneNumber(e164).first() }
     }
 
     private suspend fun fetchServerMatches(hashes: List<String>): List<ContactMatchDto> {

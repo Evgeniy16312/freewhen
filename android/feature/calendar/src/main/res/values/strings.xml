@@ -24,11 +24,15 @@
     <string name="friends_section_contacts">Контакты</string>
     <string name="friends_section_contacts_hint">можно пригласить</string>
     <string name="friends_invite">пригласить</string>
+    <string name="friends_invite_share_title">Пригласить в MyTime</string>
+    <string name="friends_invite_message">Привет%1$s! Поставь MyTime — последняя сборка приложения в нашем Telegram-канале:\n%2$s</string>
+    <string name="friends_invite_name_suffix">, %1$s</string>
+    <string name="friends_invite_channel_url" translatable="false">https://t.me/+cFLOVrc_A6w2MmRi</string>
     <string name="friends_empty">Пока пусто. Нажмите синхронизацию в шапке, чтобы подтянуть записную книгу.</string>
     <string name="friends_empty_search">Никого не нашли по запросу</string>
-    <string name="friends_not_on_app">Этот контакт ещё не в MyTime — общий календарь недоступен</string>
+    <string name="friends_not_on_app">Этот контакт ещё не в MyTime — отправьте приглашение со сборкой</string>
     <string name="friends_contacts_permission_title">Доступ к контактам</string>
-    <string name="friends_contacts_permission_body">MyTime читает контакты с телефона, SIM и синхронизированных аккаунтов, чтобы найти друзей. Сырые номера на сервер не отправляются — только хеш.</string>
+    <string name="friends_contacts_permission_body">MyTime читает контакты и номер вашей SIM, чтобы найти друзей по телефонной книге. Сырые номера на сервер не уходят — только хеш.</string>
     <string name="friends_contacts_permission_allow">Разрешить</string>
     <string name="friends_contacts_permission_denied">Нужен доступ к контактам, чтобы найти друзей</string>
     <string name="friends_contacts_permission_permanently_denied">Доступ к контактам отключён. Включите его в настройках приложения</string>
@@ -162,6 +166,7 @@
     <string name="profile_edit_name_label">Имя</string>
     <string name="profile_edit_phone_label">Телефон</string>
     <string name="profile_edit_phone_hint">Для поиска друзей по контактам. 10 цифр после +7.</string>
+    <string name="profile_edit_phone_hint_change">Можно сменить номер. Должен совпадать с тем, что у друзей в контактах.</string>
     <string name="profile_phone_linked">Телефон для друзей указан</string>
     <string name="profile_phone_missing">Телефон не указан — друзья могут вас не найти</string>
     <string name="profile_phone_cta_title">Добавить телефон</string>

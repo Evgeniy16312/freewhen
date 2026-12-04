@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.fcm import notify_user_devices
 from app.models import (
     Comment,
     Event,
@@ -114,8 +115,33 @@ def _event_or_404(db: Session, event_id: UUID) -> Event:
     return event
 
 
-def _notify(db: Session, *, user_id: UUID, type_: str, payload: dict) -> None:
-    db.add(Notification(user_id=user_id, type=type_, payload=payload))
+def _notify(db: Session, *, user_id: UUID, type_: str, payload: dict) -> Notification:
+    row = Notification(user_id=user_id, type=type_, payload=payload)
+    db.add(row)
+    db.flush()
+    return row
+
+
+def _push_after_commit(
+    db: Session,
+    *,
+    user_id: UUID,
+    type_: str,
+    payload: dict,
+    notification_id: UUID | None,
+) -> None:
+    """Best-effort FCM; never fails the HTTP request."""
+    try:
+        notify_user_devices(
+            db,
+            user_id=user_id,
+            type_=type_,
+            payload=payload,
+            notification_id=notification_id,
+        )
+    except Exception:  # noqa: BLE001
+        # Logged inside fcm; keep API response successful.
+        pass
 
 
 def _comment_out(db: Session, comment: Comment, me: User) -> CommentOut:
@@ -245,6 +271,8 @@ def create_comment(
     db.add(comment)
     db.flush()
 
+    push_jobs: list[Notification] = []
+
     if resolved_type == "event" and event is not None:
         if event.occupancy == "free" and event.owner_id != user.id:
             proposal = Proposal(
@@ -256,46 +284,68 @@ def create_comment(
             )
             db.add(proposal)
             db.flush()
-            _notify(
-                db,
-                user_id=event.owner_id,
-                type_="proposal_created",
-                payload={
-                    "proposal_id": str(proposal.id),
-                    "event_id": str(event.id),
-                    "comment_id": str(comment.id),
-                    "author_name": user.display_name or user.email,
-                    "body": text,
-                },
+            push_jobs.append(
+                _notify(
+                    db,
+                    user_id=event.owner_id,
+                    type_="proposal_created",
+                    payload={
+                        "proposal_id": str(proposal.id),
+                        "event_id": str(event.id),
+                        "comment_id": str(comment.id),
+                        "target_type": "event",
+                        "target_key": str(event.id),
+                        "author_name": user.display_name or user.email,
+                        "body": text,
+                    },
+                ),
             )
         elif event.owner_id != user.id:
+            push_jobs.append(
+                _notify(
+                    db,
+                    user_id=event.owner_id,
+                    type_="comment_created",
+                    payload={
+                        "event_id": str(event.id),
+                        "comment_id": str(comment.id),
+                        "target_type": "event",
+                        "target_key": str(event.id),
+                        "author_name": user.display_name or user.email,
+                        "body": text,
+                    },
+                ),
+            )
+    elif resolved_type == "day" and target_owner_id is not None and target_owner_id != user.id:
+        push_jobs.append(
             _notify(
                 db,
-                user_id=event.owner_id,
+                user_id=target_owner_id,
                 type_="comment_created",
                 payload={
-                    "event_id": str(event.id),
+                    "target_type": "day",
+                    "target_key": resolved_key,
                     "comment_id": str(comment.id),
                     "author_name": user.display_name or user.email,
                     "body": text,
                 },
-            )
-    elif resolved_type == "day" and target_owner_id is not None and target_owner_id != user.id:
-        _notify(
-            db,
-            user_id=target_owner_id,
-            type_="comment_created",
-            payload={
-                "target_type": "day",
-                "target_key": resolved_key,
-                "comment_id": str(comment.id),
-                "author_name": user.display_name or user.email,
-                "body": text,
-            },
+            ),
         )
 
+    queued = [
+        (job.user_id, job.type, dict(job.payload or {}), job.id)
+        for job in push_jobs
+    ]
     db.commit()
     db.refresh(comment)
+    for user_id, type_, payload, notification_id in queued:
+        _push_after_commit(
+            db,
+            user_id=user_id,
+            type_=type_,
+            payload=payload,
+            notification_id=notification_id,
+        )
     return _comment_out(db, comment, user)
 
 
@@ -362,18 +412,28 @@ def confirm_proposal(
         if existing is None:
             db.add(MeetingParticipant(event_id=event.id, user_id=uid))
 
-    _notify(
+    job = _notify(
         db,
         user_id=proposal.author_id,
         type_="proposal_confirmed",
         payload={
             "proposal_id": str(proposal.id),
             "event_id": str(event.id),
+            "target_type": "event",
+            "target_key": str(event.id),
             "body": proposal.body,
         },
     )
+    queued = (job.user_id, job.type, dict(job.payload or {}), job.id)
     db.commit()
     db.refresh(proposal)
+    _push_after_commit(
+        db,
+        user_id=queued[0],
+        type_=queued[1],
+        payload=queued[2],
+        notification_id=queued[3],
+    )
     return _proposal_out(db, proposal)
 
 
@@ -393,18 +453,28 @@ def decline_proposal(
         raise HTTPException(status_code=400, detail="Proposal is not open")
 
     proposal.status = "declined"
-    _notify(
+    job = _notify(
         db,
         user_id=proposal.author_id,
         type_="proposal_declined",
         payload={
             "proposal_id": str(proposal.id),
             "event_id": str(event.id),
+            "target_type": "event",
+            "target_key": str(event.id),
             "body": proposal.body,
         },
     )
+    queued = (job.user_id, job.type, dict(job.payload or {}), job.id)
     db.commit()
     db.refresh(proposal)
+    _push_after_commit(
+        db,
+        user_id=queued[0],
+        type_=queued[1],
+        payload=queued[2],
+        notification_id=queued[3],
+    )
     return _proposal_out(db, proposal)
 
 
@@ -434,19 +504,31 @@ def join_meeting(
 
     row = MeetingParticipant(event_id=event.id, user_id=user.id)
     db.add(row)
+    queued: tuple | None = None
     if event.owner_id != user.id:
-        _notify(
+        job = _notify(
             db,
             user_id=event.owner_id,
             type_="meeting_joined",
             payload={
                 "event_id": str(event.id),
+                "target_type": "event",
+                "target_key": str(event.id),
                 "user_id": str(user.id),
                 "display_name": user.display_name or user.email,
             },
         )
+        queued = (job.user_id, job.type, dict(job.payload or {}), job.id)
     db.commit()
     db.refresh(row)
+    if queued is not None:
+        _push_after_commit(
+            db,
+            user_id=queued[0],
+            type_=queued[1],
+            payload=queued[2],
+            notification_id=queued[3],
+        )
     return _participant_out(db, row, user)
 
 
