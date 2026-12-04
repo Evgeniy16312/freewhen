@@ -10,6 +10,7 @@ import com.freewhen.domain.friends.repository.DeviceContactsRepository
 import com.freewhen.domain.friends.usecase.ObserveFriendsUseCase
 import com.freewhen.domain.friends.usecase.SyncContactsUseCase
 import com.freewhen.feature.calendar.R
+import com.freewhen.feature.calendar.presentation.mapper.FriendTodayHintMapper
 import com.freewhen.ui.mvi.IntentDelegate
 import com.freewhen.ui.mvi.RequestStrategy
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -38,7 +39,10 @@ class FriendsIntentDelegate @Inject constructor(
                                 FriendUiModel(
                                     id = friend.id,
                                     name = friend.displayName,
-                                    todayHint = friend.todayHint,
+                                    todayHint = FriendTodayHintMapper.localize(
+                                        context,
+                                        friend.todayHint,
+                                    ),
                                     grant = friend.grant,
                                 )
                             },
@@ -160,7 +164,10 @@ class FriendsIntentDelegate @Inject constructor(
                                     FriendUiModel(
                                         id = friend.id,
                                         name = friend.displayName,
-                                        todayHint = friend.todayHint,
+                                        todayHint = FriendTodayHintMapper.localize(
+                                            context,
+                                            friend.todayHint,
+                                        ),
                                         grant = friend.grant,
                                     )
                                 },

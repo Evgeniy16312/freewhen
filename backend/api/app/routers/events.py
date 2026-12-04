@@ -211,7 +211,7 @@ def sync_my_busy(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ) -> SyncBusyResponse:
-    """Replace imported busy for a window. Manual free/busy/meeting without source stay intact."""
+    """Upsert imported busy for a window. Preserves title/note edited by the user."""
     source = body.source.strip()
     if source not in ALLOWED_BUSY_SOURCES:
         raise HTTPException(status_code=400, detail="Unsupported source")
@@ -219,9 +219,9 @@ def sync_my_busy(
     range_end = _aware(body.to)
     if range_end <= range_start:
         raise HTTPException(status_code=400, detail="`to` must be after `from`")
-    # Calendar-day span (DST-safe). Instant delta can be 31d±1h around transitions.
-    if (range_end.date() - range_start.date()).days > 31:
-        raise HTTPException(status_code=400, detail="Range too long (max 31 days)")
+    # Calendar-day span (DST-safe). Current month + next month ≈ 62 days.
+    if (range_end.date() - range_start.date()).days > 62:
+        raise HTTPException(status_code=400, detail="Range too long (max 62 days)")
 
     cleaned: list[tuple[datetime, datetime, str]] = []
     seen_keys: set[str] = set()
@@ -241,34 +241,61 @@ def sync_my_busy(
         seen_keys.add(key)
         cleaned.append((start, end, key))
 
-    # Wipe every row from this import source before `to` (any occupancy).
-    # Occupancy filter left orphans when a client patched imported busy → free.
-    deleted = db.execute(
-        delete(Event).where(
-            and_(
-                Event.owner_id == user.id,
-                Event.source == source,
-                Event.start_at < range_end,
+    # All imported rows that start before `to` (same wipe scope as before).
+    existing = list(
+        db.scalars(
+            select(Event).where(
+                and_(
+                    Event.owner_id == user.id,
+                    Event.source == source,
+                    Event.start_at < range_end,
+                ),
             ),
-        ),
-    ).rowcount or 0
+        ).all(),
+    )
+    by_key: dict[str, Event] = {}
+    for row in existing:
+        key = (row.external_key or "").strip()
+        if key:
+            by_key[key] = row
 
+    created = 0
+    incoming: set[str] = set()
     for start, end, key in cleaned:
-        db.add(
-            Event(
-                owner_id=user.id,
-                start_at=start,
-                end_at=end,
-                occupancy="busy",
-                visibility="free_busy",
-                title="",
-                note="",
-                source=source,
-                external_key=key,
-            ),
-        )
+        incoming.add(key)
+        prev = by_key.get(key)
+        if prev is None:
+            db.add(
+                Event(
+                    owner_id=user.id,
+                    start_at=start,
+                    end_at=end,
+                    occupancy="busy",
+                    visibility="free_busy",
+                    title="",
+                    note="",
+                    source=source,
+                    external_key=key,
+                ),
+            )
+            created += 1
+        else:
+            # Device owns times + busy presence; keep user title/note (and visibility if set).
+            prev.start_at = start
+            prev.end_at = end
+            prev.occupancy = "busy"
+            if not (prev.visibility or "").strip():
+                prev.visibility = "free_busy"
+            # title / note / visibility intentionally preserved
+
+    deleted = 0
+    for key, row in by_key.items():
+        if key not in incoming:
+            db.delete(row)
+            deleted += 1
+
     db.commit()
-    return SyncBusyResponse(deleted=int(deleted), created=len(cleaned), source=source)
+    return SyncBusyResponse(deleted=int(deleted), created=int(created), source=source)
 
 
 @router.patch("/v1/me/events/{event_id}", response_model=EventOut)
@@ -281,9 +308,6 @@ def patch_my_event(
     event = db.get(Event, event_id)
     if event is None or event.owner_id != user.id:
         raise HTTPException(status_code=404, detail="Event not found")
-    if (event.source or "").strip():
-        # Imported busy is owned by sync-busy; editing created free+busy duplicates.
-        raise HTTPException(status_code=400, detail="Imported busy is read-only")
     if body.start_at is not None:
         event.start_at = _aware(body.start_at)
     if body.end_at is not None:
@@ -294,6 +318,11 @@ def patch_my_event(
         occupancy = body.occupancy or event.occupancy
         visibility = body.visibility or event.visibility
         _validate_enums(occupancy, visibility)
+        # Meeting occupancy is owned by proposals — don't allow downgrade via PATCH.
+        if event.occupancy == "meeting" and occupancy != "meeting":
+            raise HTTPException(status_code=400, detail="Meeting occupancy is read-only")
+        if occupancy == "meeting" and event.occupancy != "meeting":
+            raise HTTPException(status_code=400, detail="Create meetings via proposals")
         event.occupancy = occupancy
         event.visibility = visibility
     if body.title is not None:
@@ -314,9 +343,6 @@ def delete_my_event(
     event = db.get(Event, event_id)
     if event is None or event.owner_id != user.id:
         raise HTTPException(status_code=404, detail="Event not found")
-    if (event.source or "").strip():
-        # Same as PATCH: imported busy is owned by sync-busy (disable toggle to clear).
-        raise HTTPException(status_code=400, detail="Imported busy is read-only")
     db.delete(event)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

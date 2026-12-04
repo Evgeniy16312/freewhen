@@ -1,6 +1,8 @@
 package com.freewhen.feature.calendar.presentation.model
 
 import androidx.compose.runtime.Immutable
+import com.freewhen.domain.calendar.model.EventOccupancy
+import com.freewhen.domain.calendar.model.SlotVisibility
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -26,9 +28,17 @@ data class SlotUiModel(
     val id: String,
     val timeRange: String,
     val title: String,
+    /** Stored title without occupancy fallback — for edit form. */
+    val editTitle: String = "",
     val note: String,
     val isFree: Boolean,
     val isMeeting: Boolean = false,
+    val occupancy: EventOccupancy = EventOccupancy.BUSY,
+    val visibility: SlotVisibility = SlotVisibility.FRIENDS,
+    val startHour: String = "19",
+    val startMinute: String = "00",
+    val endHour: String = "21",
+    val endMinute: String = "00",
     val commentCount: Int,
     val canComment: Boolean = true,
     val visibilityLabel: String = "",

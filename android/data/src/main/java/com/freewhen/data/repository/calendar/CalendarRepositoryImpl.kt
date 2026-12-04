@@ -11,6 +11,7 @@ import com.freewhen.data.local.CalendarLocalDataSource
 import com.freewhen.data.remote.api.CreateCommentRequestDto
 import com.freewhen.data.remote.api.CreateEventRequestDto
 import com.freewhen.data.remote.api.EventsApi
+import com.freewhen.data.remote.api.PatchEventRequestDto
 import com.freewhen.data.remote.api.ReadNotificationsRequestDto
 import com.freewhen.data.remote.api.SetDayNoteRequestDto
 import com.freewhen.data.remote.api.SocialApi
@@ -195,6 +196,51 @@ class CalendarRepositoryImpl @Inject constructor(
             is Either.Right -> {
                 val event = EventDtoMapper.toDomain(remote.value)
                 // Mutex: параллельный sync не должен replace'ом стереть только что созданное.
+                syncMutex.withLock {
+                    local.upsertEvent(ownerId, event)
+                    invalidateSyncCache(ownerId)
+                }
+                emit(Either.Right(event))
+            }
+        }
+    }
+
+    override fun updateEvent(
+        eventId: String,
+        startAt: java.time.Instant,
+        endAt: java.time.Instant,
+        occupancy: EventOccupancy,
+        title: String?,
+        note: String?,
+        visibility: SlotVisibility,
+    ): FlowBaseErrorWrapper<CalendarEvent> = flow {
+        if (!endAt.isAfter(startAt)) {
+            emit(Either.Left(MessageError(ErrorCodes.EVENT_END_BEFORE_START)))
+            return@flow
+        }
+        val ownerId = myOwnerIdOrNull()
+        if (ownerId == null) {
+            emit(Either.Left(MessageError(ErrorCodes.AUTH_REQUIRED)))
+            return@flow
+        }
+        when (
+            val remote = safeApiCall {
+                eventsApi.patchMyEvent(
+                    eventId = eventId,
+                    body = PatchEventRequestDto(
+                        startAt = startAt.toString(),
+                        endAt = endAt.toString(),
+                        occupancy = EventDtoMapper.occupancyToApi(occupancy),
+                        visibility = EventDtoMapper.visibilityToApi(visibility),
+                        title = title.orEmpty(),
+                        note = note.orEmpty(),
+                    ),
+                )
+            }
+        ) {
+            is Either.Left -> emit(Either.Left(mapError(remote.value, ErrorCodes.EVENT_UPDATE_FAILED)))
+            is Either.Right -> {
+                val event = EventDtoMapper.toDomain(remote.value)
                 syncMutex.withLock {
                     local.upsertEvent(ownerId, event)
                     invalidateSyncCache(ownerId)

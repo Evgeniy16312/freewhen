@@ -82,6 +82,16 @@ interface CalendarRepository {
         visibility: SlotVisibility = SlotVisibility.FRIENDS,
     ): FlowBaseErrorWrapper<CalendarEvent>
 
+    fun updateEvent(
+        eventId: String,
+        startAt: Instant,
+        endAt: Instant,
+        occupancy: EventOccupancy,
+        title: String?,
+        note: String?,
+        visibility: SlotVisibility = SlotVisibility.FRIENDS,
+    ): FlowBaseErrorWrapper<CalendarEvent>
+
     fun deleteEvent(eventId: String): FlowBaseErrorWrapper<Unit>
 
     fun observeComments(target: CommentTarget): FlowBaseErrorWrapper<List<Comment>>

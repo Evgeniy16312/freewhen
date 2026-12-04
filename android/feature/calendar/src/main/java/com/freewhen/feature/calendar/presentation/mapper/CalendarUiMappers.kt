@@ -116,9 +116,16 @@ class CalendarUiMappers @Inject constructor(
                     EventOccupancy.MEETING -> context.getString(R.string.calendar_meeting)
                 }
             },
+            editTitle = event.title.orEmpty(),
             note = event.note.orEmpty(),
             isFree = event.occupancy == EventOccupancy.FREE,
             isMeeting = isMeeting,
+            occupancy = event.occupancy,
+            visibility = event.visibility,
+            startHour = start.hour.toString().padStart(2, '0'),
+            startMinute = start.minute.toString().padStart(2, '0'),
+            endHour = end.hour.toString().padStart(2, '0'),
+            endMinute = end.minute.toString().padStart(2, '0'),
             commentCount = commentCount,
             canComment = canComment,
             visibilityLabel = visibilityLabel(event.visibility),

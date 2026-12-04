@@ -16,6 +16,7 @@ import com.freewhen.domain.calendar.repository.BusySyncResult
 import com.freewhen.domain.calendar.repository.CalendarRepository
 import com.freewhen.domain.calendar.repository.DeviceBusySyncRepository
 import java.time.Instant
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import javax.inject.Inject
@@ -73,7 +74,6 @@ class DeviceBusySyncRepositoryImpl @Inject constructor(
                 return@withLock Either.Left(MessageError(ErrorCodes.GENERIC))
             }
             syncInternal(
-                days = days,
                 clearOnly = clearOnly,
                 sessionUserId = userId,
                 accessToken = session.accessToken,
@@ -86,7 +86,6 @@ class DeviceBusySyncRepositoryImpl @Inject constructor(
                 ?: return@withLock Either.Left(MessageError(ErrorCodes.AUTH_REQUIRED))
             when (
                 val result = syncInternal(
-                    days = days,
                     clearOnly = false,
                     sessionUserId = session.userId,
                     accessToken = session.accessToken,
@@ -110,7 +109,6 @@ class DeviceBusySyncRepositoryImpl @Inject constructor(
                 ?: return@withLock Either.Left(MessageError(ErrorCodes.AUTH_REQUIRED))
             when (
                 val result = syncInternal(
-                    days = days,
                     clearOnly = true,
                     sessionUserId = session.userId,
                     accessToken = session.accessToken,
@@ -141,7 +139,6 @@ class DeviceBusySyncRepositoryImpl @Inject constructor(
             if (last > 0L && age < minIntervalMs) return@withLock Either.Right(null)
             when (
                 val result = syncInternal(
-                    days = days,
                     clearOnly = false,
                     sessionUserId = userId,
                     accessToken = session.accessToken,
@@ -156,7 +153,6 @@ class DeviceBusySyncRepositoryImpl @Inject constructor(
         }
 
     private suspend fun syncInternal(
-        days: Int,
         clearOnly: Boolean,
         sessionUserId: String,
         accessToken: String,
@@ -169,10 +165,8 @@ class DeviceBusySyncRepositoryImpl @Inject constructor(
             return Either.Left(MessageError(ErrorCodes.GENERIC))
         }
         val zone = ZoneId.systemDefault()
-        val fromDate = Instant.now().atZone(zone).toLocalDate()
-        val dayCount = days.toLong().coerceIn(1, 31)
-        val from = fromDate.atStartOfDay(zone).toInstant()
-        val to = fromDate.plusDays(dayCount).atStartOfDay(zone).toInstant()
+        val today = Instant.now().atZone(zone).toLocalDate()
+        val (from, to, monthsToRefresh) = busySyncWindow(today = today, zone = zone)
 
         val blocks = if (clearOnly) {
             emptyList()
@@ -216,12 +210,13 @@ class DeviceBusySyncRepositoryImpl @Inject constructor(
             is Either.Right -> {
                 val stillSameUser = sessionStore.getSession()?.userId == sessionUserId
                 if (stillSameUser) {
-                    // One month refresh (±1 mo fetch) is enough for a 14-day window.
-                    runCatching {
-                        calendarRepository.refreshOwnerCalendar(
-                            month = YearMonth.now(),
-                            force = true,
-                        ).first()
+                    for (month in monthsToRefresh) {
+                        runCatching {
+                            calendarRepository.refreshOwnerCalendar(
+                                month = month,
+                                force = true,
+                            ).first()
+                        }
                     }
                     if (!clearOnly) {
                         settings.markSyncedNow()
@@ -237,7 +232,35 @@ class DeviceBusySyncRepositoryImpl @Inject constructor(
         }
     }
 
-    private companion object {
+    /**
+     * Full current month from day 1.
+     * If today is in the last 7 days of the month — include the entire next month.
+     */
+    internal companion object {
         const val SOURCE_DEVICE = "device_calendar"
+
+        fun busySyncWindow(
+            today: LocalDate,
+            zone: ZoneId,
+        ): Triple<Instant, Instant, List<YearMonth>> {
+            val current = YearMonth.from(today)
+            val fromDate = current.atDay(1)
+            val endOfMonth = current.atEndOfMonth()
+            val inLastWeek = !today.isBefore(endOfMonth.minusDays(6))
+            val toDateExclusive = if (inLastWeek) {
+                current.plusMonths(2).atDay(1)
+            } else {
+                current.plusMonths(1).atDay(1)
+            }
+            val months = buildList {
+                add(current)
+                if (inLastWeek) add(current.plusMonths(1))
+            }
+            return Triple(
+                fromDate.atStartOfDay(zone).toInstant(),
+                toDateExclusive.atStartOfDay(zone).toInstant(),
+                months,
+            )
+        }
     }
 }

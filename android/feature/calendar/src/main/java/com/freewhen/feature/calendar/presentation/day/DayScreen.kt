@@ -1,7 +1,6 @@
 package com.freewhen.feature.calendar.presentation.day
 
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -119,6 +118,7 @@ fun DayScreen(
             onNoteChanged = { viewModel.onIntent(DayIntent.OnNoteChanged(it)) },
             onSaveNote = { viewModel.onIntent(DayIntent.OnSaveNote) },
             onAddSlot = { viewModel.onIntent(DayIntent.OnAddSlotClick) },
+            onEditSlot = { viewModel.onIntent(DayIntent.OnEditSlot(it)) },
             onDismissSheet = { viewModel.onIntent(DayIntent.OnDismissSheet) },
             onOccupancy = { viewModel.onIntent(DayIntent.OnDraftOccupancy(it)) },
             onVisibility = { viewModel.onIntent(DayIntent.OnDraftVisibility(it)) },
@@ -292,6 +292,7 @@ private fun DayContent(
                                 onComment = {
                                     handlers.onOpenSlotThread(slot.id, slot.canComment)
                                 },
+                                onEdit = { handlers.onEditSlot(slot) },
                                 onDelete = { handlers.onDelete(slot.id) },
                                 onOpenThread = {
                                     handlers.onOpenSlotThread(slot.id, true)
@@ -328,6 +329,7 @@ private fun SlotRow(
     isViewer: Boolean,
     showRail: Boolean,
     onComment: () -> Unit,
+    onEdit: () -> Unit,
     onDelete: () -> Unit,
     onOpenThread: () -> Unit,
 ) {
@@ -368,6 +370,7 @@ private fun SlotRow(
                     slot = slot,
                     isViewer = isViewer,
                     onComment = onComment,
+                    onEdit = onEdit,
                     onDelete = onDelete,
                     onOpenThread = onOpenThread,
                 )
@@ -381,6 +384,7 @@ private fun SlotCardFooter(
     slot: SlotUiModel,
     isViewer: Boolean,
     onComment: () -> Unit,
+    onEdit: () -> Unit,
     onDelete: () -> Unit,
     onOpenThread: () -> Unit,
 ) {
@@ -432,8 +436,13 @@ private fun SlotCardFooter(
             )
         }
         if (!isViewer) {
-            TextButton(onClick = onDelete) {
-                Text(stringResource(R.string.calendar_delete), color = FreeWhenColors.Danger)
+            Row(horizontalArrangement = Arrangement.spacedBy(Size.dp4)) {
+                TextButton(onClick = onEdit) {
+                    Text(stringResource(R.string.calendar_edit), color = FreeWhenColors.Olive)
+                }
+                TextButton(onClick = onDelete) {
+                    Text(stringResource(R.string.calendar_delete), color = FreeWhenColors.Danger)
+                }
             }
         }
     }
@@ -482,7 +491,13 @@ private fun CreateSlotFullScreen(
             errorEpoch = state.errorEpoch,
             topBar = {
                 FreeWhenTopBar(
-                    title = stringResource(R.string.calendar_new_slot),
+                    title = stringResource(
+                        if (state.isEditing) {
+                            R.string.calendar_edit_slot
+                        } else {
+                            R.string.calendar_new_slot
+                        },
+                    ),
                     navigationIcon = {
                         FreeWhenIconAction(
                             onClick = handlers.onDismissSheet,
@@ -516,21 +531,25 @@ private fun CreateSlotFullScreen(
                         .padding(top = Size.dp8, bottom = Size.dp16),
                     verticalArrangement = Arrangement.spacedBy(Size.dp14),
                 ) {
-                    FreeWhenSegmentedControl(
-                        options = listOf(
-                            FreeWhenSegmentOption(
-                                value = EventOccupancy.FREE,
-                                label = stringResource(R.string.calendar_free),
+                    if (state.draftOccupancy != EventOccupancy.MEETING) {
+                        FreeWhenSegmentedControl(
+                            options = listOf(
+                                FreeWhenSegmentOption(
+                                    value = EventOccupancy.FREE,
+                                    label = stringResource(R.string.calendar_free),
+                                ),
+                                FreeWhenSegmentOption(
+                                    value = EventOccupancy.BUSY,
+                                    label = stringResource(R.string.calendar_busy),
+                                    selectedColor = FreeWhenColors.BusyAccent,
+                                ),
                             ),
-                            FreeWhenSegmentOption(
-                                value = EventOccupancy.BUSY,
-                                label = stringResource(R.string.calendar_busy),
-                                selectedColor = FreeWhenColors.BusyAccent,
-                            ),
-                        ),
-                        selected = state.draftOccupancy,
-                        onSelect = handlers.onOccupancy,
-                    )
+                            selected = state.draftOccupancy,
+                            onSelect = handlers.onOccupancy,
+                        )
+                    } else {
+                        FreeWhenMetaChip(text = stringResource(R.string.calendar_meeting))
+                    }
 
                     if (durationText != null) {
                         FreeWhenMetaChip(text = durationText)
@@ -684,6 +703,7 @@ private data class DayHandlers(
     val onNoteChanged: (String) -> Unit,
     val onSaveNote: () -> Unit,
     val onAddSlot: () -> Unit,
+    val onEditSlot: (SlotUiModel) -> Unit,
     val onDismissSheet: () -> Unit,
     val onOccupancy: (EventOccupancy) -> Unit,
     val onVisibility: (SlotVisibility) -> Unit,

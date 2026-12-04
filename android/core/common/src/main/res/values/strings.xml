@@ -32,6 +32,7 @@
     <string name="error_avatar_save_failed">Не удалось сохранить аватарку</string>
     <string name="error_note_save_failed">Не удалось сохранить заметку</string>
     <string name="error_event_create_failed">Не удалось создать событие</string>
+    <string name="error_event_update_failed">Не удалось сохранить событие</string>
     <string name="error_event_delete_failed">Не удалось удалить событие</string>
     <string name="error_event_end_before_start">Конец должен быть позже начала</string>
     <string name="error_event_time_invalid">Проверьте время слота</string>
@@ -44,4 +45,18 @@
     <string name="error_notification_read_failed">Не удалось отметить прочитанным</string>
     <string name="error_contacts_permission_required">Нужен доступ к контактам</string>
     <string name="error_generic">Что-то пошло не так</string>
+    <string name="error_imported_busy_readonly">Импортированную занятость нельзя изменить — выключите импорт в профиле</string>
+    <string name="error_host_has_busy">В это время у вас уже есть занятость</string>
+    <string name="error_unsupported_source">Неподдерживаемый источник календаря</string>
+    <string name="error_range_too_long">Слишком большой диапазон дат</string>
+    <string name="notif_comment_created">Новый комментарий</string>
+    <string name="notif_proposal_created">Новое предложение</string>
+    <string name="notif_proposal_confirmed">Встреча подтверждена</string>
+    <string name="notif_proposal_declined">Предложение отклонено</string>
+    <string name="notif_meeting_joined">Участник присоединился</string>
+    <string name="notif_common_window_invite">Общее окно</string>
+    <string name="notif_proposal_accepted_body">Предложение принято</string>
+    <string name="notif_proposal_declined_body">Отклонено</string>
+    <string name="notif_meeting_joined_body">Новый участник</string>
+    <string name="notif_app_name">MyTime</string>
 </resources>

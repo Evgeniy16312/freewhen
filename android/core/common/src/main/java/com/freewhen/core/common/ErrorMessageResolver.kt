@@ -92,6 +92,7 @@ class ErrorMessageResolver(
             ErrorCodes.AVATAR_SAVE_FAILED to R.string.error_avatar_save_failed,
             ErrorCodes.NOTE_SAVE_FAILED to R.string.error_note_save_failed,
             ErrorCodes.EVENT_CREATE_FAILED to R.string.error_event_create_failed,
+            ErrorCodes.EVENT_UPDATE_FAILED to R.string.error_event_update_failed,
             ErrorCodes.EVENT_DELETE_FAILED to R.string.error_event_delete_failed,
             ErrorCodes.EVENT_END_BEFORE_START to R.string.error_event_end_before_start,
             ErrorCodes.EVENT_TIME_INVALID to R.string.error_event_time_invalid,
@@ -111,6 +112,10 @@ class ErrorMessageResolver(
         val API_DETAIL_TO_RES = mapOf(
             "phone_hash already taken" to R.string.error_phone_already_taken,
             "Этот телефон уже привязан к другому аккаунту" to R.string.error_phone_already_taken,
+            "Imported busy is read-only" to R.string.error_imported_busy_readonly,
+            "Host has busy time in this window" to R.string.error_host_has_busy,
+            "Unsupported source" to R.string.error_unsupported_source,
+            "Range too long (max 31 days)" to R.string.error_range_too_long,
         )
     }
 }

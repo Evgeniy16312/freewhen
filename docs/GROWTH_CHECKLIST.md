@@ -34,13 +34,14 @@
 
 - [x] Миграция БД: `events.source`, `events.external_key`
 - [x] API `POST /v1/me/events/sync-busy` — replace busy из источника за окно дней
-- [x] Android: `READ_CALENDAR` + чтение `CalendarContract` (14 дней)
-- [x] Слияние интервалов, только `occupancy=busy`, `visibility=free_busy`, без названий
+- [x] Android: `READ_CALENDAR` + чтение `CalendarContract` (окно: текущий месяц, + следующий в последнюю неделю)
+- [x] Слияние интервалов, только `occupancy=busy`, `visibility=free_busy`; title/note правятся в МП и **сохраняются** при upsert
 - [x] Настройки: тумблер «Импорт занятости с календаря» + «Синхронизировать сейчас»
-- [x] Не трогать ручные free/meeting слоты пользователя (wipe по `source`, `start_at < to`)
-- [x] Документация в `docs/API.md` + строка в Changelog roadmap
+- [x] Не трогать ручные free/meeting слоты (upsert/delete только по `source` + `external_key`)
+- [x] Документация в `docs/API.md` + `docs/FEATURES.md` + Changelog roadmap
 - [x] Soft sync на foreground (ProcessLifecycle) + resume month/day, TTL 20 мин
 - [x] UX-подсказка под тумблером (что именно импортируется)
+- [x] Day: редактирование imported (PATCH) без потери title после следующего sync
 
 ### Сделано
 

@@ -9,6 +9,7 @@ import com.freewhen.domain.friends.usecase.FindCommonWindowsUseCase
 import com.freewhen.domain.friends.usecase.ObserveFriendsUseCase
 import com.freewhen.domain.friends.usecase.ProposeCommonWindowUseCase
 import com.freewhen.feature.calendar.R
+import com.freewhen.feature.calendar.presentation.mapper.FriendTodayHintMapper
 import com.freewhen.ui.mvi.IntentDelegate
 import com.freewhen.ui.mvi.RequestStrategy
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -41,7 +42,10 @@ class CommonWindowIntentDelegate @Inject constructor(
                             CommonWindowFriendUi(
                                 id = friend.id,
                                 name = friend.displayName,
-                                todayHint = friend.todayHint.ifBlank { grantLabel(friend.grant) },
+                                todayHint = FriendTodayHintMapper.localize(
+                                    context,
+                                    friend.todayHint,
+                                ).ifBlank { grantLabel(friend.grant) },
                                 grant = friend.grant,
                                 selected = friend.id == preselectFriendId,
                                 enabled = true,

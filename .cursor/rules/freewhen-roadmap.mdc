@@ -1,19 +1,20 @@
 ---
-description: Always follow and keep FreeWhen roadmap skill up to date
+description: Always follow FreeWhen roadmap skill and keep FEATURES/API docs in sync
 alwaysApply: true
 ---
 
-# FreeWhen roadmap discipline
+# FreeWhen roadmap + docs
 
 Before planning or implementing FreeWhen / MyTime / backend / Android network work:
 
 1. Read `.cursor/skills/freewhen-roadmap/SKILL.md`
-2. Prefer next unchecked items in that skill and `docs/API.md`
+2. Read `docs/FEATURES.md` (что уже есть)
+3. Prefer next unchecked items; API details in `docs/API.md`
 
-After finishing any meaningful task in this repo:
+After finishing any meaningful task:
 
-1. Update checkboxes in `.cursor/skills/freewhen-roadmap/SKILL.md`
-2. Add a one-line Changelog entry and bump `Updated`
-3. Do not leave the skill stale relative to what you just shipped
+1. Update checkboxes + Changelog + `Updated` in the roadmap skill
+2. Sync `docs/FEATURES.md` (and `docs/API.md` if the contract changed)
+3. Follow `.cursor/rules/freewhen-docs.mdc` — docs are part of done
 
 API direction is **B**: `event` resources, snake_case, FastAPI on VPS `157.228.191.207`.

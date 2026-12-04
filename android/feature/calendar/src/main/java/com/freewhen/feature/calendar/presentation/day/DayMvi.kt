@@ -24,6 +24,7 @@ data class DayState(
     val slots: List<SlotUiModel> = emptyList(),
     val dayCommentCount: Int = 0,
     val showCreateSheet: Boolean = false,
+    val editingSlotId: String? = null,
     val draftOccupancy: EventOccupancy = EventOccupancy.FREE,
     val draftStartHour: String = "19",
     val draftStartMinute: String = "00",
@@ -36,13 +37,16 @@ data class DayState(
     val isRefreshing: Boolean = false,
     val errorMessage: String = "",
     val errorEpoch: Int = 0,
-) : MviState
+) : MviState {
+    val isEditing: Boolean get() = editingSlotId != null
+}
 
 @Stable
 sealed interface DayIntent : MviIntent {
     data class OnNoteChanged(val value: String) : DayIntent
     data object OnSaveNote : DayIntent
     data object OnAddSlotClick : DayIntent
+    data class OnEditSlot(val slot: SlotUiModel) : DayIntent
     data object OnDismissSheet : DayIntent
     data class OnDraftOccupancy(val occupancy: EventOccupancy) : DayIntent
     data class OnDraftVisibility(val visibility: SlotVisibility) : DayIntent
@@ -76,7 +80,8 @@ sealed interface DayAction : MviAction {
     data class SetNote(val note: String) : DayAction
     data class SetSlots(val slots: List<SlotUiModel>, val dayCommentCount: Int) : DayAction
     data class SetError(val message: String) : DayAction
-    data object ShowSheet : DayAction
+    data object ShowCreateSheet : DayAction
+    data class ShowEditSheet(val slot: SlotUiModel) : DayAction
     data object HideSheet : DayAction
     data class SetDraftOccupancy(val occupancy: EventOccupancy) : DayAction
     data class SetDraftVisibility(val visibility: SlotVisibility) : DayAction

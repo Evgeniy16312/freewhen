@@ -36,6 +36,8 @@ import com.freewhen.domain.calendar.usecase.SetDayNoteUseCase
 import com.freewhen.domain.calendar.usecase.SetDayNoteUseCaseImpl
 import com.freewhen.domain.calendar.usecase.SyncDeviceBusyUseCase
 import com.freewhen.domain.calendar.usecase.SyncDeviceBusyUseCaseImpl
+import com.freewhen.domain.calendar.usecase.UpdateEventUseCase
+import com.freewhen.domain.calendar.usecase.UpdateEventUseCaseImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -93,6 +95,12 @@ abstract class CalendarDomainModule {
     abstract fun bindCreateEventUseCase(
         impl: CreateEventUseCaseImpl,
     ): CreateEventUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindUpdateEventUseCase(
+        impl: UpdateEventUseCaseImpl,
+    ): UpdateEventUseCase
 
     @Binds
     @Singleton

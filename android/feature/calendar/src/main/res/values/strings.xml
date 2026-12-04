@@ -12,12 +12,20 @@
     <string name="calendar_slot_meta_meeting">%1$s · встреча</string>
     <string name="friends_title">Друзья</string>
     <string name="friends_search_placeholder">Найти по имени</string>
-    <string name="friends_grant_chip_full">full</string>
-    <string name="friends_grant_chip_status">status</string>
+    <string name="friends_grant_chip_full">все детали</string>
+    <string name="friends_grant_chip_status">только статус</string>
     <string name="friends_subtitle">Контакты с телефона, SIM и аккаунтов. Сырые номера на сервер не уходят — только хеш.</string>
     <string name="friends_open_calendar">Календарь</string>
-    <string name="friends_sync">Синк</string>
+    <string name="friends_sync">Обновить</string>
     <string name="friends_sync_cd">Синхронизировать контакты</string>
+    <string name="friends_today_free">свободен сегодня</string>
+    <string name="friends_today_busy">занят сегодня</string>
+    <string name="friends_today_unknown">статус неизвестен</string>
+    <string name="friends_today_pending">в MyTime · нужна синхронизация с двух сторон</string>
+    <string name="friends_source_sim">контакт с SIM</string>
+    <string name="friends_source_account">из аккаунта</string>
+    <string name="friends_source_account_named">аккаунт: %1$s</string>
+    <string name="friends_source_device">с телефона</string>
     <string name="friends_search_hint">Женя, Анна…</string>
     <string name="friends_section_mytime">В MyTime</string>
     <string name="friends_section_mytime_count">Друзья в MyTime · %1$d</string>
@@ -74,6 +82,8 @@
     <string name="calendar_free">Свободен</string>
     <string name="calendar_busy">Занят</string>
     <string name="calendar_new_slot">Новый слот</string>
+    <string name="calendar_edit_slot">Редактировать слот</string>
+    <string name="calendar_edit">Изменить</string>
     <string name="calendar_start">Начало (часы)</string>
     <string name="calendar_end">Конец (часы)</string>
     <string name="calendar_start_minute">Начало (минуты)</string>
@@ -148,7 +158,7 @@
     <string name="settings_busy_sync_hint">Подтягиваем только занятое время с календарей телефона (в т.ч. Google). Названия и заметки не читаем — друзья видят «занят».</string>
     <string name="settings_busy_sync_on">вкл</string>
     <string name="settings_busy_sync_off">выкл</string>
-    <string name="settings_busy_sync_working">синк…</string>
+    <string name="settings_busy_sync_working">синхронизация…</string>
     <string name="settings_busy_sync_now">Синхронизировать сейчас</string>
     <string name="settings_busy_sync_permission_denied">Нужен доступ к календарю телефона</string>
     <string name="settings_busy_sync_error">Не удалось импортировать занятость</string>
@@ -188,17 +198,17 @@
     <string name="profile_avatar_error">Не удалось сохранить аватарку</string>
 
     <string name="common_window_hero_title">Общее окно</string>
-    <string name="common_window_hero_sub">Найти пересечение free на неделю</string>
+    <string name="common_window_hero_sub">Найти общее свободное время на неделю</string>
     <string name="common_window_with_friend">Общее окно</string>
     <string name="common_window_with_friend_named">Общее окно с %1$s</string>
     <string name="common_window_picker_title">Кого зовём</string>
-    <string name="common_window_picker_sub">Выберите друзей с доступом к календарю — найдём общие free-окна на 7 дней</string>
+    <string name="common_window_picker_sub">Выберите друзей с доступом к календарю — найдём общие свободные окна на 7 дней</string>
     <string name="common_window_find">Найти · %1$d</string>
     <string name="common_window_pick_friends">Выберите хотя бы одного друга</string>
     <string name="common_window_no_friends">Пока нет друзей с доступом к календарю</string>
     <string name="common_window_results_title">Общие окна</string>
     <string name="common_window_results_sub">Топ пересечений с %1$d друзьями</string>
-    <string name="common_window_empty">Нет общего free на ближайшую неделю. Добавьте слоты или выберите других друзей</string>
+    <string name="common_window_empty">Нет общего свободного времени на ближайшую неделю. Добавьте слоты или выберите других друзей</string>
     <string name="common_window_propose">Предложить</string>
     <string name="common_window_propose_title">Предложить встречу</string>
     <string name="common_window_propose_hint">Короткий текст (необязательно)</string>
@@ -211,7 +221,7 @@
     <string name="common_window_to_feed">Назад к друзьям</string>
     <string name="common_window_full_sub">%1$s · полное пересечение</string>
     <string name="common_window_partial_sub">%1$s · частичный доступ у кого-то</string>
-    <string name="common_window_grant_full">full</string>
+    <string name="common_window_grant_full">все детали</string>
     <string name="common_window_grant_free_busy">только статус</string>
     <string name="common_window_error">Не удалось найти общее окно</string>
 </resources>

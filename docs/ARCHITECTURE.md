@@ -97,7 +97,7 @@ User tap → EventHandlers → ViewModel.onIntent(Intent)
 8. ViewModel
 9. Compose Screen + Content + EventHandlers
 10. Navigation + strings
-11. Чеклист
+11. Чеклист pre-ship / MR: [`MR_REVIEW_CHECKLIST.md`](MR_REVIEW_CHECKLIST.md)
 ```
 
 ## Области FreeWhen (планируемые пары domain/feature)

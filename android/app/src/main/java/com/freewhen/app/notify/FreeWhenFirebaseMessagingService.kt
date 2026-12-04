@@ -1,5 +1,6 @@
 package com.freewhen.app.notify
 
+import com.freewhen.app.R
 import com.freewhen.data.notify.LocalNotificationPoster
 import com.freewhen.data.notify.PushTokenRegistrar
 import com.google.firebase.messaging.FirebaseMessagingService
@@ -38,19 +39,19 @@ class FreeWhenFirebaseMessagingService : FirebaseMessagingService() {
 
         localNotificationPoster.post(
             id = id,
-            title = title.ifBlank { "MyTime" },
+            title = title.ifBlank { getString(R.string.app_name) },
             body = body.ifBlank { title },
         )
     }
 
     private fun titleForType(type: String?): String =
         when (type) {
-            "comment_created" -> "Новый комментарий"
-            "proposal_created" -> "Новое предложение"
-            "proposal_confirmed" -> "Встреча подтверждена"
-            "proposal_declined" -> "Предложение отклонено"
-            "meeting_joined" -> "Участник присоединился"
-            "common_window_invite" -> "Общее окно"
-            else -> "MyTime"
+            "comment_created" -> getString(R.string.notif_comment_created)
+            "proposal_created" -> getString(R.string.notif_proposal_created)
+            "proposal_confirmed" -> getString(R.string.notif_proposal_confirmed)
+            "proposal_declined" -> getString(R.string.notif_proposal_declined)
+            "meeting_joined" -> getString(R.string.notif_meeting_joined)
+            "common_window_invite" -> getString(R.string.notif_common_window_invite)
+            else -> getString(R.string.app_name)
         }
 }

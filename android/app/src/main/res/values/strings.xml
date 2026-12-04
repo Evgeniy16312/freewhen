@@ -15,4 +15,10 @@
     <string name="tab_action_sync">Синхронизировать контакты</string>
     <string name="tab_action_filter">Фильтры</string>
     <string name="tab_action_edit">Редактировать профиль</string>
+    <string name="notif_comment_created">Новый комментарий</string>
+    <string name="notif_proposal_created">Новое предложение</string>
+    <string name="notif_proposal_confirmed">Встреча подтверждена</string>
+    <string name="notif_proposal_declined">Предложение отклонено</string>
+    <string name="notif_meeting_joined">Участник присоединился</string>
+    <string name="notif_common_window_invite">Общее окно</string>
 </resources>

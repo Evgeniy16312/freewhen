@@ -45,6 +45,7 @@ class DayViewModel @Inject constructor(
             is DayIntent.OnNoteChanged -> delegate.onNoteChanged(intent.value)
             DayIntent.OnSaveNote -> delegate.saveNote(viewState.dayNote)
             DayIntent.OnAddSlotClick -> delegate.showSheet()
+            is DayIntent.OnEditSlot -> delegate.editSlot(intent.slot)
             DayIntent.OnDismissSheet -> delegate.hideSheet()
             is DayIntent.OnDraftOccupancy -> delegate.setOccupancy(intent.occupancy)
             is DayIntent.OnDraftVisibility -> delegate.setVisibility(intent.visibility)

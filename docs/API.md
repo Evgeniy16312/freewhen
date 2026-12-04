@@ -1,5 +1,7 @@
 # FreeWhen API v1 (контракт для МП)
 
+Оглавление «фича → ручка → зачем» (без тел запросов): [`FEATURES.md`](FEATURES.md).
+
 Base URL (сейчас): `http://157.228.191.207/v1`  
 Позже: `https://api.freewhen.app/v1`
 
@@ -165,18 +167,19 @@ Bearer + опционально `{ "refresh_token": "..." }` → `204`.
 Тело без `id` / `owner_id` — как поля Event выше (обязательны `start_at`, `end_at`, `occupancy`).
 
 ### `PATCH /v1/me/events/{event_id}`
-Частичное обновление тех же полей.  
-Imported busy (`source` = `device_calendar` | `google_calendar`) → **400** read-only.
+Частичное обновление тех же полей (включая imported busy).  
+`title`/`note` сохраняются при следующем `sync-busy` (upsert по `external_key`).  
+Occupancy `meeting` нельзя создать/снять через PATCH.
 
 ### `DELETE /v1/me/events/{event_id}` → `204`
-Imported busy → **400** read-only (сброс — тумблер sync / empty `blocks`).
+Удаляет любое своё событие (включая imported). Если слот ещё есть в device calendar — следующий `sync-busy` создаст его снова.
 
 ### `POST /v1/me/events/sync-busy`
-Импорт занятости (GROWTH #1). Удаляет все события с тем же `source` где `start_at < to` (любой occupancy), затем создаёт `blocks` (клип в `[from, to)`). Ручные события без `source` не трогает. Лимит окна — 31 календарный день.
+Импорт занятости (GROWTH #1). Upsert по `(source, external_key)`: обновляет `start_at`/`end_at`/`occupancy=busy`, **сохраняет** `title`/`note`/`visibility`. Орфаны с тем же `source` и `start_at < to` удаляются. Ручные события без `source` не трогает. Лимит окна — **62** календарных дня (текущий месяц + следующий).
 ```json
 {
-  "from": "2026-12-05T00:00:00Z",
-  "to": "2026-12-19T00:00:00Z",
+  "from": "2026-12-01T00:00:00Z",
+  "to": "2027-01-01T00:00:00Z",
   "source": "device_calendar",
   "blocks": [
     {
@@ -187,8 +190,8 @@ Imported busy → **400** read-only (сброс — тумблер sync / empty 
   ]
 }
 ```
-→ `{ "deleted": 3, "created": 1, "source": "device_calendar" }`  
-Создаёт `occupancy=busy`, `visibility=free_busy`, пустые title/note. `source`: `device_calendar` | `google_calendar`. Макс. 31 день, ≤500 blocks.
+→ `{ "deleted": 3, "created": 1, "source": "device_calendar" }` (`created` = только новые inserts).  
+Новые блоки: `occupancy=busy`, `visibility=free_busy`, пустые title/note. `source`: `device_calendar` | `google_calendar`. Макс. 62 дня, ≤500 blocks.
 
 ### `GET /v1/users/{user_id}/events?from=&to=`
 Чужие события с учётом grant + visibility (поля могут быть урезаны).

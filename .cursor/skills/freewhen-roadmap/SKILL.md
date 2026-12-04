@@ -11,11 +11,13 @@ description: >-
 
 ## Agent rules (обязательно)
 
-1. **Перед работой** — прочитай этот файл и `docs/API.md`.
-2. **После завершения задачи** — обнови чекбоксы здесь (`[ ]` → `[x]`), дату `Updated`, коротко допиши заметку в «Changelog».
+1. **Перед работой** — прочитай этот файл, `docs/FEATURES.md` и `docs/API.md`.
+2. **После завершения задачи** — обнови чекбоксы здесь (`[ ]` → `[x]`), дату `Updated`, коротко допиши заметку в «Changelog»; синхронизируй статус фич/ручек в `docs/FEATURES.md` (и контракт в `docs/API.md` при изменении API).
 3. Контракт API: **вариант B** — ресурс `event` (не `calendar/slots`). JSON **snake_case**.
 4. Бэкенд: **Python FastAPI + Postgres**, Docker на VPS.
 5. Не коммить секреты (`.env`, пароли VPS, SSH-ключи).
+
+Каталог продукта: [`docs/FEATURES.md`](../../../docs/FEATURES.md) — что умеет МП, какие ручки за что.
 
 ## Infra / VPS
 
@@ -80,7 +82,7 @@ description: >-
 - [x] Profile stats (свободно/занято сегодня) + локальная аватарка
 - [x] Base URL → VPS `http://157.228.191.207/` + cleartext + Bearer interceptor
 - [x] `AuthApi` + `AuthRepositoryImpl` ходит в `/v1/auth/*` и `/v1/me`
-- [x] `EventsApi` + create/delete/dayNote + pull sync своего календаря с сервера
+- [x] `EventsApi` + create/update/delete/dayNote + pull sync своего календаря с сервера
 - [x] Contacts sync уже бьёт в API (matches с сервера)
 - [x] Убраны Room seed/mock данные (`CalendarSeedData`)
 - [x] Comments / proposals / join / notifications → `SocialApi` + сервер
@@ -174,5 +176,10 @@ description: >-
 | 2026-12-05 | #1 4th pass: wipe by source (not only busy); PATCH imported → 400; range limit by calendar days. |
 | 2026-12-05 | #1 5th pass: busy-sync pref per userId + clear on LocalDataWiper (no leak across accounts). |
 | 2026-12-05 | #1 hard pass: enable/disable under mutex; token snapshot; all-day TZ; Room overlap; common-window−busy; DELETE 400; UI lock. |
+| 2026-12-05 | UI i18n: today_hint free/busy/unknown → RU; chips full/status; common-window без «free»; FCM/errors в strings. |
+| 2026-12-05 | Busy window: полный текущий месяц + следующий в последнюю неделю; sync-busy upsert (title/note); PATCH/DELETE imported; Day edit UI. |
+| 2026-12-05 | `docs/FEATURES.md`: живой каталог фич МП + ручек API; ссылки из README/API/skill. |
+| 2026-12-05 | Rule `freewhen-docs.mdc`: после фичи/правки обязательно обновлять FEATURES/API/roadmap. |
+| 2026-12-05 | Rule `freewhen-pre-ship.mdc` + `docs/MR_REVIEW_CHECKLIST.md`: review до commit/push/deploy. |
 
 Updated: 2026-12-05

@@ -1,0 +1,57 @@
+---
+description: Before commit, push, or deploy — run MR/pre-ship checklist (arch, bugs, style)
+alwaysApply: true
+---
+
+# FreeWhen pre-ship / MR review
+
+Перед **commit**, **push**, **deploy API** или **сборкой APK** обязателен быстрый self-review.  
+Не жди просьбы «проверь ещё раз» — это часть done, как доки.
+
+Полный чеклист: [`docs/MR_REVIEW_CHECKLIST.md`](../../docs/MR_REVIEW_CHECKLIST.md)  
+Архитектура: [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md)
+
+## Когда
+
+1. Пользователь просит commit / push / deploy / APK / «залей» / «в TG»
+2. Ты сам закончил смысловую фичу/фикс и собираешься сказать «готово» к шипу
+3. Готовишь PR / MR
+
+Косметика-only (опечатка в string) — достаточно diff-glance, без полного отчёта.
+
+## Мини-чеклист (всегда)
+
+**Архитектура**
+
+- `feature` ↛ `:data` / DTO / Retrofit / Room
+- MVI: логика в delegate, reducer чистый, навигация через Effect
+- UI strings RU в `strings.xml`; `Size.dp*`; Either + `launchRequest`
+
+**Баги**
+
+- fail ≠ wipe данных; sync под защитой от гонок; session/userId не течёт
+- TZ/окна sync согласованы; кэш после CRUD не противоречит серверу
+- Поведение API = `docs/API.md` (imported busy, grants, auth)
+
+**Стиль**
+
+- Как соседний код; без секретов в diff; ошибки через ErrorCodes
+- Нет мёртвого кода и «заодно» рефакторинга вне задачи
+
+**Проверка**
+
+- Compile затронутых Android-модулей (или `compileDevDebugKotlin`)
+- Backend: health + затронутая ручка после deploy
+- Доки: `FEATURES.md` / `API.md` / roadmap skill — не устарели
+
+## Блокеры → не шипить
+
+Слой сломан, данные стираются при ошибке, 401/чужие данные утекают, compile red, секрет в git, доки врут про API.
+
+Найденное **почини в том же ходе** или явно пометь ⚠️ в отчёте с причиной.
+
+## Отчёт в чат
+
+3–6 коротких пунктов: что проверил, что починил, ⚠️, доки. Без воды.
+
+Commit / push / deploy — **только** если пользователь просил; review делай всегда до этих шагов.

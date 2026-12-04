@@ -17,8 +17,11 @@ import com.freewhen.domain.calendar.usecase.RefreshCalendarParams
 import com.freewhen.domain.calendar.usecase.RefreshCalendarUseCase
 import com.freewhen.domain.calendar.usecase.SetDayNoteUseCase
 import com.freewhen.domain.calendar.usecase.SyncDeviceBusyUseCase
+import com.freewhen.domain.calendar.usecase.UpdateEventParams
+import com.freewhen.domain.calendar.usecase.UpdateEventUseCase
 import com.freewhen.feature.calendar.R
 import com.freewhen.feature.calendar.presentation.mapper.CalendarUiMappers
+import com.freewhen.feature.calendar.presentation.model.SlotUiModel
 import com.freewhen.ui.mvi.IntentDelegate
 import com.freewhen.ui.mvi.RequestStrategy
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -33,13 +36,13 @@ class DayIntentDelegate @Inject constructor(
     private val refreshCalendarUseCase: RefreshCalendarUseCase,
     private val setDayNoteUseCase: SetDayNoteUseCase,
     private val createEventUseCase: CreateEventUseCase,
+    private val updateEventUseCase: UpdateEventUseCase,
     private val deleteEventUseCase: DeleteEventUseCase,
     private val syncDeviceBusyUseCase: SyncDeviceBusyUseCase,
     private val mapper: CalendarUiMappers,
     @ApplicationContext private val context: Context,
 ) : IntentDelegate<DayAction, DayEffect>() {
     private val errorMessages = ErrorMessageResolver(context)
-
 
     private val zone = ZoneId.systemDefault()
     private var currentDate: LocalDate = LocalDate.now()
@@ -125,7 +128,12 @@ class DayIntentDelegate @Inject constructor(
 
     fun showSheet() {
         if (isViewer) return
-        onAction(DayAction.ShowSheet)
+        onAction(DayAction.ShowCreateSheet)
+    }
+
+    fun editSlot(slot: SlotUiModel) {
+        if (isViewer) return
+        onAction(DayAction.ShowEditSheet(slot))
     }
 
     fun hideSheet() = onAction(DayAction.HideSheet)
@@ -180,20 +188,44 @@ class DayIntentDelegate @Inject constructor(
             onAction(DayAction.SetError(errorMessages.resolveCode(ErrorCodes.EVENT_END_BEFORE_START)))
             return
         }
+        val note = state.draftNote.ifBlank { null }
+        val editingId = state.editingSlotId
+        if (editingId != null) {
+            // Keep blank title as-is so imported busy can get a real label later;
+            // list UI still falls back to «Свободно»/«Занято».
+            launchRequest(REQUEST_UPDATE, RequestStrategy.IGNORE_IF_RUNNING) {
+                updateEventUseCase(
+                    UpdateEventParams(
+                        eventId = editingId,
+                        startAt = start,
+                        endAt = end,
+                        occupancy = state.draftOccupancy,
+                        title = state.draftTitle,
+                        note = note,
+                        visibility = state.draftVisibility,
+                    ),
+                ).collectEither(
+                    onLeft = { onAction(DayAction.SetError(mapError(it))) },
+                    onRight = { onAction(DayAction.HideSheet) },
+                )
+            }
+            return
+        }
+        val title = state.draftTitle.ifBlank {
+            if (state.draftOccupancy == EventOccupancy.FREE) {
+                context.getString(R.string.calendar_free)
+            } else {
+                context.getString(R.string.calendar_busy)
+            }
+        }
         launchRequest(REQUEST_CREATE, RequestStrategy.IGNORE_IF_RUNNING) {
             createEventUseCase(
                 CreateEventParams(
                     startAt = start,
                     endAt = end,
                     occupancy = state.draftOccupancy,
-                    title = state.draftTitle.ifBlank {
-                        if (state.draftOccupancy == EventOccupancy.FREE) {
-                            context.getString(R.string.calendar_free)
-                        } else {
-                            context.getString(R.string.calendar_busy)
-                        }
-                    },
-                    note = state.draftNote.ifBlank { null },
+                    title = title,
+                    note = note,
                     visibility = state.draftVisibility,
                 ),
             ).collectEither(
@@ -282,6 +314,7 @@ class DayIntentDelegate @Inject constructor(
         const val REQUEST_BUSY_SOFT = "day_busy_soft"
         const val REQUEST_NOTE = "day_note"
         const val REQUEST_CREATE = "day_create"
+        const val REQUEST_UPDATE = "day_update"
         const val REQUEST_DELETE = "day_delete"
     }
 }

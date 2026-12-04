@@ -4,8 +4,8 @@
     <string name="auth_brand">MyTime</string>
     <string name="auth_subtitle">Когда вы свободны — видно друзьям</string>
     <string name="auth_google">Войти через Google</string>
-    <string name="auth_google_hint">Или email и пароль ниже. Пароль: от 8 символов, буква и цифра.</string>
-    <string name="auth_email_label">Email</string>
+    <string name="auth_google_hint">Или почта и пароль ниже. Пароль: от 8 символов, буква и цифра.</string>
+    <string name="auth_email_label">Почта</string>
     <string name="auth_password_label">Пароль</string>
     <string name="auth_password_hint">Минимум 8 символов, буква и цифра, без пробелов</string>
     <string name="auth_name_optional_label">Имя (необязательно)</string>
@@ -15,5 +15,5 @@
     <string name="auth_switch_to_login">Уже есть аккаунт? Войти</string>
     <string name="auth_load_error">Не удалось выполнить вход</string>
     <string name="auth_error_dismiss">Понятно</string>
-    <string name="auth_dev_test">Тестовый аккаунт (dev)</string>
+    <string name="auth_dev_test">Тестовый аккаунт</string>
 </resources>

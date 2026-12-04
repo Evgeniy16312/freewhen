@@ -30,17 +30,21 @@ freewhen/
 
 ## Документация
 
+- **[Что есть в продукте (фичи + ручки)](docs/FEATURES.md)** ← живой каталог
+- **[Pre-ship / MR checklist](docs/MR_REVIEW_CHECKLIST.md)** ← перед commit/push/deploy
+- [API v1 (контракт)](docs/API.md)
 - [Продукт](docs/PRODUCT.md)
 - [Сценарии](docs/USER_SCENARIOS.md)
 - [Приватность](docs/PRIVACY_MODEL.md)
 - [UX-флоу](docs/UX_FLOWS.md)
 - [Архитектура](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Growth checklist](docs/GROWTH_CHECKLIST.md)
 - [Setup](docs/SETUP.md)
 - [Релиз в RuStore](docs/RUSTORE_RELEASE.md)
 - [Карточка магазина](docs/STORE_LISTING.md)
 - [Политика конфиденциальности](docs/privacy.html)
-- [API draft](docs/API.md)
+- [Сборки в Telegram](docs/TELEGRAM_BUILDS.md)
 
 ## Admin (кто зарегистрировался)
 

@@ -124,26 +124,36 @@ class MonthIntentDelegate @Inject constructor(
             if (showIndicator) {
                 onAction(MonthAction.SetRefreshing(true))
             }
-            refreshCalendarUseCase(
-                RefreshCalendarParams(
-                    month = month,
-                    ownerUserId = friendId,
-                    force = force,
-                ),
-            ).collectEither(
-                onLeft = {
-                    if (showIndicator) {
-                        onAction(MonthAction.SetRefreshing(false))
-                    }
-                    onAction(MonthAction.SetError(mapError(it)))
-                },
-                onRight = {
-                    if (showIndicator) {
-                        onAction(MonthAction.SetRefreshing(false))
-                    }
-                },
-            )
+            val months = monthsToRefresh(month)
+            var failed: BaseError? = null
+            for (target in months) {
+                refreshCalendarUseCase(
+                    RefreshCalendarParams(
+                        month = target,
+                        ownerUserId = friendId,
+                        force = force,
+                    ),
+                ).collectEither(
+                    onLeft = { failed = it },
+                    onRight = {},
+                )
+                if (failed != null) break
+            }
+            if (showIndicator) {
+                onAction(MonthAction.SetRefreshing(false))
+            }
+            failed?.let { onAction(MonthAction.SetError(mapError(it))) }
         }
+    }
+
+    /** Current month always; in last week of the viewed current month also pull next. */
+    private fun monthsToRefresh(month: YearMonth): List<YearMonth> {
+        val today = LocalDate.now()
+        val current = YearMonth.from(today)
+        if (month != current) return listOf(month)
+        val endOfMonth = current.atEndOfMonth()
+        val inLastWeek = !today.isBefore(endOfMonth.minusDays(6))
+        return if (inLastWeek) listOf(month, month.plusMonths(1)) else listOf(month)
     }
 
     fun openDay(date: LocalDate) {
