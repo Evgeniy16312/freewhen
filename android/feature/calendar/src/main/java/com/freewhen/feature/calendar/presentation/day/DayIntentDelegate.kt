@@ -16,6 +16,7 @@ import com.freewhen.domain.calendar.usecase.ObserveDaySnapshotUseCase
 import com.freewhen.domain.calendar.usecase.RefreshCalendarParams
 import com.freewhen.domain.calendar.usecase.RefreshCalendarUseCase
 import com.freewhen.domain.calendar.usecase.SetDayNoteUseCase
+import com.freewhen.domain.calendar.usecase.SyncDeviceBusyUseCase
 import com.freewhen.feature.calendar.R
 import com.freewhen.feature.calendar.presentation.mapper.CalendarUiMappers
 import com.freewhen.ui.mvi.IntentDelegate
@@ -33,6 +34,7 @@ class DayIntentDelegate @Inject constructor(
     private val setDayNoteUseCase: SetDayNoteUseCase,
     private val createEventUseCase: CreateEventUseCase,
     private val deleteEventUseCase: DeleteEventUseCase,
+    private val syncDeviceBusyUseCase: SyncDeviceBusyUseCase,
     private val mapper: CalendarUiMappers,
     @ApplicationContext private val context: Context,
 ) : IntentDelegate<DayAction, DayEffect>() {
@@ -226,7 +228,14 @@ class DayIntentDelegate @Inject constructor(
 
     fun refresh() = refreshInternal(force = true, showIndicator = true)
 
-    fun resumeRefresh() = refreshInternal(force = false, showIndicator = false)
+    fun resumeRefresh() {
+        if (!isViewer) {
+            launchRequest(REQUEST_BUSY_SOFT, RequestStrategy.IGNORE_IF_RUNNING) {
+                runCatching { syncDeviceBusyUseCase.syncIfDue() }
+            }
+        }
+        refreshInternal(force = false, showIndicator = false)
+    }
 
     private fun refreshInternal(
         force: Boolean,
@@ -270,6 +279,7 @@ class DayIntentDelegate @Inject constructor(
     private companion object {
         const val REQUEST_OBSERVE = "day_observe"
         const val REQUEST_REFRESH = "day_refresh"
+        const val REQUEST_BUSY_SOFT = "day_busy_soft"
         const val REQUEST_NOTE = "day_note"
         const val REQUEST_CREATE = "day_create"
         const val REQUEST_DELETE = "day_delete"

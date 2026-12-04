@@ -34,6 +34,10 @@ class FriendsViewModel @Inject constructor(
                 delegate.inviteFriend(intent.friend)
             is FriendsIntent.OnQueryChanged ->
                 delegate.setQuery(intent.query)
+            FriendsIntent.OnCommonWindowClick ->
+                delegate.openCommonWindow()
+            is FriendsIntent.OnCommonWindowWithFriend ->
+                delegate.openCommonWindowWithFriend(intent.friend)
         }
     }
 }

@@ -104,6 +104,7 @@ object SocialDtoMapper {
             "proposal_declined" -> "Предложение отклонено" to text.ifBlank { "Отклонено" }
             "comment_created" -> "Новый комментарий" to listOf(author, text).filter { it.isNotBlank() }.joinToString(": ")
             "meeting_joined" -> "Участник присоединился" to author.ifBlank { "Новый участник" }
+            "common_window_invite" -> "Общее окно" to listOf(author, text).filter { it.isNotBlank() }.joinToString(": ")
             else -> dto.type to text.ifBlank { author }
         }
     }

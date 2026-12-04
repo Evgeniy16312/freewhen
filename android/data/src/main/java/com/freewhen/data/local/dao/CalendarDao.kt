@@ -23,7 +23,8 @@ interface CalendarDao {
         """
         SELECT * FROM slots
         WHERE ownerId = :ownerId
-          AND startAtEpochMs >= :fromEpochMs AND startAtEpochMs < :toEpochMs
+          AND startAtEpochMs < :toEpochMs
+          AND endAtEpochMs > :fromEpochMs
         ORDER BY startAtEpochMs ASC
         """,
     )

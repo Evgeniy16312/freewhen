@@ -17,6 +17,7 @@ import com.freewhen.domain.calendar.model.EventOccupancy
 import com.freewhen.domain.calendar.model.FriendGrant
 import com.freewhen.domain.calendar.usecase.ObserveEventsBetweenParams
 import com.freewhen.domain.calendar.usecase.ObserveEventsBetweenUseCase
+import com.freewhen.domain.calendar.usecase.SyncDeviceBusyUseCase
 import com.freewhen.domain.friends.usecase.ObserveFriendsUseCase
 import com.freewhen.feature.calendar.R
 import com.freewhen.ui.mvi.IntentDelegate
@@ -38,6 +39,7 @@ class SettingsIntentDelegate @Inject constructor(
     private val clearAvatarUseCase: ClearAvatarUseCase,
     private val observeFriendsUseCase: ObserveFriendsUseCase,
     private val observeEventsBetweenUseCase: ObserveEventsBetweenUseCase,
+    private val syncDeviceBusyUseCase: SyncDeviceBusyUseCase,
     @ApplicationContext private val context: Context,
 ) : IntentDelegate<SettingsAction, SettingsEffect>() {
     private val errorMessages = ErrorMessageResolver(context)
@@ -96,6 +98,91 @@ class SettingsIntentDelegate @Inject constructor(
                         busyTodayCount = busy,
                     ),
                 )
+            }
+        }
+        launchRequest(REQUEST_BUSY_PREF, RequestStrategy.CANCEL_PREVIOUS) {
+            var permissionWarned = false
+            syncDeviceBusyUseCase.observeEnabled().collect { enabled ->
+                onAction(SettingsAction.SetDeviceBusySyncEnabled(enabled))
+                // Enabled but permission revoked in system settings — nudge once.
+                if (enabled && !syncDeviceBusyUseCase.hasPermission()) {
+                    if (!permissionWarned) {
+                        permissionWarned = true
+                        onAction(
+                            SettingsAction.SetError(
+                                context.getString(R.string.settings_busy_sync_permission_denied),
+                            ),
+                        )
+                    }
+                } else {
+                    permissionWarned = false
+                }
+            }
+        }
+    }
+
+    fun toggleDeviceBusySync(currentlyEnabled: Boolean) {
+        if (currentlyEnabled) {
+            launchRequest(REQUEST_BUSY_SYNC, RequestStrategy.IGNORE_IF_RUNNING) {
+                onAction(SettingsAction.SetDeviceBusySyncing(true))
+                when (val result = syncDeviceBusyUseCase.disableAndClear()) {
+                    is Either.Left -> onAction(SettingsAction.SetError(mapBusyError(result.value)))
+                    is Either.Right -> {
+                        onAction(SettingsAction.SetDeviceBusySyncEnabled(false))
+                        onAction(SettingsAction.SetDeviceBusySyncing(false))
+                        onAction(SettingsAction.ClearStatus)
+                    }
+                }
+            }
+            return
+        }
+        if (!syncDeviceBusyUseCase.hasPermission()) {
+            onEffect(SettingsEffect.RequestCalendarPermission)
+            return
+        }
+        enableAndSyncBusy()
+    }
+
+    fun onCalendarPermissionGranted() = enableAndSyncBusy()
+
+    fun onCalendarPermissionDenied() {
+        onAction(
+            SettingsAction.SetError(
+                context.getString(R.string.settings_busy_sync_permission_denied),
+            ),
+        )
+    }
+
+    fun syncDeviceBusyNow() {
+        if (!syncDeviceBusyUseCase.hasPermission()) {
+            onEffect(SettingsEffect.RequestCalendarPermission)
+            return
+        }
+        launchRequest(REQUEST_BUSY_SYNC, RequestStrategy.IGNORE_IF_RUNNING) {
+            onAction(SettingsAction.SetDeviceBusySyncing(true))
+            when (val result = syncDeviceBusyUseCase.syncNow()) {
+                is Either.Left -> onAction(SettingsAction.SetError(mapBusyError(result.value)))
+                is Either.Right -> {
+                    onAction(SettingsAction.SetDeviceBusySyncing(false))
+                    onAction(SettingsAction.ClearStatus)
+                }
+            }
+        }
+    }
+
+    private fun enableAndSyncBusy() {
+        launchRequest(REQUEST_BUSY_SYNC, RequestStrategy.IGNORE_IF_RUNNING) {
+            onAction(SettingsAction.SetDeviceBusySyncing(true))
+            when (val result = syncDeviceBusyUseCase.enableAndSync()) {
+                is Either.Left -> {
+                    onAction(SettingsAction.SetDeviceBusySyncEnabled(false))
+                    onAction(SettingsAction.SetError(mapBusyError(result.value)))
+                }
+                is Either.Right -> {
+                    onAction(SettingsAction.SetDeviceBusySyncEnabled(true))
+                    onAction(SettingsAction.SetDeviceBusySyncing(false))
+                    onAction(SettingsAction.ClearStatus)
+                }
             }
         }
     }
@@ -204,6 +291,9 @@ class SettingsIntentDelegate @Inject constructor(
     private fun mapAvatarError(error: BaseError): String =
         errorMessages.resolve(error, R.string.profile_avatar_error)
 
+    private fun mapBusyError(error: BaseError): String =
+        errorMessages.resolve(error, R.string.settings_busy_sync_error)
+
     private companion object {
         const val REQUEST_LOGOUT = "settings_logout"
         const val REQUEST_DELETE = "settings_delete"
@@ -211,5 +301,7 @@ class SettingsIntentDelegate @Inject constructor(
         const val REQUEST_STATS = "settings_stats"
         const val REQUEST_EDIT = "settings_edit"
         const val REQUEST_AVATAR = "settings_avatar"
+        const val REQUEST_BUSY_PREF = "settings_busy_pref"
+        const val REQUEST_BUSY_SYNC = "settings_busy_sync"
     }
 }

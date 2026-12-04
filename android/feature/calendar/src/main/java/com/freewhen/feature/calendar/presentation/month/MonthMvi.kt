@@ -36,6 +36,7 @@ sealed interface MonthIntent : MviIntent {
     data object OnRefresh : MonthIntent
     data object OnResumeRefresh : MonthIntent
     data object OnBack : MonthIntent
+    data object OnCommonWindowClick : MonthIntent
 }
 
 @Stable
@@ -65,4 +66,8 @@ sealed interface MonthEffect : MviEffect {
     ) : MonthEffect
 
     data object NavigateBack : MonthEffect
+
+    data class OpenCommonWindow(
+        val preselectFriendId: String,
+    ) : MonthEffect
 }

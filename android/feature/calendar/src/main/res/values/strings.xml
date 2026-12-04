@@ -144,6 +144,14 @@
     <string name="settings_account_guest">Гость (dev)</string>
     <string name="settings_privacy">Политика конфиденциальности</string>
     <string name="settings_privacy_hint">Открыть публичную страницу</string>
+    <string name="settings_busy_sync">Импорт занятости с календаря</string>
+    <string name="settings_busy_sync_hint">Подтягиваем только занятое время с календарей телефона (в т.ч. Google). Названия и заметки не читаем — друзья видят «занят».</string>
+    <string name="settings_busy_sync_on">вкл</string>
+    <string name="settings_busy_sync_off">выкл</string>
+    <string name="settings_busy_sync_working">синк…</string>
+    <string name="settings_busy_sync_now">Синхронизировать сейчас</string>
+    <string name="settings_busy_sync_permission_denied">Нужен доступ к календарю телефона</string>
+    <string name="settings_busy_sync_error">Не удалось импортировать занятость</string>
     <string name="settings_logout">Выйти</string>
     <string name="settings_logout_hint">Выйти из аккаунта на этом устройстве</string>
     <string name="settings_logout_title">Выйти из аккаунта?</string>
@@ -178,4 +186,32 @@
     <string name="profile_avatar_change">Сменить фото</string>
     <string name="profile_avatar_remove">Убрать фото</string>
     <string name="profile_avatar_error">Не удалось сохранить аватарку</string>
+
+    <string name="common_window_hero_title">Общее окно</string>
+    <string name="common_window_hero_sub">Найти пересечение free на неделю</string>
+    <string name="common_window_with_friend">Общее окно</string>
+    <string name="common_window_with_friend_named">Общее окно с %1$s</string>
+    <string name="common_window_picker_title">Кого зовём</string>
+    <string name="common_window_picker_sub">Выберите друзей с доступом к календарю — найдём общие free-окна на 7 дней</string>
+    <string name="common_window_find">Найти · %1$d</string>
+    <string name="common_window_pick_friends">Выберите хотя бы одного друга</string>
+    <string name="common_window_no_friends">Пока нет друзей с доступом к календарю</string>
+    <string name="common_window_results_title">Общие окна</string>
+    <string name="common_window_results_sub">Топ пересечений с %1$d друзьями</string>
+    <string name="common_window_empty">Нет общего free на ближайшую неделю. Добавьте слоты или выберите других друзей</string>
+    <string name="common_window_propose">Предложить</string>
+    <string name="common_window_propose_title">Предложить встречу</string>
+    <string name="common_window_propose_hint">Короткий текст (необязательно)</string>
+    <string name="common_window_default_body">Давайте встретимся в это время?</string>
+    <string name="common_window_send">Отправить</string>
+    <string name="common_window_pick_slot">Выберите окно</string>
+    <string name="common_window_done_title">Отправлено</string>
+    <string name="common_window_done_summary">Друзьям ушли предложения — смотрите тред или ленту</string>
+    <string name="common_window_open_slot">Открыть слот</string>
+    <string name="common_window_to_feed">Назад к друзьям</string>
+    <string name="common_window_full_sub">%1$s · полное пересечение</string>
+    <string name="common_window_partial_sub">%1$s · частичный доступ у кого-то</string>
+    <string name="common_window_grant_full">full</string>
+    <string name="common_window_grant_free_busy">только статус</string>
+    <string name="common_window_error">Не удалось найти общее окно</string>
 </resources>

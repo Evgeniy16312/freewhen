@@ -1,9 +1,9 @@
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import and_, delete, select
 from sqlalchemy.orm import Session
 
 from app.db import get_db
@@ -51,6 +51,32 @@ class PatchEventRequest(BaseModel):
     visibility: str | None = None
     title: str | None = None
     note: str | None = None
+
+
+class BusyBlockIn(BaseModel):
+    start_at: datetime
+    end_at: datetime
+    external_key: str = Field(min_length=1, max_length=512)
+
+
+class SyncBusyRequest(BaseModel):
+    """Replace imported busy blocks for [from, to) from a given source."""
+
+    from_: datetime = Field(alias="from")
+    to: datetime
+    source: str = Field(default="device_calendar", min_length=1, max_length=64)
+    blocks: list[BusyBlockIn] = Field(default_factory=list, max_length=500)
+
+    model_config = {"populate_by_name": True}
+
+
+class SyncBusyResponse(BaseModel):
+    deleted: int
+    created: int
+    source: str
+
+
+ALLOWED_BUSY_SOURCES = {"device_calendar", "google_calendar"}
 
 
 class DayNoteOut(BaseModel):
@@ -170,11 +196,79 @@ def create_my_event(
         visibility=body.visibility,
         title=body.title.strip(),
         note=body.note.strip(),
+        source="",
+        external_key=None,
     )
     db.add(event)
     db.commit()
     db.refresh(event)
     return _to_out(event)
+
+
+@router.post("/v1/me/events/sync-busy", response_model=SyncBusyResponse)
+def sync_my_busy(
+    body: SyncBusyRequest,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> SyncBusyResponse:
+    """Replace imported busy for a window. Manual free/busy/meeting without source stay intact."""
+    source = body.source.strip()
+    if source not in ALLOWED_BUSY_SOURCES:
+        raise HTTPException(status_code=400, detail="Unsupported source")
+    range_start = _aware(body.from_)
+    range_end = _aware(body.to)
+    if range_end <= range_start:
+        raise HTTPException(status_code=400, detail="`to` must be after `from`")
+    # Calendar-day span (DST-safe). Instant delta can be 31d±1h around transitions.
+    if (range_end.date() - range_start.date()).days > 31:
+        raise HTTPException(status_code=400, detail="Range too long (max 31 days)")
+
+    cleaned: list[tuple[datetime, datetime, str]] = []
+    seen_keys: set[str] = set()
+    for block in body.blocks:
+        start = _aware(block.start_at)
+        end = _aware(block.end_at)
+        if end <= start:
+            continue
+        # Clip to requested window.
+        start = max(start, range_start)
+        end = min(end, range_end)
+        if end <= start:
+            continue
+        key = block.external_key.strip()
+        if not key or key in seen_keys:
+            continue
+        seen_keys.add(key)
+        cleaned.append((start, end, key))
+
+    # Wipe every row from this import source before `to` (any occupancy).
+    # Occupancy filter left orphans when a client patched imported busy → free.
+    deleted = db.execute(
+        delete(Event).where(
+            and_(
+                Event.owner_id == user.id,
+                Event.source == source,
+                Event.start_at < range_end,
+            ),
+        ),
+    ).rowcount or 0
+
+    for start, end, key in cleaned:
+        db.add(
+            Event(
+                owner_id=user.id,
+                start_at=start,
+                end_at=end,
+                occupancy="busy",
+                visibility="free_busy",
+                title="",
+                note="",
+                source=source,
+                external_key=key,
+            ),
+        )
+    db.commit()
+    return SyncBusyResponse(deleted=int(deleted), created=len(cleaned), source=source)
 
 
 @router.patch("/v1/me/events/{event_id}", response_model=EventOut)
@@ -187,6 +281,9 @@ def patch_my_event(
     event = db.get(Event, event_id)
     if event is None or event.owner_id != user.id:
         raise HTTPException(status_code=404, detail="Event not found")
+    if (event.source or "").strip():
+        # Imported busy is owned by sync-busy; editing created free+busy duplicates.
+        raise HTTPException(status_code=400, detail="Imported busy is read-only")
     if body.start_at is not None:
         event.start_at = _aware(body.start_at)
     if body.end_at is not None:
@@ -217,6 +314,9 @@ def delete_my_event(
     event = db.get(Event, event_id)
     if event is None or event.owner_id != user.id:
         raise HTTPException(status_code=404, detail="Event not found")
+    if (event.source or "").strip():
+        # Same as PATCH: imported busy is owned by sync-busy (disable toggle to clear).
+        raise HTTPException(status_code=400, detail="Imported busy is read-only")
     db.delete(event)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

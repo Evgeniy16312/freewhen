@@ -165,9 +165,30 @@ Bearer + опционально `{ "refresh_token": "..." }` → `204`.
 Тело без `id` / `owner_id` — как поля Event выше (обязательны `start_at`, `end_at`, `occupancy`).
 
 ### `PATCH /v1/me/events/{event_id}`
-Частичное обновление тех же полей.
+Частичное обновление тех же полей.  
+Imported busy (`source` = `device_calendar` | `google_calendar`) → **400** read-only.
 
 ### `DELETE /v1/me/events/{event_id}` → `204`
+Imported busy → **400** read-only (сброс — тумблер sync / empty `blocks`).
+
+### `POST /v1/me/events/sync-busy`
+Импорт занятости (GROWTH #1). Удаляет все события с тем же `source` где `start_at < to` (любой occupancy), затем создаёт `blocks` (клип в `[from, to)`). Ручные события без `source` не трогает. Лимит окна — 31 календарный день.
+```json
+{
+  "from": "2026-12-05T00:00:00Z",
+  "to": "2026-12-19T00:00:00Z",
+  "source": "device_calendar",
+  "blocks": [
+    {
+      "start_at": "2026-12-05T09:00:00Z",
+      "end_at": "2026-12-05T10:30:00Z",
+      "external_key": "cal:1:evt:99"
+    }
+  ]
+}
+```
+→ `{ "deleted": 3, "created": 1, "source": "device_calendar" }`  
+Создаёт `occupancy=busy`, `visibility=free_busy`, пустые title/note. `source`: `device_calendar` | `google_calendar`. Макс. 31 день, ≤500 blocks.
 
 ### `GET /v1/users/{user_id}/events?from=&to=`
 Чужие события с учётом grant + visibility (поля могут быть урезаны).
@@ -200,7 +221,38 @@ Bearer + опционально `{ "refresh_token": "..." }` → `204`.
 
 ---
 
-## 6. Comments & proposals
+## 6. Common window (общее окно)
+
+### `POST /v1/common-window`
+Ищет пересечение **effective free** (free минус busy/meeting, в т.ч. imported). Находит пересечение `occupancy=free` у меня и выбранных друзей (нужен `grant` ≥ `free_busy`).
+```json
+{
+  "friend_ids": ["uuid", "uuid"],
+  "days": 7,
+  "min_duration_minutes": 45
+}
+```
+→ `{ "windows": [ { "start_at", "end_at", "duration_minutes", "participant_ids", "grants", "partial", "source_events": [ { "user_id", "event_id", "occupancy" } ] } ] }`  
+Топ-3 окна, отсортированные по длительности/скорости.
+
+### `POST /v1/common-window/propose`
+```json
+{
+  "friend_ids": ["uuid"],
+  "start_at": "2026-12-05T16:00:00Z",
+  "end_at": "2026-12-05T18:00:00Z",
+  "body": "Давайте встретимся?"
+}
+```
+Семантика на друга:
+- **L2** `on_their_free` — у друга есть covering free → proposal + comment на их слот + `proposal_created` push
+- **L1** `on_my_free` — иначе создаём/берём мой free (`common_window_invite`) и зовём друга на него
+
+→ `{ "host_event_id": "uuid|null", "targets": [ { "friend_id", "mode", "event_id", "proposal_id?", "comment_id?", "notification_id?" } ] }`
+
+---
+
+## 7. Comments & proposals
 
 ### `GET /v1/comments?target_type=&target_key=`
 - `target_type=event`, `target_key=<event_id>`
@@ -277,7 +329,7 @@ Bearer + опционально `{ "refresh_token": "..." }` → `204`.
 
 ---
 
-## 7. Notifications
+## 8. Notifications
 
 ### `GET /v1/notifications?unread_only=false`
 ```json
@@ -294,7 +346,7 @@ Bearer + опционально `{ "refresh_token": "..." }` → `204`.
 }
 ```
 
-Типы (минимум): `proposal_created`, `proposal_confirmed`, `proposal_declined`, `comment_created`, `meeting_joined`.
+Типы (минимум): `proposal_created`, `proposal_confirmed`, `proposal_declined`, `comment_created`, `meeting_joined`, `common_window_invite`.
 
 ### `POST /v1/notifications/read`
 ```json
@@ -320,7 +372,7 @@ Bearer + опционально `{ "refresh_token": "..." }` → `204`.
 
 ---
 
-## 8. Admin (служебное)
+## 9. Admin (служебное)
 
 Веб-панель: `http://157.228.191.207/admin`  
 Вход: `ADMIN_TOKEN` из `backend/.env` (не коммитить).
@@ -338,7 +390,7 @@ Auth: заголовок `X-Admin-Token: …` или cookie после форм�
 
 ---
 
-## 9. Health (без auth)
+## 10. Health (без auth)
 
 ### `GET /health` → `{ "status", "env", "db" }`
 

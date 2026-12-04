@@ -70,6 +70,7 @@ description: >-
 - [x] Meeting join + participants
 - [x] Notifications list + mark read
 - [x] FCM push: `PUT /v1/me/device-token` + send on comment/proposal (нужен Firebase project + service account на VPS)
+- [x] Common window: `POST /v1/common-window` + `/propose` (L2 on their free / L1 invite to my free)
 
 ## Android MP
 
@@ -93,13 +94,22 @@ description: >-
 - [x] Удалённый/протухший аккаунт: boot `GET /v1/me` + 401 → wipe → экран входа (без краша)
 - [x] Friends: «пригласить» → share ссылки на TG-канал MyTime Builds (последняя APK)
 - [x] FCM client: token → API, MessagingService, POST_NOTIFICATIONS (нужен `google-services.json`)
+- [x] Common window MVP: Friends hero A + entry C, picker E, top-3 H, propose L (L2→L1)
+- [ ] Push deep link → тред слота (common_window / proposal)
 - [ ] Refresh-token interceptor (авто-обновление 401)
+
+## Product growth
+
+Живой чеклист аудитории/delight: [`docs/GROWTH_CHECKLIST.md`](../../../docs/GROWTH_CHECKLIST.md)  
+Сейчас в работе: **#2** invite без МП + deep link ([`GROWTH_CHECKLIST.md`](../../../docs/GROWTH_CHECKLIST.md)).  
+#1 busy-sync MVP — **done**.
 
 ## Product / release leftovers
 
 - [ ] Signing key + AAB для RuStore
 - [ ] Скриншоты / иконка 512
 - [ ] Публикация RuStore
+- [ ] Домен + HTTPS (см. GROWTH #5)
 
 ## Changelog
 
@@ -153,5 +163,16 @@ description: >-
 | 2026-12-04 | `/v1/me` отдаёт `phone_e164` владельцу → профиль показывает активный номер, а не только локальный кэш. |
 | 2026-12-04 | FCM push на комментарий/proposal: device_tokens + PUT /v1/me/device-token + Android MessagingService. |
 | 2026-12-04 | Firebase project phoneauthentication-9290b: 4 Android apps + google-services.json + SA на VPS, fcm_enabled=true. |
+| 2026-12-05 | Common window MVP: API compute+propose (L2/L1), Friends hero A + C, picker E, results H, propose L. |
+| 2026-12-05 | Common window: L2 только при полном cover free; smoke find/propose/403 на VPS; Android Instant parse fail-safe. |
+| 2026-12-05 | GROWTH_CHECKLIST.md: приоритеты аудитории #1–10; старт #1 busy-sync MVP. |
+| 2026-12-05 | #1 busy-sync: `POST /v1/me/events/sync-busy` + device calendar import + Settings toggle. |
+| 2026-12-05 | #1 closed: soft sync on foreground/resume (TTL 20m) + Settings hint. Next: GROWTH #2. |
+| 2026-12-05 | #1 review fixes: calendar read try/catch, stable merge keys, TTL+mutex, disable after clear. |
+| 2026-12-05 | #1 2nd pass: no wipe on calendar read failure; cancel/visible filters + OEM fallback; enable UI rollback. |
+| 2026-12-05 | #1 3rd pass: sync-busy clears start_at<to (no stale past); DST calendar-day window; soft-fail TTL; OEM proj fallback. |
+| 2026-12-05 | #1 4th pass: wipe by source (not only busy); PATCH imported → 400; range limit by calendar days. |
+| 2026-12-05 | #1 5th pass: busy-sync pref per userId + clear on LocalDataWiper (no leak across accounts). |
+| 2026-12-05 | #1 hard pass: enable/disable under mutex; token snapshot; all-day TZ; Room overlap; common-window−busy; DELETE 400; UI lock. |
 
-Updated: 2026-12-04
+Updated: 2026-12-05

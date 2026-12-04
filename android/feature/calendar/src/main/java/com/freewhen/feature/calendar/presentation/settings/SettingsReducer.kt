@@ -66,6 +66,13 @@ class SettingsReducer @Inject constructor() : Reducer<SettingsAction, SettingsSt
                 errorEpoch = if (action.message.isBlank()) state.errorEpoch else state.errorEpoch + 1,
                 showLogoutConfirm = false,
                 showDeleteConfirm = false,
+                deviceBusySyncing = false,
+            )
+            is SettingsAction.SetDeviceBusySyncEnabled -> state.copy(
+                deviceBusySyncEnabled = action.enabled,
+            )
+            is SettingsAction.SetDeviceBusySyncing -> state.copy(
+                deviceBusySyncing = action.syncing,
             )
         }
 }

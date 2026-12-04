@@ -29,6 +29,8 @@ data class SettingsState(
     val errorMessage: String = "",
     val errorEpoch: Int = 0,
     val appVersion: String = "",
+    val deviceBusySyncEnabled: Boolean = false,
+    val deviceBusySyncing: Boolean = false,
 ) : MviState {
     val avatarLetter: String
         get() = displayName.trim().firstOrNull()?.uppercaseChar()?.toString()
@@ -56,6 +58,10 @@ sealed interface SettingsIntent : MviIntent {
     data class OnEditPhoneChanged(val value: String) : SettingsIntent
     data class OnAvatarPicked(val uri: String) : SettingsIntent
     data object OnAvatarClear : SettingsIntent
+    data object OnToggleDeviceBusySync : SettingsIntent
+    data object OnSyncDeviceBusyNow : SettingsIntent
+    data object OnCalendarPermissionGranted : SettingsIntent
+    data object OnCalendarPermissionDenied : SettingsIntent
 }
 
 @Stable
@@ -87,10 +93,13 @@ sealed interface SettingsAction : MviAction {
     data object SetSavingProfile : SettingsAction
     data object ClearStatus : SettingsAction
     data class SetError(val message: String) : SettingsAction
+    data class SetDeviceBusySyncEnabled(val enabled: Boolean) : SettingsAction
+    data class SetDeviceBusySyncing(val syncing: Boolean) : SettingsAction
 }
 
 @Stable
 sealed interface SettingsEffect : MviEffect {
     data class OpenUrl(val url: String) : SettingsEffect
     data object NavigateToAuth : SettingsEffect
+    data object RequestCalendarPermission : SettingsEffect
 }

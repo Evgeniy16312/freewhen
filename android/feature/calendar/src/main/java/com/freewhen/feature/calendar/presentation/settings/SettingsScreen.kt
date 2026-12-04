@@ -1,5 +1,6 @@
 package com.freewhen.feature.calendar.presentation.settings
 
+import android.Manifest
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -82,6 +84,16 @@ fun ProfileScreen(
         viewModel.bindVersion(versionName)
     }
 
+    val calendarPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            viewModel.onIntent(SettingsIntent.OnCalendarPermissionGranted)
+        } else {
+            viewModel.onIntent(SettingsIntent.OnCalendarPermissionDenied)
+        }
+    }
+
     ObserveAsEvents(viewModel.effect) { effect ->
         when (effect) {
             is SettingsEffect.OpenUrl -> {
@@ -94,6 +106,8 @@ fun ProfileScreen(
                     route = AuthRoutes.Root.route,
                     popUpToRoute = MainRoutes.Root.route,
                 )
+            SettingsEffect.RequestCalendarPermission ->
+                calendarPermissionLauncher.launch(Manifest.permission.READ_CALENDAR)
         }
     }
 
@@ -125,6 +139,8 @@ fun ProfileScreen(
                 )
             },
             onClearAvatar = { viewModel.onIntent(SettingsIntent.OnAvatarClear) },
+            onToggleBusySync = { viewModel.onIntent(SettingsIntent.OnToggleDeviceBusySync) },
+            onSyncBusyNow = { viewModel.onIntent(SettingsIntent.OnSyncDeviceBusyNow) },
         )
     }
 
@@ -206,6 +222,39 @@ fun ProfileScreen(
                     onClick = handlers.onPrivacy,
                     showDivider = true,
                 )
+                FreeWhenSettingRow(
+                    title = stringResource(R.string.settings_busy_sync),
+                    value = when {
+                        state.deviceBusySyncing -> stringResource(R.string.settings_busy_sync_working)
+                        state.deviceBusySyncEnabled -> stringResource(R.string.settings_busy_sync_on)
+                        else -> stringResource(R.string.settings_busy_sync_off)
+                    },
+                    onClick = handlers.onToggleBusySync.takeUnless { state.deviceBusySyncing },
+                    showDivider = false,
+                )
+                Text(
+                    text = stringResource(R.string.settings_busy_sync_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = FreeWhenColors.Ink.copy(alpha = 0.55f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Size.dp2, vertical = Size.dp4),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = Size.dp8)
+                        .height(Size.dp1)
+                        .background(FreeWhenColors.Line.copy(alpha = 0.55f)),
+                )
+                if (state.deviceBusySyncEnabled) {
+                    FreeWhenSettingRow(
+                        title = stringResource(R.string.settings_busy_sync_now),
+                        value = null,
+                        onClick = handlers.onSyncBusyNow.takeUnless { state.deviceBusySyncing },
+                        showDivider = true,
+                    )
+                }
                 FreeWhenSettingRow(
                     title = stringResource(R.string.settings_theme),
                     value = stringResource(
@@ -546,4 +595,6 @@ private data class ProfileHandlers(
     val onEditPhone: (String) -> Unit,
     val onPickAvatar: () -> Unit,
     val onClearAvatar: () -> Unit,
+    val onToggleBusySync: () -> Unit,
+    val onSyncBusyNow: () -> Unit,
 )

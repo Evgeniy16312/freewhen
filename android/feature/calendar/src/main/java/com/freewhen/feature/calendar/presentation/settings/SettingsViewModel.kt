@@ -43,6 +43,14 @@ class SettingsViewModel @Inject constructor(
             is SettingsIntent.OnEditPhoneChanged -> delegate.setEditPhone(intent.value)
             is SettingsIntent.OnAvatarPicked -> delegate.saveAvatar(intent.uri)
             SettingsIntent.OnAvatarClear -> delegate.clearAvatar()
+            SettingsIntent.OnToggleDeviceBusySync -> delegate.toggleDeviceBusySync(
+                currentlyEnabled = viewState.deviceBusySyncEnabled,
+            )
+            SettingsIntent.OnSyncDeviceBusyNow -> delegate.syncDeviceBusyNow()
+            SettingsIntent.OnCalendarPermissionGranted ->
+                delegate.onCalendarPermissionGranted()
+            SettingsIntent.OnCalendarPermissionDenied ->
+                delegate.onCalendarPermissionDenied()
         }
     }
 }

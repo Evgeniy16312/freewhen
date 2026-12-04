@@ -9,6 +9,7 @@ import com.freewhen.domain.calendar.usecase.ObserveMonthMarkersParams
 import com.freewhen.domain.calendar.usecase.ObserveMonthMarkersUseCase
 import com.freewhen.domain.calendar.usecase.RefreshCalendarParams
 import com.freewhen.domain.calendar.usecase.RefreshCalendarUseCase
+import com.freewhen.domain.calendar.usecase.SyncDeviceBusyUseCase
 import com.freewhen.feature.calendar.R
 import com.freewhen.feature.calendar.presentation.mapper.CalendarUiMappers
 import com.freewhen.ui.mvi.IntentDelegate
@@ -21,6 +22,7 @@ import javax.inject.Inject
 class MonthIntentDelegate @Inject constructor(
     private val observeMonthMarkersUseCase: ObserveMonthMarkersUseCase,
     private val refreshCalendarUseCase: RefreshCalendarUseCase,
+    private val syncDeviceBusyUseCase: SyncDeviceBusyUseCase,
     private val mapper: CalendarUiMappers,
     @ApplicationContext private val context: Context,
 ) : IntentDelegate<MonthAction, MonthEffect>() {
@@ -101,8 +103,17 @@ class MonthIntentDelegate @Inject constructor(
     fun refresh(month: YearMonth) = refreshInternal(month, force = true, showIndicator = true)
 
     /** Возврат на экран — мягкий refresh по TTL, без force (иначе двойной sync и прыжки). */
-    fun resumeRefresh(month: YearMonth) =
+    fun resumeRefresh(month: YearMonth) {
+        softBusySyncIfOwner()
         refreshInternal(month, force = false, showIndicator = false)
+    }
+
+    private fun softBusySyncIfOwner() {
+        if (asViewer) return
+        launchRequest(REQUEST_BUSY_SOFT, RequestStrategy.IGNORE_IF_RUNNING) {
+            runCatching { syncDeviceBusyUseCase.syncIfDue() }
+        }
+    }
 
     private fun refreshInternal(
         month: YearMonth,
@@ -148,6 +159,12 @@ class MonthIntentDelegate @Inject constructor(
 
     fun back() = onEffect(MonthEffect.NavigateBack)
 
+    fun openCommonWindow() {
+        val id = friendId
+        if (!asViewer || id.isNullOrBlank()) return
+        onEffect(MonthEffect.OpenCommonWindow(preselectFriendId = id))
+    }
+
     private fun weekDays(): List<String> =
         listOf(
             context.getString(R.string.calendar_weekday_mon),
@@ -165,5 +182,6 @@ class MonthIntentDelegate @Inject constructor(
     private companion object {
         const val REQUEST_OBSERVE = "month_observe"
         const val REQUEST_REFRESH = "month_refresh"
+        const val REQUEST_BUSY_SOFT = "month_busy_soft"
     }
 }

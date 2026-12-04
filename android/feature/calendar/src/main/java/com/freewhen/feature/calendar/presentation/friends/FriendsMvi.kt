@@ -59,6 +59,8 @@ sealed interface FriendsIntent : MviIntent {
     data class OnFriendClick(val friend: FriendUiModel) : FriendsIntent
     data class OnInviteClick(val friend: FriendUiModel) : FriendsIntent
     data class OnQueryChanged(val query: String) : FriendsIntent
+    data object OnCommonWindowClick : FriendsIntent
+    data class OnCommonWindowWithFriend(val friend: FriendUiModel) : FriendsIntent
 }
 
 @Stable
@@ -84,5 +86,9 @@ sealed interface FriendsEffect : MviEffect {
     data class ShareInvite(
         val text: String,
         val chooserTitle: String,
+    ) : FriendsEffect
+
+    data class OpenCommonWindow(
+        val preselectFriendId: String = "",
     ) : FriendsEffect
 }

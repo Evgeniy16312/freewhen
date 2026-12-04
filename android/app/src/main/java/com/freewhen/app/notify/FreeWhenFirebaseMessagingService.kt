@@ -50,6 +50,7 @@ class FreeWhenFirebaseMessagingService : FirebaseMessagingService() {
             "proposal_confirmed" -> "Встреча подтверждена"
             "proposal_declined" -> "Предложение отклонено"
             "meeting_joined" -> "Участник присоединился"
+            "common_window_invite" -> "Общее окно"
             else -> "MyTime"
         }
 }

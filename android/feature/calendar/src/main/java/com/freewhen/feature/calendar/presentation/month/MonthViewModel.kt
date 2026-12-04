@@ -47,6 +47,7 @@ class MonthViewModel @Inject constructor(
             MonthIntent.OnRefresh -> delegate.refresh(viewState.month)
             MonthIntent.OnResumeRefresh -> delegate.resumeRefresh(viewState.month)
             MonthIntent.OnBack -> delegate.back()
+            MonthIntent.OnCommonWindowClick -> delegate.openCommonWindow()
         }
     }
 }

@@ -307,7 +307,10 @@ class CalendarLocalDataSource @Inject constructor(
         val start = month.atDay(1)
         val end = month.atEndOfMonth()
         return start.datesUntil(end.plusDays(1)).map { date ->
-            val dayEvents = events.filter { it.startAt.atZone(zone).toLocalDate() == date }
+            val dayStart = date.atStartOfDay(zone).toInstant()
+            val dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant()
+            // Overlap with local day (multi-day / cross-midnight imported busy).
+            val dayEvents = events.filter { it.startAt < dayEnd && it.endAt > dayStart }
             val commentCount = if (!asViewer || grant == FriendGrant.FULL) {
                 comments.count { comment ->
                     when (val target = comment.target) {

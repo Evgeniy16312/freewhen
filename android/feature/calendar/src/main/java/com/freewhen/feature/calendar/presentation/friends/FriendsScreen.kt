@@ -7,12 +7,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,7 +30,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +48,7 @@ import com.freewhen.ui.designsystem.FreeWhenCompactChip
 import com.freewhen.ui.designsystem.FreeWhenPersonRow
 import com.freewhen.ui.designsystem.FreeWhenSearchField
 import com.freewhen.ui.designsystem.FreeWhenSectionLabel
+import com.freewhen.ui.designsystem.FreeWhenShape
 import com.freewhen.ui.designsystem.FriendsScreenShimmer
 import com.freewhen.ui.mvi.ObserveAsEvents
 
@@ -102,6 +108,8 @@ fun FriendsScreen(
                     Intent.createChooser(send, effect.chooserTitle),
                 )
             }
+            is FriendsEffect.OpenCommonWindow ->
+                navigator.navigate(NavRoutes.commonWindow(effect.preselectFriendId))
         }
     }
 
@@ -111,6 +119,10 @@ fun FriendsScreen(
             onInvite = { viewModel.onIntent(FriendsIntent.OnInviteClick(it)) },
             onQuery = { viewModel.onIntent(FriendsIntent.OnQueryChanged(it)) },
             onRefresh = { viewModel.onIntent(FriendsIntent.OnSyncClick) },
+            onCommonWindow = { viewModel.onIntent(FriendsIntent.OnCommonWindowClick) },
+            onCommonWindowWithFriend = {
+                viewModel.onIntent(FriendsIntent.OnCommonWindowWithFriend(it))
+            },
             onConfirmRationale = {
                 viewModel.onIntent(FriendsIntent.OnConfirmContactsRationale)
             },
@@ -137,6 +149,12 @@ fun FriendsScreen(
                 .padding(top = Size.dp8),
         ) {
             // Title + sync icon live in MainScreen FreeWhenTopBar.
+            CommonWindowHero(
+                onClick = handlers.onCommonWindow,
+                enabled = !showShimmer,
+                modifier = Modifier.padding(bottom = Size.dp12),
+            )
+
             FreeWhenSearchField(
                 query = state.query,
                 onQueryChange = handlers.onQuery,
@@ -163,6 +181,7 @@ fun FriendsScreen(
                         listState = listState,
                         onFriend = handlers.onFriend,
                         onInvite = handlers.onInvite,
+                        onCommonWindowWithFriend = handlers.onCommonWindowWithFriend,
                     )
                 }
             }
@@ -207,11 +226,50 @@ fun FriendsScreen(
 }
 
 @Composable
+private fun CommonWindowHero(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(FreeWhenShape.Card)
+            .background(FreeWhenColors.Olive)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = Size.dp16, vertical = Size.dp14),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.common_window_hero_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = FreeWhenColors.OnOlive,
+            )
+            Text(
+                text = stringResource(R.string.common_window_hero_sub),
+                style = MaterialTheme.typography.bodySmall,
+                color = FreeWhenColors.OnOlive.copy(alpha = 0.85f),
+            )
+        }
+        Text(
+            text = "→",
+            style = MaterialTheme.typography.titleLarge,
+            color = FreeWhenColors.OnOlive,
+            modifier = Modifier.padding(start = Size.dp8),
+        )
+    }
+}
+
+@Composable
 private fun FriendsListContent(
     state: FriendsState,
     listState: LazyListState,
     onFriend: (FriendUiModel) -> Unit,
     onInvite: (FriendUiModel) -> Unit,
+    onCommonWindowWithFriend: (FriendUiModel) -> Unit,
 ) {
     val myTime = state.myTimeFriends
     val contacts = state.phoneContacts
@@ -256,9 +314,20 @@ private fun FriendsListContent(
                             initials = friend.name.take(1),
                             onClick = { onFriend(friend) },
                             trailing = {
-                                FreeWhenCompactChip(
-                                    text = grantChipLabel(friend.grant),
-                                )
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(Size.dp6),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    FreeWhenCompactChip(
+                                        text = stringResource(R.string.common_window_with_friend),
+                                        modifier = Modifier.clickable {
+                                            onCommonWindowWithFriend(friend)
+                                        },
+                                    )
+                                    FreeWhenCompactChip(
+                                        text = grantChipLabel(friend.grant),
+                                    )
+                                }
                             },
                         )
                     }
@@ -324,6 +393,8 @@ private data class FriendsHandlers(
     val onInvite: (FriendUiModel) -> Unit,
     val onQuery: (String) -> Unit,
     val onRefresh: () -> Unit,
+    val onCommonWindow: () -> Unit,
+    val onCommonWindowWithFriend: (FriendUiModel) -> Unit,
     val onConfirmRationale: () -> Unit,
     val onDismissRationale: () -> Unit,
 )

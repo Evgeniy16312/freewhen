@@ -9,8 +9,12 @@ object NavRoutes {
     const val FRIEND_DAY = "friend/{friendId}/{friendName}/{grant}/day/{date}"
     const val THREAD_DAY = "thread/day/{date}"
     const val THREAD_SLOT = "thread/slot/{slotId}"
+    const val COMMON_WINDOW = "commonWindow?preselect={preselect}"
 
     fun day(dateIso: String): String = "day/$dateIso"
+
+    fun commonWindow(preselectFriendId: String = ""): String =
+        "commonWindow?preselect=${preselectFriendId.encodeRouteArg()}"
 
     fun friendMonth(
         friendId: String,
@@ -53,4 +57,5 @@ object CalendarRoutes {
     val FriendDay = StaticRoute(NavRoutes.FRIEND_DAY)
     val ThreadDay = StaticRoute(NavRoutes.THREAD_DAY)
     val ThreadSlot = StaticRoute(NavRoutes.THREAD_SLOT)
+    val CommonWindow = StaticRoute(NavRoutes.COMMON_WINDOW)
 }

@@ -6,6 +6,7 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Header
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -35,6 +36,12 @@ interface EventsApi {
     suspend fun deleteMyEvent(
         @Path("eventId") eventId: String,
     ): Response<Unit>
+
+    @POST("v1/me/events/sync-busy")
+    suspend fun syncBusy(
+        @Header("Authorization") authorization: String,
+        @Body body: SyncBusyRequestDto,
+    ): SyncBusyResponseDto
 
     @GET("v1/me/days")
     suspend fun listMyDays(
@@ -98,6 +105,28 @@ data class PatchEventRequestDto(
     @Json(name = "visibility") val visibility: String? = null,
     @Json(name = "title") val title: String? = null,
     @Json(name = "note") val note: String? = null,
+)
+
+@JsonClass(generateAdapter = true)
+data class SyncBusyRequestDto(
+    @Json(name = "from") val from: String,
+    @Json(name = "to") val to: String,
+    @Json(name = "source") val source: String = "device_calendar",
+    @Json(name = "blocks") val blocks: List<BusyBlockDto> = emptyList(),
+)
+
+@JsonClass(generateAdapter = true)
+data class BusyBlockDto(
+    @Json(name = "start_at") val startAt: String,
+    @Json(name = "end_at") val endAt: String,
+    @Json(name = "external_key") val externalKey: String,
+)
+
+@JsonClass(generateAdapter = true)
+data class SyncBusyResponseDto(
+    @Json(name = "deleted") val deleted: Int = 0,
+    @Json(name = "created") val created: Int = 0,
+    @Json(name = "source") val source: String = "",
 )
 
 @JsonClass(generateAdapter = true)

@@ -124,6 +124,18 @@ class FriendsIntentDelegate @Inject constructor(
         onAction(FriendsAction.SetQuery(query))
     }
 
+    fun openCommonWindow(preselectFriendId: String = "") {
+        onEffect(FriendsEffect.OpenCommonWindow(preselectFriendId = preselectFriendId))
+    }
+
+    fun openCommonWindowWithFriend(friend: FriendUiModel) {
+        if (friend.grant == FriendGrant.NONE) {
+            inviteFriend(friend)
+            return
+        }
+        openCommonWindow(preselectFriendId = friend.id)
+    }
+
     private fun syncDeviceContacts(minVisibleMs: Long) {
         launchRequest(REQUEST_SYNC, RequestStrategy.IGNORE_IF_RUNNING) {
             val showShimmer = minVisibleMs > 0L

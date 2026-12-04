@@ -370,10 +370,12 @@ class CalendarRepositoryImpl @Inject constructor(
             } else {
                 safeApiCall { eventsApi.listUserEvents(ownerId, fromIso, toIso) }
             }
+            var eventsOk = false
             when (eventsResult) {
                 is Either.Right -> {
                     val events = eventsResult.value.events.map(EventDtoMapper::toDomain)
                     local.replaceOwnerEvents(ownerId, events)
+                    eventsOk = true
                 }
                 is Either.Left -> Unit
             }
@@ -391,7 +393,10 @@ class CalendarRepositoryImpl @Inject constructor(
                 }
                 is Either.Left -> Unit
             }
-            syncedAtMs[cacheKey] = System.currentTimeMillis()
+            // Only TTL-cache successful event pulls — failed sync must retry.
+            if (eventsOk) {
+                syncedAtMs[cacheKey] = System.currentTimeMillis()
+            }
         }
     }
 

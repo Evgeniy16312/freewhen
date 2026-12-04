@@ -4,6 +4,7 @@ import com.freewhen.data.remote.AuthInterceptor
 import com.freewhen.data.remote.UnauthorizedInterceptor
 import com.freewhen.data.remote.api.AuthApi
 import com.freewhen.data.remote.api.CalendarApi
+import com.freewhen.data.remote.api.CommonWindowApi
 import com.freewhen.data.remote.api.ContactsApi
 import com.freewhen.data.remote.api.EventsApi
 import com.freewhen.data.remote.api.SocialApi
@@ -80,4 +81,9 @@ object NetworkDataModule {
     @Singleton
     fun provideSocialApi(retrofit: Retrofit): SocialApi =
         retrofit.create(SocialApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideCommonWindowApi(retrofit: Retrofit): CommonWindowApi =
+        retrofit.create(CommonWindowApi::class.java)
 }

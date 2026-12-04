@@ -27,6 +27,7 @@ _TITLES = {
     "proposal_confirmed": "Встреча подтверждена",
     "proposal_declined": "Предложение отклонено",
     "meeting_joined": "Участник присоединился",
+    "common_window_invite": "Общее окно",
 }
 
 
@@ -34,7 +35,7 @@ def push_copy(type_: str, payload: dict[str, Any]) -> tuple[str, str]:
     author = str(payload.get("author_name") or payload.get("display_name") or "").strip()
     text = str(payload.get("body") or "").strip()
     title = _TITLES.get(type_, "MyTime")
-    if type_ in {"comment_created", "proposal_created"}:
+    if type_ in {"comment_created", "proposal_created", "common_window_invite"}:
         body = ": ".join(p for p in (author, text) if p) or title
     elif type_ == "proposal_confirmed":
         body = text or "Предложение принято"

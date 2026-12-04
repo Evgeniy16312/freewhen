@@ -33,6 +33,7 @@ import com.freewhen.ui.designsystem.FreeWhenMetaChip
 import com.freewhen.ui.designsystem.FreeWhenMonthDayCell
 import com.freewhen.ui.designsystem.FreeWhenMonthPagerHeader
 import com.freewhen.ui.designsystem.FreeWhenNavHeader
+import com.freewhen.ui.designsystem.FreeWhenPrimaryButton
 import com.freewhen.ui.designsystem.FreeWhenWeekdayRow
 import com.freewhen.ui.designsystem.MonthScreenShimmer
 import com.freewhen.ui.mvi.ObserveAsEvents
@@ -80,6 +81,8 @@ fun MonthScreen(
                 }
             }
             MonthEffect.NavigateBack -> navigator.navigateUp()
+            is MonthEffect.OpenCommonWindow ->
+                navigator.navigate(NavRoutes.commonWindow(effect.preselectFriendId))
         }
     }
 
@@ -91,6 +94,7 @@ fun MonthScreen(
             onDay = { viewModel.onIntent(MonthIntent.OnDayClick(it)) },
             onRefresh = { viewModel.onIntent(MonthIntent.OnRefresh) },
             onBack = { viewModel.onIntent(MonthIntent.OnBack) },
+            onCommonWindow = { viewModel.onIntent(MonthIntent.OnCommonWindowClick) },
         )
     }
 
@@ -137,6 +141,13 @@ fun MonthScreen(
                     Text(
                         text = stringResource(R.string.calendar_viewer_hint),
                         color = FreeWhenColors.Ink.copy(alpha = 0.55f),
+                    )
+                    FreeWhenPrimaryButton(
+                        label = stringResource(
+                            R.string.common_window_with_friend_named,
+                            state.friendName.orEmpty(),
+                        ),
+                        onClick = handlers.onCommonWindow,
                     )
                 } else {
                     // Title + theme live in MainScreen FreeWhenTopBar (status-bar safe).
@@ -193,4 +204,5 @@ private data class MonthHandlers(
     val onDay: (java.time.LocalDate) -> Unit,
     val onRefresh: () -> Unit,
     val onBack: () -> Unit,
+    val onCommonWindow: () -> Unit,
 )

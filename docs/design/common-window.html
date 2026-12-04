@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MyTime — Общее окно · сценарии и вариации</title>
+  <style>
+    :root {
+      --olive: #556B2F;
+      --olive-muted: #E7EBD9;
+      --bg: #EEF0E6;
+      --surface: #F7F5EE;
+      --glass: rgba(255, 253, 248, 0.72);
+      --ink: #1F1C17;
+      --busy: #D6D2C8;
+      --line: #C9C3B5;
+      --danger: #B42318;
+      --on-olive: #FFFDF8;
+      --muted: rgba(31, 28, 23, 0.55);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px 28px 80px;
+      color: var(--ink);
+      background:
+        radial-gradient(900px 500px at 10% -10%, #dfe6c8 0%, transparent 55%),
+        radial-gradient(700px 420px at 90% 0%, #e8e2d4 0%, transparent 50%),
+        #e4e0d8;
+    }
+    h1 { margin: 0 0 6px; font-size: 28px; letter-spacing: -0.03em; }
+    .lead { max-width: 920px; color: #555; line-height: 1.5; margin: 0 0 18px; }
+    .toc {
+      display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 34px;
+    }
+    .toc a {
+      text-decoration: none; color: var(--olive); font-size: 13px; font-weight: 650;
+      background: var(--olive-muted); padding: 6px 12px; border-radius: 999px;
+    }
+    section { margin-bottom: 48px; }
+    .sec-title {
+      font-size: 20px; font-weight: 740; letter-spacing: -0.02em;
+      margin: 0 0 6px; display: flex; align-items: baseline; gap: 10px;
+    }
+    .sec-title .tag {
+      font-size: 11px; font-weight: 700; color: var(--olive);
+      background: var(--olive-muted); padding: 3px 8px; border-radius: 999px;
+    }
+    .sec-note { color: #666; font-size: 13px; margin: 0 0 16px; max-width: 880px; line-height: 1.45; }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 22px;
+    }
+    .phone-wrap { display: flex; flex-direction: column; gap: 8px; }
+    .label { font-weight: 720; font-size: 14px; }
+    .hint { font-size: 12px; color: #666; line-height: 1.4; }
+    .pick {
+      font-size: 12px; font-weight: 700; color: var(--olive);
+      border: 1.5px dashed rgba(85,107,47,.45); border-radius: 10px;
+      padding: 8px 10px; background: rgba(231,235,217,.5);
+    }
+    .pick.alt { color: #6a5a3a; border-color: #c9b896; background: #f3ead8; }
+    .phone {
+      width: 270px; border: 3px solid #222; border-radius: 30px;
+      padding: 10px 8px 12px; background: #111;
+      box-shadow: 0 16px 32px rgba(0,0,0,.14);
+    }
+    .notch { width: 76px; height: 8px; border-radius: 8px; background: #333; margin: 0 auto 8px; }
+    .screen {
+      position: relative; overflow: hidden;
+      background: var(--bg); border-radius: 20px; min-height: 520px;
+      padding: 12px; display: flex; flex-direction: column; gap: 8px; color: var(--ink);
+    }
+    .screen::before, .screen::after {
+      content: ""; position: absolute; border-radius: 50%; pointer-events: none; z-index: 0;
+    }
+    .screen::before {
+      width: 180px; height: 180px; top: -50px; right: -40px;
+      background: radial-gradient(circle, rgba(85,107,47,.18), transparent 70%);
+    }
+    .screen::after {
+      width: 140px; height: 140px; bottom: 80px; left: -50px;
+      background: radial-gradient(circle, rgba(200,180,120,.2), transparent 70%);
+    }
+    .screen > * { position: relative; z-index: 1; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .top .back { color: var(--olive); font-weight: 740; font-size: 14px; }
+    .h { font-size: 18px; font-weight: 760; letter-spacing: -0.02em; }
+    .sub { font-size: 11px; color: var(--muted); line-height: 1.35; }
+    .glass {
+      background: var(--glass); border: 1px solid var(--line);
+      border-radius: 14px; backdrop-filter: blur(8px);
+    }
+    .row-person {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 14px;
+      background: var(--glass); border: 1px solid var(--line);
+    }
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--olive-muted); color: var(--olive);
+      display: grid; place-items: center; font-weight: 740; font-size: 13px; flex-shrink: 0;
+    }
+    .avatar.on { outline: 2px solid var(--olive); outline-offset: 1px; }
+    .name { font-weight: 700; font-size: 13px; }
+    .meta { font-size: 11px; color: var(--muted); }
+    .check {
+      margin-left: auto; width: 22px; height: 22px; border-radius: 50%;
+      border: 1.5px solid var(--line); display: grid; place-items: center;
+      font-size: 12px; color: transparent;
+    }
+    .check.on { background: var(--olive); border-color: var(--olive); color: #fff; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 11px; font-weight: 650; padding: 6px 10px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--line); color: var(--ink);
+    }
+    .chip.on { background: var(--olive); color: var(--on-olive); border-color: var(--olive); }
+    .chip.soft { background: var(--olive-muted); border-color: transparent; color: var(--olive); }
+    .btn {
+      border: none; border-radius: 12px; padding: 12px; font-size: 13px;
+      font-weight: 740; text-align: center; width: 100%;
+    }
+    .btn-p { background: var(--olive); color: var(--on-olive); }
+    .btn-g { background: transparent; color: var(--olive); border: 1.5px solid var(--olive); }
+    .btn-m { background: var(--busy); color: var(--ink); }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sticky {
+      margin-top: auto; padding-top: 8px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .slot {
+      border-radius: 14px; padding: 12px; background: var(--olive-muted);
+      border: 1px solid rgba(85,107,47,.28);
+    }
+    .slot .t { font-weight: 760; font-variant-numeric: tabular-nums; font-size: 14px; }
+    .slot .m { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .slot .who { display: flex; gap: -4px; margin-top: 8px; }
+    .slot .who .avatar { width: 24px; height: 24px; font-size: 10px; margin-left: -4px; border: 1.5px solid var(--bg); }
+    .slot .who .avatar:first-child { margin-left: 0; }
+    .slot.selected { outline: 2px solid var(--olive); background: #dfe6c4; }
+    .slot.busyish { background: var(--busy); border-color: transparent; }
+    .rank {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 20px; height: 20px; border-radius: 6px; font-size: 11px; font-weight: 800;
+      background: var(--olive); color: #fff; margin-right: 6px;
+    }
+    .empty {
+      margin: auto 0; text-align: center; padding: 24px 12px; color: var(--muted);
+      font-size: 13px; line-height: 1.45;
+    }
+    .empty b { color: var(--ink); display: block; margin-bottom: 6px; font-size: 15px; }
+    .nav {
+      margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 2px; padding: 8px 4px; border-radius: 18px;
+      background: var(--glass); border: 1px solid var(--line);
+      font-size: 9px; text-align: center; color: var(--muted);
+    }
+    .nav .on {
+      background: var(--olive-muted); color: var(--olive); font-weight: 740;
+      border-radius: 12px; padding: 6px 2px;
+    }
+    .nav div { padding: 6px 2px; }
+    .search {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 12px; border-radius: 14px;
+      background: var(--glass); border: 1px solid var(--line);
+      font-size: 12px; color: var(--muted);
+    }
+    .pill-cta {
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px; border-radius: 16px;
+      background: linear-gradient(135deg, #e7ebd9, #f7f5ee);
+      border: 1px solid rgba(85,107,47,.25);
+    }
+    .pill-cta .ico {
+      width: 40px; height: 40px; border-radius: 12px; background: var(--olive);
+      color: #fff; display: grid; place-items: center; font-size: 18px; flex-shrink: 0;
+    }
+    .sheet {
+      margin-top: auto; background: var(--surface); border-radius: 18px 18px 14px 14px;
+      border: 1px solid var(--line); padding: 12px; box-shadow: 0 -8px 24px rgba(0,0,0,.08);
+    }
+    .handle { width: 36px; height: 4px; border-radius: 4px; background: var(--line); margin: 0 auto 10px; }
+    .timeline { display: flex; flex-direction: column; gap: 4px; }
+    .tl-day { font-size: 11px; font-weight: 740; color: var(--muted); margin: 6px 0 2px; }
+    .bar {
+      height: 28px; border-radius: 8px; background: var(--busy); position: relative; overflow: hidden;
+    }
+    .bar .free {
+      position: absolute; top: 0; bottom: 0; background: var(--olive);
+      opacity: .85; border-radius: 6px;
+    }
+    .bar .lbl {
+      position: absolute; inset: 0; display: grid; place-items: center;
+      font-size: 10px; font-weight: 700; color: #fff; mix-blend-mode: difference;
+    }
+    .toast {
+      position: absolute; left: 12px; right: 12px; bottom: 72px; z-index: 3;
+      background: var(--ink); color: var(--on-olive); border-radius: 12px;
+      padding: 10px 12px; font-size: 12px; font-weight: 650;
+    }
+    .badge {
+      display: inline-block; font-size: 10px; font-weight: 740; padding: 2px 7px;
+      border-radius: 999px; background: var(--olive-muted); color: var(--olive); vertical-align: middle;
+    }
+    .badge.warn { background: #f0e4df; color: #8a3b2c; }
+    .flow {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin: 0 0 20px; font-size: 13px;
+    }
+    .flow b {
+      background: var(--olive); color: #fff; padding: 4px 10px; border-radius: 999px; font-weight: 700;
+    }
+    .flow span { color: #777; }
+    .compare {
+      border: 1px solid #cfc8b8; background: rgba(255,253,248,.55);
+      border-radius: 16px; padding: 14px; margin-bottom: 18px;
+    }
+    .compare h3 { margin: 0 0 6px; font-size: 15px; }
+    .compare p { margin: 0; font-size: 12px; color: #666; line-height: 1.4; }
+    .dim { opacity: .45; filter: grayscale(.2); }
+    .stack { display: flex; flex-direction: column; gap: 8px; flex: 1; overflow: auto; }
+  </style>
+</head>
+<body>
+  <h1>Общее окно — сценарии и вариации UI</h1>
+  <p class="lead">
+    Киллер-фича MyTime: выбрать друзей → пересечение <b>free</b> на 7 дней → 2–3 лучших слота →
+    «Предложить всем». Ниже все пользовательские сценарии и альтернативы отображения в Living Atmosphere / Style B.
+    Выбери буквы вариантов (вход + результаты + propose) — по ним и сделаем.
+  </p>
+
+  <div class="flow">
+    <b>1. Вход</b><span>→</span>
+    <b>2. Выбор друзей</b><span>→</span>
+    <b>3. Расчёт</b><span>→</span>
+    <b>4. Результаты</b><span>→</span>
+    <b>5. Предложить</b><span>→</span>
+    <b>6. У получателя</b>
+  </div>
+
+  <nav class="toc">
+    <a href="#entry">Входы</a>
+    <a href="#picker">Пикер друзей</a>
+    <a href="#loading">Расчёт</a>
+    <a href="#results">Результаты</a>
+    <a href="#edge">Края / empty</a>
+    <a href="#propose">Предложить всем</a>
+    <a href="#recipient">У получателя</a>
+    <a href="#pick">Что выбрать</a>
+  </nav>
+
+  <!-- ========== ENTRY ========== -->
+  <section id="entry">
+    <div class="sec-title">1. Точки входа <span class="tag">A / B / C / D</span></div>
+    <p class="sec-note">Откуда пользователь запускает «Общее окно». Можно внедрить 1–2 входа, не все сразу.</p>
+    <div class="row">
+
+      <div class="phone-wrap">
+        <div class="label">A — Hero на Друзьях <span class="badge">рекомендую</span></div>
+        <div class="hint">Самый логичный вход: ты уже думаешь о людях.</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="h">Друзья</div><div class="sub">sync</div></div>
+            <div class="pill-cta">
+              <div class="ico">⧉</div>
+              <div>
+                <div class="name">Общее окно</div>
+                <div class="meta">Найти пересечение free на неделю</div>
+              </div>
+            </div>
+            <div class="row-person"><div class="avatar">А</div><div><div class="name">Анна</div><div class="meta">свободна сегодня</div></div></div>
+            <div class="row-person"><div class="avatar">М</div><div><div class="name">Максим</div><div class="meta">busy до 18:00</div></div></div>
+            <div class="row-person"><div class="avatar">К</div><div><div class="name">Катя</div><div class="meta">full grant</div></div></div>
+            <div class="nav"><div class="on">Друзья</div><div>Календарь</div><div>Лента</div><div>Профиль</div></div>
+          </div>
+        </div>
+        <div class="pick">Вход A · olive hero-блок сверху списка</div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="label">B — Кнопка в тулбаре Друзей</div>
+        <div class="hint">Меньше места, всегда под рукой. Риск: иконка неочевидна.</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top">
+              <div class="h">Друзья</div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <div class="chip soft">⧉ окно</div>
+                <div class="sub">⋮</div>
+              </div>
+            </div>
+            <div class="search">⌕  поиск друзей</div>
+            <div class="row-person"><div class="avatar">А</div><div><div class="name">Анна</div><div class="meta">свободна</div></div></div>
+            <div class="row-person"><div class="avatar">М</div><div><div class="name">Максим</div><div class="meta">busy</div></div></div>
+            <div class="nav"><div class="on">Друзья</div><div>Календарь</div><div>Лента</div><div>Профиль</div></div>
+          </div>
+        </div>
+        <div class="pick alt">Вход B · chip в topBar</div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="label">C — Из карточки друга</div>
+        <div class="hint">Быстрый путь «только с Анной». Multi-select потом через «+ ещё».</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="back">←</div><div class="h">Анна</div><div></div></div>
+            <div class="row-person"><div class="avatar on">А</div><div><div class="name">Анна</div><div class="meta">grant · full</div></div></div>
+            <div class="btn btn-p">Общее окно с Анной</div>
+            <div class="btn btn-g">Открыть календарь</div>
+            <div class="sub" style="margin-top:8px">Её ближайший free</div>
+            <div class="slot"><div class="t">Сегодня · 19:00–21:00</div><div class="m">free</div></div>
+            <div class="nav"><div class="on">Друзья</div><div>Календарь</div><div>Лента</div><div>Профиль</div></div>
+          </div>
+        </div>
+        <div class="pick alt">Вход C · secondary к A</div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="label">D — Пустой месяц / лента</div>
+        <div class="hint">Онбординг ценности, когда ещё нет встреч.</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="h">Март 2026</div></div>
+            <div class="empty">
+              <b>Договориться проще вместе</b>
+              Выбери друзей — найдём общие free-окна на неделю
+            </div>
+            <div class="btn btn-p">Найти общее окно</div>
+            <div class="nav"><div>Друзья</div><div class="on">Календарь</div><div>Лента</div><div>Профиль</div></div>
+          </div>
+        </div>
+        <div class="pick alt">Вход D · empty-state CTA</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========== PICKER ========== -->
+  <section id="picker">
+    <div class="sec-title">2. Выбор друзей <span class="tag">E / F / G</span></div>
+    <p class="sec-note">1–N друзей с grant ≠ none. Без доступа — disabled + подсказка.</p>
+    <div class="row">
+
+      <div class="phone-wrap">
+        <div class="label">E — Full-screen multi-select <span class="badge">рекомендую</span></div>
+        <div class="hint">Классический wizard. Счётчик + sticky CTA.</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="back">←</div><div class="h">С кем ищем</div><div class="sub">2</div></div>
+            <div class="sub">Пересечение free · ближайшие 7 дней</div>
+            <div class="search">⌕  имя</div>
+            <div class="stack">
+              <div class="row-person"><div class="avatar on">А</div><div><div class="name">Анна</div><div class="meta">full</div></div><div class="check on">✓</div></div>
+              <div class="row-person"><div class="avatar on">М</div><div><div class="name">Максим</div><div class="meta">free_busy</div></div><div class="check on">✓</div></div>
+              <div class="row-person"><div class="avatar">К</div><div><div class="name">Катя</div><div class="meta">full</div></div><div class="check"></div></div>
+              <div class="row-person dim"><div class="avatar">И</div><div><div class="name">Игорь</div><div class="meta">нет доступа</div></div><div class="check"></div></div>
+            </div>
+            <div class="sticky"><div class="btn btn-p">Найти окна · 2 друга</div></div>
+          </div>
+        </div>
+        <div class="pick">Пикер E · основной</div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="label">F — Sheet поверх Друзей</div>
+        <div class="hint">Быстрее, меньше «ухода» с таба. Меньше места под список.</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="h">Друзья</div></div>
+            <div class="row-person dim"><div class="avatar">А</div><div><div class="name">Анна</div></div></div>
+            <div class="row-person dim"><div class="avatar">М</div><div><div class="name">Максим</div></div></div>
+            <div class="sheet">
+              <div class="handle"></div>
+              <div class="h" style="font-size:16px;margin-bottom:6px">Общее окно</div>
+              <div class="chip-row" style="margin-bottom:8px">
+                <div class="chip on">Анна ×</div>
+                <div class="chip on">Максим ×</div>
+                <div class="chip">+ ещё</div>
+              </div>
+              <div class="btn btn-p">Найти на 7 дней</div>
+            </div>
+          </div>
+        </div>
+        <div class="pick alt">Пикер F · sheet</div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="label">G — Сначала один, потом «+»</div>
+        <div class="hint">Из входа C. Проще когнитивно, хуже для группы 3+.</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="back">←</div><div class="h">Общее окно</div><div></div></div>
+            <div class="sub">Сейчас ищем с</div>
+            <div class="row-person"><div class="avatar on">А</div><div><div class="name">Анна</div><div class="meta">выбрана</div></div></div>
+            <div class="btn btn-g">+ Добавить друзей</div>
+            <div class="sticky"><div class="btn btn-p">Найти окна</div></div>
+          </div>
+        </div>
+        <div class="pick alt">Пикер G · progressive</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========== LOADING ========== -->
+  <section id="loading">
+    <div class="sec-title">3. Расчёт</div>
+    <p class="sec-note">Короткий промежуток: pull events друзей + пересечение free. Без «магических» спиннеров — спокойный текст.</p>
+    <div class="row">
+      <div class="phone-wrap">
+        <div class="label">Loading</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="back">←</div><div class="h">Общее окно</div><div></div></div>
+            <div class="chip-row">
+              <div class="chip soft">Анна</div>
+              <div class="chip soft">Максим</div>
+            </div>
+            <div class="empty">
+              <b>Считаем пересечения…</b>
+              Свободные слоты на 7 дней
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== RESULTS ========== -->
+  <section id="results">
+    <div class="sec-title">4. Результаты — вариации <span class="tag">H / I / J / K</span></div>
+    <p class="sec-note">Показываем 2–3 лучших слота. Лучший = длиннее пересечение + раньше по времени + удобный вечер (эвристика).</p>
+    <div class="row">
+
+      <div class="phone-wrap">
+        <div class="label">H — Топ-3 карточки <span class="badge">рекомендую</span></div>
+        <div class="hint">Одна работа экрана: выбрать слот → предложить. Ранг 1/2/3.</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="back">←</div><div class="h">Общее окно</div><div></div></div>
+            <div class="sub">2 друга · 7 дней · 3 лучших</div>
+            <div class="chip-row">
+              <div class="chip soft">Анна</div><div class="chip soft">Максим</div>
+            </div>
+            <div class="stack">
+              <div class="slot selected">
+                <div class="t"><span class="rank">1</span>Пт 6 мар · 19:00–21:00</div>
+                <div class="m">2 ч вместе · все свободны</div>
+                <div class="who"><div class="avatar">Я</div><div class="avatar">А</div><div class="avatar">М</div></div>
+              </div>
+              <div class="slot">
+                <div class="t"><span class="rank">2</span>Сб 7 мар · 12:00–14:30</div>
+                <div class="m">2.5 ч · все свободны</div>
+              </div>
+              <div class="slot">
+                <div class="t"><span class="rank">3</span>Вс 8 мар · 18:00–20:00</div>
+                <div class="m">2 ч · все свободны</div>
+              </div>
+            </div>
+            <div class="sticky"><div class="btn btn-p">Предложить всем</div></div>
+          </div>
+        </div>
+        <div class="pick">Результаты H · основной</div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="label">I — Дни-чипы + слоты</div>
+        <div class="hint">Сначала день, потом окна. Больше контроля, больше шагов.</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="back">←</div><div class="h">Общее окно</div><div></div></div>
+            <div class="chip-row">
+              <div class="chip">Пт</div>
+              <div class="chip on">Сб</div>
+              <div class="chip">Вс</div>
+              <div class="chip">Пн</div>
+            </div>
+            <div class="stack">
+              <div class="slot selected"><div class="t">12:00–14:30</div><div class="m">лучший в субботу</div></div>
+              <div class="slot"><div class="t">18:00–19:30</div><div class="m">вечер</div></div>
+            </div>
+            <div class="sticky"><div class="btn btn-p">Предложить всем</div></div>
+          </div>
+        </div>
+        <div class="pick alt">Результаты I · по дням</div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="label">J — Timeline-полоски</div>
+        <div class="hint">Визуально «где пересеклись». Красиво, но тяжелее для выбора CTA.</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="back">←</div><div class="h">Общее окно</div><div></div></div>
+            <div class="timeline">
+              <div class="tl-day">Пятница 6</div>
+              <div class="bar"><div class="free" style="left:55%;width:30%"></div><div class="lbl">19–21</div></div>
+              <div class="tl-day">Суббота 7</div>
+              <div class="bar"><div class="free" style="left:25%;width:35%"></div><div class="lbl">12–14:30</div></div>
+              <div class="tl-day">Воскресенье 8</div>
+              <div class="bar"><div class="free" style="left:50%;width:28%"></div><div class="lbl">18–20</div></div>
+            </div>
+            <div class="sub">Тап по полоске = выбрать</div>
+            <div class="sticky"><div class="btn btn-p">Предложить · Пт 19:00</div></div>
+          </div>
+        </div>
+        <div class="pick alt">Результаты J · timeline</div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="label">K — Один лучший + «ещё»</div>
+        <div class="hint">Максимально просто. Hero-слот, остальные свёрнуты.</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="back">←</div><div class="h">Лучшее окно</div><div></div></div>
+            <div class="slot selected" style="padding:16px">
+              <div class="t" style="font-size:18px">Пт · 19:00–21:00</div>
+              <div class="m">Анна и Максим тоже свободны</div>
+              <div class="who" style="margin-top:12px"><div class="avatar">Я</div><div class="avatar">А</div><div class="avatar">М</div></div>
+            </div>
+            <div class="btn btn-g">Показать ещё 2 варианта</div>
+            <div class="sticky"><div class="btn btn-p">Предложить всем</div></div>
+          </div>
+        </div>
+        <div class="pick alt">Результаты K · hero</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========== EDGE ========== -->
+  <section id="edge">
+    <div class="sec-title">5. Краевые сценарии</div>
+    <p class="sec-note">Пусто, частичный grant, слишком короткое пересечение, нет друзей.</p>
+    <div class="row">
+
+      <div class="phone-wrap">
+        <div class="label">Empty — нет пересечений</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="back">←</div><div class="h">Общее окно</div><div></div></div>
+            <div class="empty">
+              <b>Общих free за 7 дней нет</b>
+              Попробуй убрать Максима или расширить круг
+            </div>
+            <div class="btn btn-g">Изменить состав</div>
+            <div class="btn btn-m">Показать ближайшие по отдельности</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="label">Partial — free_busy only</div>
+        <div class="hint">Видим статус, без title/note. Proposal всё равно возможен на free.</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="back">←</div><div class="h">Общее окно</div><div></div></div>
+            <div class="chip-row"><div class="chip soft">Максим · только статус</div></div>
+            <div class="slot">
+              <div class="t"><span class="rank">1</span>Сб · 12:00–14:00</div>
+              <div class="m">пересечение по free/busy · без деталей у Максима</div>
+            </div>
+            <div class="sticky"><div class="btn btn-p">Предложить</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="label">Short windows</div>
+        <div class="hint">Фильтр: не предлагать &lt; 45 мин (или помечать).</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="back">←</div><div class="h">Общее окно</div><div></div></div>
+            <div class="slot"><div class="t"><span class="rank">1</span>Пт · 19:00–21:00</div><div class="m">2 ч</div></div>
+            <div class="slot busyish"><div class="t">Вс · 17:40–18:10</div><div class="m">30 мин · коротко · скрыто по умолчанию</div></div>
+            <div class="btn btn-g">Показать короткие</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="label">No friends</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="back">←</div><div class="h">Общее окно</div><div></div></div>
+            <div class="empty">
+              <b>Пока некого звать</div>
+              Синхронизируй контакты или пригласи друга в MyTime
+            </div>
+            <div class="btn btn-p">Пригласить</div>
+            <div class="btn btn-g">К друзьям</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========== PROPOSE ========== -->
+  <section id="propose">
+    <div class="sec-title">6. «Предложить всем» <span class="tag">L / M</span></div>
+    <p class="sec-note">Пишем коммент/proposal на <b>свободный слот каждого</b> (или создаём meeting-предложение на своём free + пуш друзьям). Нужно выбрать продуктовую семантику.</div>
+    <div class="compare">
+      <h3>Семантика propose (важно до кода)</h3>
+      <p>
+        <b>L1.</b> На своём free создаём слот/берём существующий → друзьям уходит proposal/коммент + пуш «давай в это время».<br/>
+        <b>L2.</b> У каждого друга ищем overlapping free event → proposal в <i>их</i> слот (как сейчас as_proposal на чужой free).<br/>
+        Рекомендация для MVP: <b>L1</b> проще и честнее («я зову к себе в окно»), L2 — ближе к текущему proposal API.
+      </p>
+    </div>
+    <div class="row">
+
+      <div class="phone-wrap">
+        <div class="label">L — Confirm sheet <span class="badge">рекомендую</span></div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="back">←</div><div class="h">Общее окно</div><div></div></div>
+            <div class="slot dim"><div class="t">Пт · 19:00–21:00</div></div>
+            <div class="sheet">
+              <div class="handle"></div>
+              <div class="h" style="font-size:16px">Предложить Анне и Максиму?</div>
+              <div class="sub" style="margin:6px 0 10px">Пт 6 мар · 19:00–21:00 · у каждого появится предложение и пуш</div>
+              <div class="glass" style="padding:10px;margin-bottom:10px;font-size:12px;color:var(--muted)">
+                Текст: «Давайте в пятницу вечером?»
+              </div>
+              <div class="btn-row">
+                <div class="btn btn-g">Отмена</div>
+                <div class="btn btn-p">Отправить</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pick">Propose L · confirm + текст</div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="label">M — One-tap без текста</div>
+        <div class="hint">Меньше трения. Дефолтный текст на сервере.</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="back">←</div><div class="h">Общее окно</div><div></div></div>
+            <div class="slot selected"><div class="t">Пт · 19:00–21:00</div><div class="m">выбрано</div></div>
+            <div class="sticky">
+              <div class="btn btn-p">Предложить всем</div>
+              <div class="sub" style="text-align:center">Отправим предложение и пуш</div>
+            </div>
+            <div class="toast">Отправлено Анне и Максиму</div>
+          </div>
+        </div>
+        <div class="pick alt">Propose M · one-tap</div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="label">Success</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="back">←</div><div class="h">Готово</div><div></div></div>
+            <div class="empty">
+              <b>Предложения ушли</b>
+              Анна и Максим получили пуш. Ждём ответа в ленте и треде.
+            </div>
+            <div class="btn btn-p">Открыть слот</div>
+            <div class="btn btn-g">К ленте</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========== RECIPIENT ========== -->
+  <section id="recipient">
+    <div class="sec-title">7. У получателя</div>
+    <p class="sec-note">Пуш → лента → тред proposal. Уже почти есть; для фичи важны copy и deep link.</p>
+    <div class="row">
+
+      <div class="phone-wrap">
+        <div class="label">Push</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen" style="background:#d8d4cc">
+            <div class="glass" style="margin-top:24px;padding:12px">
+              <div class="name">MyTime</div>
+              <div class="meta" style="margin-top:4px"><b>Новое предложение</b></div>
+              <div class="sub" style="margin-top:4px">Женя: Давайте в пятницу вечером? · Пт 19:00–21:00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="label">Лента</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="h">Лента</div></div>
+            <div class="row-person">
+              <div class="avatar">Ж</div>
+              <div>
+                <div class="name">Новое предложение</div>
+                <div class="meta">Женя · Пт 19:00–21:00</div>
+              </div>
+            </div>
+            <div class="btn-row" style="padding:0 4px">
+              <div class="btn btn-g" style="padding:8px">Отклонить</div>
+              <div class="btn btn-p" style="padding:8px">Принять</div>
+            </div>
+            <div class="nav"><div>Друзья</div><div>Календарь</div><div class="on">Лента</div><div>Профиль</div></div>
+          </div>
+        </div>
+        <div class="pick">Бонус позже: accept из ленты</div>
+      </div>
+
+      <div class="phone-wrap">
+        <div class="label">Тред слота</div>
+        <div class="phone"><div class="notch"></div>
+          <div class="screen">
+            <div class="top"><div class="back">←</div><div class="h">Пт · 19:00</div><div></div></div>
+            <div class="slot"><div class="t">free → proposal</div><div class="m">от Жени</div></div>
+            <div class="glass" style="padding:10px;font-size:12px;align-self:flex-start;max-width:90%">
+              Давайте в пятницу вечером?
+            </div>
+            <div class="btn-row sticky">
+              <div class="btn btn-g">Отклонить</div>
+              <div class="btn btn-p">Подтвердить</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========== PICK ========== -->
+  <section id="pick">
+    <div class="sec-title">Что выбрать</div>
+    <p class="sec-note">Отметь комбинацию — по ней делаем вертикальный срез.</p>
+    <div class="compare">
+      <h3>Рекомендуемый пакет для MVP</h3>
+      <p>
+        <b>Вход A</b> (hero на Друзьях) + опционально <b>C</b><br/>
+        <b>Пикер E</b> (full-screen multi-select)<br/>
+        <b>Результаты H</b> (топ-3 карточки)<br/>
+        <b>Propose L</b> (confirm + короткий текст) · семантика <b>L2</b> если целевой free у друзей, иначе <b>L1</b><br/>
+        Пуш уже есть · deep link в тред — в том же PR или следом
+      </p>
+    </div>
+    <div class="compare">
+      <h3>Альтернатива «ещё проще»</h3>
+      <p><b>A + E + K + M</b> — один лучший слот, one-tap propose без текста. Быстрее сделать, меньше гибкости.</p>
+    </div>
+    <div class="compare">
+      <h3>Напиши в чат, например</h3>
+      <p><code>берём A+E+H+L, семантика L2</code> — и начинаем API + UI.</p>
+    </div>
+  </section>
+
+</body>
+</html>
